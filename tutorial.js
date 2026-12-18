@@ -80,6 +80,7 @@ function endTour(){
  const dest=tourReturn?.isConnected&&tourReturn!==document.body?tourReturn:document.querySelector('#bar .replay')
  dest?.focus({preventScroll:true})
  tourReturn=null
+ if(typeof location!=='undefined')checkUpdates()
 }
 function tourAction(k){
  if(k==='tutorial')return showTour()

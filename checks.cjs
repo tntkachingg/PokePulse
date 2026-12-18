@@ -148,7 +148,7 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  state.team=[];state.timers=[];state.theme='Light'
  await restore({size:backup.length,text:async()=>backup},true)
  assert.deepEqual(state.team,[65,445]);assert.equal(state.theme,'Emerald');assert.equal(state.timers[0].name,'keep');assert.equal(state.desktopAlerts,false)
- console.log('V1.0 filters, utility, six ranges, planner, A–Z, availability, language, alert opt-in and prior backup passed')
+ console.log('V1.1 filters, utility, six ranges, planner, A–Z, availability, language, alert opt-in and prior backup passed')
  // Regression checks for both current and previous forms. Never label a TM alone.
  let prior=[]
  for(const p of P){
@@ -206,6 +206,59 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  assert.equal(calls,0)
  console.log('First use, existing profiles, EN/ES, replay, skip, finish, cancel, help opt-out, backup and team preservation passed')
 
+ // Back must retain local view state without undoing actions that save data.
+ state.language='en';trail.length=0;openP(445)
+ assert.match(backControl(),/disabled/)
+ act('go:Pokémon finder');act('reset');act('utility:Catcher')
+ bounds.low[1]='99';zone='Hoenn'
+ act('pk:286');act('tab:Locations');act('pageBack')
+ assert.equal(id,286);assert.equal(tab,'Builds')
+ act('add:286');act('pageBack')
+ assert.equal(page,'Pokémon finder');assert.deepEqual(wantedMoves,[206,147])
+ assert.equal(bounds.low[1],'99');assert.equal(zone,'Hoenn');assert(state.team.includes(286))
+ act('pageBack');assert.equal(id,445);assert.equal(page,'Pokémon builds')
+ act('pageBack');assert.equal(page,'Pokémon builds')
+ act('pk:65');act('pk:26');act('pageBack');assert.equal(id,65)
+ act('guide:Berries');act('guide:EV routes');act('pageBack');assert.equal(guide,'Berries')
+ act('wiki:Breloom');act('wiki:False Swipe');act('pageBack');assert.equal(state.history[wikiIdx],'Breloom')
+ act('calc:Shiny odds');act('calc:Profit');act('pageBack');assert.equal(toolsTab,'Shiny odds')
+ act('go:Settings');assert(settings().includes('Check for updates'))
+ for(let i=0;i<64;i++)rememberView({route:'test'})
+ assert.equal(trail.length,60);trail.length=0
+ console.log('Back restores filters, tabs, species, guides, wiki and calculator views without reversing team changes')
+
+ const release=(tag)=>({tag_name:tag,draft:false,prerelease:false,assets:['Project065.html','Project065-Portable.zip','Project065-Windows.zip'].map(name=>({
+  name,size:1024,state:'uploaded',digest:'sha256:'+'0'.repeat(64),browser_download_url:releasesURL+'download/'+tag+'/'+name
+ }))})
+ assert(newerVersion('V1.10','V1.9'));assert(newerVersion('V1.1.1','V1.1'))
+ for(const bad of ['V1.1.0','v1.0','1.0.99','V1.2-beta','V2.0/evil','NaN','1','V1.02',''])assert(!newerVersion(bad,'V1.1'))
+ const future=release('V9.8')
+ for(const unsafe of [{...future,prerelease:true},{...future,draft:true},{...future,tag_name:'../'},
+  {...future,assets:[]},{...future,assets:[{...future.assets[0],digest:'broken'}]},
+  {...future,assets:[{...future.assets[0],browser_download_url:'https://example.invalid/wrong'}]}])
+  assert.throws(()=>releaseData(unsafe))
+ const banner=fields.updateNotice={hidden:true,innerHTML:''}
+ let apiHits=0
+ fetch=async(url,opt)=>{apiHits++;assert.equal(url,latestURL);assert.equal(opt.credentials,'omit');return {ok:true,json:async()=>future}}
+ state.updateChecked=0;state.updateAlerts=true
+ box.open=true;await checkUpdates();assert.equal(apiHits,0)
+ box.open=false;await checkUpdates();assert.equal(apiHits,1);assert(!banner.hidden)
+ assert.match(banner.innerHTML,/V9.8/);assert.equal(snapshot.availableTag,'V9.8')
+ assert(updateContent().includes('Project065-Portable.zip'));assert(updateContent().includes('Project065.html'))
+ await checkUpdates();assert.equal(apiHits,1)
+ assert(dueForCheck(state.updateChecked+oneDay));assert(!dueForCheck(state.updateChecked+oneDay-1))
+ act('dismissUpdate');assert(banner.hidden);assert.equal(snapshot.dismissedUpdate,'V9.8')
+ await checkUpdates(true);assert.equal(apiHits,2);assert(banner.hidden)
+ fetch=async()=>({ok:true,json:async()=>release('V9.9')})
+ await checkUpdates(true);assert(!banner.hidden)
+ changeUpdateAlerts(false);assert(banner.hidden);assert.equal(snapshot.updateAlerts,false)
+ fetch=async()=>{throw Error('offline')};await checkUpdates(true);assert.match(updateContent(),/Try again/)
+ fetch=async()=>({status:429});await checkUpdates(true);assert.match(updateContent(),/limiting requests/)
+ fetch=async()=>({ok:true,json:async()=>release(appVersion)})
+ await checkUpdates(true);assert.match(updateContent(),/up to date/)
+ state.language='es';assert.match(updateContent(),/última versión/);assert.match(backControl(),/Atrás/)
+ assert.equal(state.desktopAlerts,false)
+ console.log('Update alerts, first launch, daily interval, opt-out, dismissal, versions, asset validation, offline retry and rate limits passed')
 console.log('All checks passed')
 }
 eval(js.slice(0,js.lastIndexOf('start().then'))+';('+checks.toString()+')().catch(e=>{console.error(e);process.exitCode=1})')

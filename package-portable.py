@@ -1,4 +1,4 @@
-"""Build the portable Windows package from the existing V1.0 release."""
+"""Build the portable Windows package from the existing V1.1 release."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
@@ -30,10 +30,15 @@ with tempfile.TemporaryDirectory(dir=root,prefix='package-') as d:
     with ZipFile(archive,'w',compression=ZIP_DEFLATED,compresslevel=7) as z:
         z.write(exe,'Project065.exe')
         z.write(root/'Portable-readme.txt','Readme.txt')
+        z.write(root/'README.md','README.md')
+        z.write(root/'CHANGELOG.md','CHANGELOG.md')
         z.writestr('Optional/WikiLens.exe',lens)
         z.write(out/'Project065-Labels.zip','Optional/Project065-Labels.zip')
 with ZipFile(archive) as z:
-    assert z.testzip() is None and len(set(z.namelist()))==4
+    assert z.testzip() is None and len(set(z.namelist()))==6
+    for name in ('README.md','CHANGELOG.md'):
+        assert z.read(name)==(root/name).read_bytes()
+    assert b'What is WikiLens?' in z.read('README.md')
     with tempfile.TemporaryDirectory(dir=root,prefix='extract test ') as d:
         z.extractall(d)
         extracted=Path(d)
@@ -50,6 +55,7 @@ with ZipFile(archive) as z:
             single.write_bytes(z.read('Project065.exe'))
             assert list(Path(isolated).iterdir())==[single]
             check(single,'--check-page')
+            check(single,'--check-updates')
     print(z.namelist())
 print('Embedded HTML SHA256',sha)
 print(archive,archive.stat().st_size)

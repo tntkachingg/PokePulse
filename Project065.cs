@@ -11,17 +11,17 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("Project 065 V1.0")]
+[assembly: System.Reflection.AssemblyTitle("Project 065 V1.1")]
 [assembly: System.Reflection.AssemblyProduct("Project 065")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
 
 static class Project065 {
 #if PORTABLE
- static Stream Page(){return typeof(Project065).Assembly.GetManifestResourceStream("Project065.html");}
+ static Stream Page(){return AppUpdates.Cached()??typeof(Project065).Assembly.GetManifestResourceStream("Project065.html");}
 #else
  static string Local=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Project065.html");
- static Stream Page(){return File.OpenRead(Local);}
+ static Stream Page(){return AppUpdates.Cached()??File.OpenRead(Local);}
 #endif
  static long PageSize(){using(var page=Page())return page.Length;}
  static bool MatchesPage(byte[] bytes){
@@ -33,6 +33,7 @@ static class Project065 {
  static string Edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [STAThread] public static int Main(string[] args) {
+  if(args.Length==1 && args[0]=="--check-updates")return AppUpdates.Check();
   if(args.Length==1 && args[0]=="--check"){
    try{
     using(var image=new Bitmap(430,88)){
@@ -53,10 +54,11 @@ static class Project065 {
 #endif
   if(args.Length==1 && args[0]=="--check-page")return CheckPage();
   try{
+   AppUpdates.Load();
    // A stable loopback origin lets the browser remember the user's notification choice.
    // Never serve the directory or open an origin already owned by another process.
    bool first;
-   using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\Project065.v10.Open",out first)){
+   using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\Project065.v11.Open",out first)){
     if(!first){open.Set();return 0;}
     if(RunApp(open))return 0;
     MessageBox.Show("The local address is busy. Close any older Project 065 launcher and try again in five minutes.","Project 065");
@@ -103,6 +105,14 @@ static class Project065 {
   }
   string h=header.ToString();
   if(!h.EndsWith("\r\n\r\n"))return false;
+  string tag,digest;
+  if(AppUpdates.Authorized(host,route,h,out tag,out digest)){
+   bool installed=AppUpdates.Install(tag,digest);
+   string code=installed?"204 No Content":"502 Bad Gateway";
+   var reply=Encoding.ASCII.GetBytes("HTTP/1.1 "+code+"\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Length: 0\r\n\r\n");
+   stream.Write(reply,0,reply.Length);
+   return true;
+  }
   bool app=h.StartsWith("GET "+route+" HTTP/1.1\r\n",StringComparison.Ordinal);
   bool ping=h.StartsWith("GET "+route+"keep HTTP/1.1\r\n",StringComparison.Ordinal);
   bool ok=(app||ping)&&h.IndexOf("\r\nHost: "+host+"\r\n",StringComparison.OrdinalIgnoreCase)>=0;

@@ -13,8 +13,8 @@ def compile_windows(destination, payload=None):
     refs.extend(metadata/('Windows.'+name+'.winmd') for name in ('Media','Foundation','Graphics','Storage','Globalization'))
     args=[str(fw/'csc.exe'),'/nologo','/target:winexe','/platform:anycpu','/optimize+','/debug-','/codepage:65001',
           '/out:'+str(exe),'/win32icon:'+str(root/'Project065.ico'),
-          '/r:System.Windows.Forms.dll','/r:System.Drawing.dll',*['/r:'+str(x) for x in refs]]
+          '/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',*['/r:'+str(x) for x in refs]]
     if payload is not None:
         args.extend(['/define:PORTABLE','/resource:'+str(payload)+',Project065.html,private'])
-    subprocess.run([*args,str(root/'Project065.cs')],cwd=root,check=True,timeout=90)
+    subprocess.run([*args,str(root/'Project065.cs'),str(root/'AppUpdates.cs')],cwd=root,check=True,timeout=90)
     return exe

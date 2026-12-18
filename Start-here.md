@@ -1,10 +1,17 @@
-# Project 065 V1.0 • PokeMMO companion for Windows
+# Project 065 V1.1 • PokeMMO companion for Windows
 
 **Project 065 is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
-## Upgrade from v0.2 or v0.3
+## Upgrade from V1.0 or earlier
 
-In your old window, use **Settings → Export local backup** first. Open V1.0 and use **Settings → Restore Project 065 backup** if your saved data is missing. Import replaces the lists and preferences in the open copy. Alerts stay off until you opt in. Files, profiles and different addresses can have separate storage. This update recognizes v0.2 and v0.3 backups and existing data at the same browser address.
+In your old window, use **Settings → Export local backup** first. Open V1.1 and use **Settings → Restore Project 065 backup** if your saved data is missing. Import replaces the lists and preferences in the open copy. Desktop timer alerts stay off until you opt in. Files, profiles and different addresses can have separate storage. This update recognizes v0.2, v0.3 and V1.0 backups and existing data at the same browser address.
+
+## New in V1.1
+
+- Use **Back** beside the search bar to retrace pages, species, tabs and filters. The Wiki also has separate lookup controls.
+- **Check for updates** in the sidebar or Settings checks the latest stable release. By default an in-app banner alerts you to newer versions after first use and daily while open. Turn automatic checks off in **Settings → Updates**. You can dismiss any one version.
+- The Windows launcher lets you install the new app and its data in place. It verifies the downloaded HTML before switching. For a launcher or WikiLens upgrade, download the Windows ZIP from the same panel. In a standalone browser, download and open the new HTML file.
+- Read [CHANGELOG.md](CHANGELOG.md) for the version history and [README.md](README.md) for setup and WikiLens instructions.
 
 ## New in V1.0
 
@@ -38,7 +45,7 @@ For the portable ZIP, extract it and double-click Project065.exe. Only the optio
 
 1. Extract the entire Windows ZIP into a folder you plan to keep.
 2. Open Project065.html in a current Microsoft Edge or Google Chrome window. The Pokédex, illustrations, plans, timers and calculators are embedded. The file is around 20 MB. Do not paste the code into a console.
-3. For desktop notifications, open Project065.exe. It opens the bundled page locally in Edge app mode or your default browser. The launcher uses 127.0.0.1 on port 50665. It serves only the app and a keep-alive request. It exits after five minutes without activity. If an older launcher is still using that port, close it and wait up to five minutes. Opening the V1.0 launcher again while it is running reopens the app. Both executables are unsigned local builds. The standalone HTML works without running either of them.
+3. For desktop notifications, open Project065.exe. It opens the bundled page locally in Edge app mode or your default browser. The launcher uses 127.0.0.1 on port 50665. It serves the app and handles keep-alive and user-requested app updates. It exits after five minutes without activity. If an older launcher is still using that port, close it and wait up to five minutes. Opening the V1.1 launcher again while it is running reopens the app. Both executables are unsigned local builds. The standalone HTML works without running either of them.
 4. Project 065 opens on Garchomp. Pick a role and click a move to see learning routes. Use Evaluate to review your own moveset. Add a teammate to see shared weaknesses.
 5. In Pokémon finder, enter “Who can learn False Swipe and Spore in Hoenn?” Open Breloom → How to get. Shroomish can evolve before it learns Spore. In this snapshot, hold evolution until level 40 to learn it naturally.
 6. Use / or Ctrl+K to search inside Project 065. On narrow windows, the menu is at the top left. Saved lists, evaluated moves, timers, preferences and EV training logs use local browser storage. Keep your file path and browser profile stable. Export a backup from Settings before moving files, switching profiles or clearing browser storage.
@@ -57,7 +64,7 @@ Use the palette button in the top bar to try 24 color themes, including Light, C
 - **Lookup** covers manual wiki searches and visible names copied from WikiLens. The public article and Alphapedia links open online in a browser.
 - **Alphapedia** requests each public notification channel only when you press Refresh reports. The service may return less than 24 hours of sightings. Times use your local clock. A cached sighting is never proof of an active spawn. The latest 36 messages per channel are kept in local storage where available. If a channel fails, older reports stay visible. Clear saved reports removes only that cache. Fresh reports require internet access. The only external destination for report requests is ntfy.pokemmotools.org, with credentials omitted. No team, game or personal search data is sent with a refresh.
 
-## Wiki Lens
+## WikiLens
 
 WikiLens.exe is optional. Open it beside the game in windowed mode, press Select visible name, then click the middle of a label or drag a tight rectangle around the text. Press Esc to cancel. The tool reads only that rectangle, on demand, using the local Windows OCR engine. It has no game hooks, automatic input, background scanning or capture history. It does not identify artwork alone. Protected fullscreen views, unusual scaling, tiny text, missing Windows OCR languages or decorative lettering can prevent recognition.
 

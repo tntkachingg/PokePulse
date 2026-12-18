@@ -74,7 +74,7 @@ function timerAlert(t){
  if(notificationAccess()!=='granted'){state.desktopAlerts=false;save();if($('notify')){$('notify').checked=false;$('notifyStatus').textContent=translate(notifyStatus())}return}
  try{
   const n=new Notification('Project 065',{body,silent:true,tag:JSON.stringify([t.name,t.until])})
-  n.onclick=()=>{window.focus();go('Timers');n.close()}
+  n.onclick=()=>{window.focus();act('go:Timers');n.close()}
   n.onerror=()=>{if($('notifyStatus'))$('notifyStatus').textContent=translate('Desktop alert unavailable. Check system notifications.')}
  }catch{if($('notifyStatus'))$('notifyStatus').textContent=translate('Desktop alert unavailable. Check system notifications.')}
 }
