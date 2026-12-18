@@ -1,6 +1,15 @@
-# Project 065 changelog
+# PokePulse changelog
 
-## [V1.2](https://github.com/tntkachingg/Project-065/releases/tag/V1.2) · December 18, 2026
+## [V1.2.1](https://github.com/tntkachingg/PokePulse/releases/tag/V1.2.1) · December 18, 2026
+
+- Renamed the companion and repository to PokePulse. The app, Windows executables, browser tab and Discord Rich Presence use the new icon of N from Pokémon Black and White.
+- With alerts on, update checks run at every launch and daily while open. The first check waits for the tutorial to finish or close. The Furret notice above **Check for updates** stays visible until the newer release is installed.
+- Windows can now install the matching full or portable ZIP in place after detecting a stable update. Switch to manual installation in Settings if you prefer.
+- The updater verifies the download, stages the required files and keeps rollback copies during replacement. Existing optional tools update only when present.
+- The launcher restarts in the background on the same local address. Save your work and reload when ready. Browser data, backups and unrelated files stay in place.
+- The updater in V1.2 and earlier cannot follow the repository rename. Download a new Windows ZIP once, extract it and run **PokePulse.exe** under the same Windows account and browser profile. For standalone HTML, export a backup from the old file and restore it in **PokePulse.html**.
+
+## [V1.2](https://github.com/tntkachingg/PokePulse/releases/tag/V1.2) · December 18, 2026
 
 - Reopen the last page, including the selected Pokémon, tab and build. Disable this in Settings.
 - Grade EVs against a build and IVs against individual targets. Save each separately and carry the values in a backup.
@@ -9,7 +18,7 @@
 
 **Windows upgrade** — Extract a V1.2 Windows ZIP to get the Discord-capable launcher. Updating only the HTML brings page restore and grading to the old launcher.
 
-## [V1.1](https://github.com/tntkachingg/Project-065/releases/tag/V1.1) · December 18, 2026
+## [V1.1](https://github.com/tntkachingg/PokePulse/releases/tag/V1.1) · December 18, 2026
 
 ### Navigation
 
@@ -29,7 +38,7 @@
 
 **Upgrading from V1.0** — Download V1.1 once to get the new controls. Export a backup in Settings first if you are changing browsers, profiles or file locations.
 
-## [V1.0](https://github.com/tntkachingg/Project-065/releases/tag/V1.0) · December 18, 2026
+## [V1.0](https://github.com/tntkachingg/PokePulse/releases/tag/V1.0) · December 18, 2026
 
 - First public release with a portable Windows app, standalone HTML and optional WikiLens helper.
 - Included a Pokédex, build suggestions, filtered search, team planning, item Wiki, calculators and timers.

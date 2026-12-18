@@ -2,10 +2,10 @@
 
 function validConfig(c){if(!c||typeof c!='object'||![1,1.25,1.5,2].includes(c.scale)||!/^#[0-9a-f]{6}$/i.test(c.highlight))throw Error('Invalid configuration');return {preset:Object.hasOwn(presets,c.preset)?c.preset:'Custom',scale:c.scale,highlight:c.highlight,...Object.fromEntries(Object.keys(flags).map(k=>[k,c[k]===true]))}}
 async function restore(f,all){try{if(!f||f.size>5000000)throw Error();let c=JSON.parse(await f.text());if(!all){state.config=validConfig(c)}else{
-if(c.project065!==1 && c[oldKey]!==1)throw Error()
+if(c.pokepulse!==1 && c.project065!==1 && c[oldKey]!==1)throw Error()
 let a=c.data,arr=(x,fn,n)=>{if(!Array.isArray(x)||!x.every(fn))throw Error();return x.slice(0,n)},pk=n=>Number.isInteger(n)&&!!D[n],str=n=>typeof n=='string'&&n.length<=100
 if(!str(a.name)||!['/','F2','F4'].includes(a.hotkey)||!/^#[0-9a-f]{6}$/i.test(a.accent)||!themeList.includes(a.theme))throw Error()
-let b={updateAlerts:typeof a.updateAlerts==='boolean'?a.updateAlerts:state.updateAlerts,tutorialSeen:true,ignoreHelp:a.ignoreHelp===undefined?state.ignoreHelp:a.ignoreHelp===true,language:a.language==="es"?"es":"en",desktopAlerts:false,guidePin:!!a.guidePin,name:a.name,hotkey:a.hotkey,accent:a.accent,compact:!!a.compact,theme:a.theme,stars:arr(a.stars,pk,667),team:arr(a.team,pk,6),pins:arr(a.pins,str,1000),history:arr(a.history,str,80),timers:arr(a.timers,t=>str(t.name)&&Number.isFinite(t.until),1000),config:validConfig(a.config),training:{},builds:{},ivs:{},ivGoals:{}}
+let b={autoInstall:typeof a.autoInstall==='boolean'?a.autoInstall:state.autoInstall,updateAlerts:typeof a.updateAlerts==='boolean'?a.updateAlerts:state.updateAlerts,tutorialSeen:true,ignoreHelp:a.ignoreHelp===undefined?state.ignoreHelp:a.ignoreHelp===true,language:a.language==="es"?"es":"en",desktopAlerts:false,guidePin:!!a.guidePin,name:a.name,hotkey:a.hotkey,accent:a.accent,compact:!!a.compact,theme:a.theme,stars:arr(a.stars,pk,667),team:arr(a.team,pk,6),pins:arr(a.pins,str,1000),history:arr(a.history,str,80),timers:arr(a.timers,t=>str(t.name)&&Number.isFinite(t.until),1000),config:validConfig(a.config),training:{},builds:{},ivs:{},ivGoals:{}}
 for(let p of P){if(a.builds?.[p.id])b.builds[p.id]=arr(a.builds[p.id],str,4);if(a.training?.[p.id])b.training[p.id]=arr(a.training[p.id],n=>Number.isInteger(n)&&n>=0&&n<=252,6)}
 for(const p of P){
  for(const [prop,valid] of [['ivs',v=>v===null||validIV(v)],['ivGoals',validGoal]]){
@@ -15,9 +15,9 @@ for(const p of P){
 }
 b.notes={}
 for(let [k,v] of Object.entries(a.notes||{}))if(Object.hasOwn(byItem,k)&&typeof v==='string'&&v.length<=600)b.notes[k]=v
-if(!confirm(translate('Replace your current Project 065 data with this backup?')))return
+if(!confirm(translate('Replace your current PokePulse data with this backup?')))return
 trail.length=0;Object.assign(state,b);wikiIdx=state.history.length-1}
-save();render();toast('Imported successfully.')}catch{toast('Select a valid Project 065 backup or configuration.')}}
+save();render();toast('Imported successfully.')}catch{toast('Select a valid PokePulse backup or configuration.')}}
 function updateList(){$('results').innerHTML=page=='Pokédex'?dexResults():page=='Pokémon finder'?findResults():guide=='Items'?items():guide=='EV routes'?evList():routeList()}
 function teamToggle(n){if(!D[n])return toast('Choose a listed Pokémon first.');if(state.team.length>=6&&!state.team.includes(n))return toast('Team full. Remove a member first.');toggle(state.team,n);render();toast(D[n].n+(state.team.includes(n)?' added to team':' removed from team'))}
 function setFind(q){clearFinder();query=q;zone='All regions';kind='Any type';ability='Any ability';stat='Any stat';minimum=0;mode='All routes';go('Pokémon finder')}
@@ -27,9 +27,9 @@ if(k==='tutorial'||k.startsWith('tour'))return tourAction(k)
 if(k!='compareGo'&&k!='paint'&&$('modal').open)$('modal').close();$('suggest').innerHTML=''
 switch(k){
 case 'checkUpdates':return checkUpdates(true)
-case 'viewUpdate':if(updateResult?.files['Project065.html'])updateDialog();else return checkUpdates(true);break
+case 'viewUpdate':return viewUpdate()
+case 'reloadUpdate':return reloadUpdate()
 case 'installUpdate':return installUpdate()
-case 'dismissUpdate':state.dismissedUpdate=updateResult?.tag||'';save();refreshUpdates();break
 case 'switchLanguage':state.language=state.language==='es'?'en':'es';save();render();break
 case 'disclosure':disclosure();break
 case 'utility':useJob(v);break
@@ -86,8 +86,8 @@ case 'preset':preset(v);render();break
 case 'exportMod':buildZip();break
 case 'clearFiles':uploaded.clear();collisions=[];invalid=0;render();break
 case 'saveGrade':saveGrade(v);break
-case 'backup':exportJSON('Project065-backup.json',{project065:1,data:{...state,desktopAlerts:false}});break
-case 'saveConfig':exportJSON('Project065-config.json',state.config);break
+case 'backup':exportJSON('PokePulse-backup.json',{pokepulse:1,data:{...state,desktopAlerts:false}});break
+case 'saveConfig':exportJSON('PokePulse-config.json',state.config);break
 case 'sources':sources();break
 default:bookAction(k,v);break
 }}
@@ -114,6 +114,7 @@ case 'locRegion':zone=v;break
 case 'tourQuiet':case 'ignoreHelp':return setHelpQuiet(t.checked)
 case 'resumePage':return changeResume(t.checked)
 case 'discordEnabled':return toggleDiscord(t.checked)
+case 'updateAutoInstall':return changeAutoInstall(t.checked)
 case 'updateAlerts':return changeUpdateAlerts(t.checked)
 case 'notify':return changeAlerts(t)
 case 'language':state.language=v==='Español'?'es':'en';break

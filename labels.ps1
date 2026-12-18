@@ -3,7 +3,7 @@ $ErrorActionPreference="Stop"
 Add-Type -AssemblyName System.Drawing
 $null=New-Item -Type Directory -Force -Path labelpng
 $labels = Get-Content -LiteralPath labels.json -Raw -Encoding utf8 | ConvertFrom-Json
-function Write-Project065Label([string]$filename,[string]$top,[string]$bottom,[string]$color){
+function Write-PokePulseLabel([string]$filename,[string]$top,[string]$bottom,[string]$color){
   $bmp=[System.Drawing.Bitmap]::new(48,48)
   $g=[System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode='AntiAlias'
@@ -31,8 +31,8 @@ function Write-Project065Label([string]$filename,[string]$top,[string]$bottom,[s
   $bmp.Save((Join-Path $PSScriptRoot "labelpng\$filename.png"),[Drawing.Imaging.ImageFormat]::Png)
   foreach($d in @($font,$font2,$fmt,$pen,$brush,$body,$path,$g,$bmp)){$d.Dispose()}
 }
-foreach($l in $labels){Write-Project065Label $l[0] $l[1] $l[2] $l[3]}
-Write-Project065Label icon '065' 'AIO' '#42EC93'
+foreach($l in $labels){Write-PokePulseLabel $l[0] $l[1] $l[2] $l[3]}
+Write-PokePulseLabel icon '065' 'AIO' '#42EC93'
 $art = [ordered]@{}
 Get-ChildItem -LiteralPath 'labelpng' -Filter '*.png' | Sort-Object Name | ForEach-Object {
   $art[$_.BaseName] = [System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($_.FullName))

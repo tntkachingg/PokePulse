@@ -24,7 +24,7 @@ function unavailableList(){
 function disclosure(){
  const en=state.language!=='es'
  dialog(en?'Free use & rights':'Uso gratuito y derechos',`<div translate="no" class="stack"><div class="info stack tight">
- <h2>${en?'Project 065 is free.':'Project 065 es gratuito.'}</h2><p>${en?'There is no paid edition, subscription or activation fee. If someone charged you for access to Project 065, you were scammed. Keep the receipt and contact your payment provider.':'No existe una edición de pago, suscripción ni cuota de activación. Si alguien te cobró por acceder a Project 065, te estafó. Guarda el recibo y contacta con tu proveedor de pago.'}</p></div>
+ <h2>${en?'PokePulse is free.':'PokePulse es gratuito.'}</h2><p>${en?'There is no paid edition, subscription or activation fee. If someone charged you for access to PokePulse, you were scammed. Keep the receipt and contact your payment provider.':'No existe una edición de pago, suscripción ni cuota de activación. Si alguien te cobró por acceder a PokePulse, te estafó. Guarda el recibo y contacta con tu proveedor de pago.'}</p></div>
  <p>${en?'This independent fan project has no affiliation with or endorsement from PokeMMO, Nintendo, Game Freak, Creatures or The Pokémon Company. Names, trademarks and artwork belong to their respective owners. No infringement is intended.':'Este proyecto independiente de aficionados no está afiliado ni cuenta con el respaldo de PokeMMO, Nintendo, Game Freak, Creatures ni The Pokémon Company. Los nombres, marcas e ilustraciones pertenecen a sus titulares. No se pretende infringir ningún derecho.'}</p>
  <h3>${en?'U.S. legal references':'Referencias legales de EE. UU.'}</h3>
  <p>${en?'Copyright law reserves certain rights to creators and other rights holders. Fair use depends on the facts of each use. Free distribution alone does not establish fair use. Trademark law also addresses misleading claims of sponsorship.':'La ley de derechos de autor reserva ciertos derechos a los titulares. El uso legítimo depende de las circunstancias de cada caso. La distribución gratuita por sí sola no garantiza un uso legítimo. La ley de marcas también aborda las afirmaciones engañosas de patrocinio.'}</p>
@@ -41,7 +41,7 @@ function notifyStatus(){
  const permission=notificationAccess()
  if(permission==='unsupported')return 'Desktop notifications are unavailable here. Try the Windows launcher in Edge. In-app alerts still work.'
  if(permission==='denied')return 'Notifications are blocked. Allow them in site settings, then opt in here. In-app alerts still work.'
- return state.desktopAlerts===true&&permission==='granted'?'Desktop alerts are on. Keep this window open.':'Off. Enable to receive alerts on this device while Project 065 is open.'
+ return state.desktopAlerts===true&&permission==='granted'?'Desktop alerts are on. Keep this window open.':'Off. Enable to receive alerts on this device while PokePulse is open.'
 }
 function notificationCard(){
  let permission=notificationAccess()
@@ -73,7 +73,7 @@ function timerAlert(t){
  if(state.desktopAlerts!==true)return
  if(notificationAccess()!=='granted'){state.desktopAlerts=false;save();if($('notify')){$('notify').checked=false;$('notifyStatus').textContent=translate(notifyStatus())}return}
  try{
-  const n=new Notification('Project 065',{body,silent:true,tag:JSON.stringify([t.name,t.until])})
+  const n=new Notification('PokePulse',{body,silent:true,tag:JSON.stringify([t.name,t.until])})
   n.onclick=()=>{window.focus();act('go:Timers');n.close()}
   n.onerror=()=>{if($('notifyStatus'))$('notifyStatus').textContent=translate('Desktop alert unavailable. Check system notifications.')}
  }catch{if($('notifyStatus'))$('notifyStatus').textContent=translate('Desktop alert unavailable. Check system notifications.')}

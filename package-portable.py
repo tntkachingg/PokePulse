@@ -1,4 +1,4 @@
-"""Build the portable Windows package from the existing V1.2 release."""
+"""Build the portable Windows package from the existing V1.2.1 release."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
@@ -9,16 +9,16 @@ import tempfile
 
 root = Path(__file__).resolve().parent
 out = root / "dist"
-payload = out / "Project065.html"
-archive = out / "Project065-Portable.zip"
-with ZipFile(out / "Project065-Windows.zip") as z:
-    assert z.read("Project065.html") == payload.read_bytes()
-    assert z.read("source/Project065.cs") == (root / "Project065.cs").read_bytes()
-    assert z.read("Project065-Labels.zip") == (out / "Project065-Labels.zip").read_bytes()
+payload = out / "PokePulse.html"
+archive = out / "PokePulse-Portable.zip"
+with ZipFile(out / "PokePulse-Windows.zip") as z:
+    assert z.read("PokePulse.html") == payload.read_bytes()
+    assert z.read("source/PokePulse.cs") == (root / "PokePulse.cs").read_bytes()
+    assert z.read("PokePulse-Labels.zip") == (out / "PokePulse-Labels.zip").read_bytes()
     lens = z.read("WikiLens.exe")
 sha = hashlib.sha256(payload.read_bytes()).hexdigest().upper()
 with tempfile.TemporaryDirectory(dir=root,prefix='package-') as d:
-    ico=(root/'Project065.ico').read_bytes()
+    ico=(root/'PokePulse.ico').read_bytes()
     assert struct.unpack_from('<HHH',ico)==(0,1,10)
     exe=compile_windows(Path(d),payload)
     assert exe.read_bytes()[:2]==b'MZ' and payload.read_bytes() in exe.read_bytes()
@@ -26,15 +26,15 @@ with tempfile.TemporaryDirectory(dir=root,prefix='package-') as d:
     for entry in range(10):
         length,start=struct.unpack_from('<II',ico,6+16*entry+8)
         assert ico[start:start+length] in binary
-    assert ico[start:start+length]==(root/'Project065-discord.png').read_bytes()
+    assert ico[start:start+length]==(root/'PokePulse-discord.png').read_bytes()
     print("Verified all ten icon resources and the Discord PNG")
     with ZipFile(archive,'w',compression=ZIP_DEFLATED,compresslevel=7) as z:
-        z.write(exe,'Project065.exe')
+        z.write(exe,'PokePulse.exe')
         z.write(root/'Portable-readme.txt','Readme.txt')
         z.write(root/'README.md','README.md')
         z.write(root/'CHANGELOG.md','CHANGELOG.md')
         z.writestr('Optional/WikiLens.exe',lens)
-        z.write(out/'Project065-Labels.zip','Optional/Project065-Labels.zip')
+        z.write(out/'PokePulse-Labels.zip','Optional/PokePulse-Labels.zip')
 with ZipFile(archive) as z:
     assert z.testzip() is None and len(set(z.namelist()))==6
     for name in ('README.md','CHANGELOG.md'):
@@ -47,13 +47,13 @@ with ZipFile(archive) as z:
         def check(f,flag):
             proc=subprocess.run([str(f),flag],cwd=d,timeout=40,creationflags=subprocess.CREATE_NO_WINDOW,check=True)
             print(f.name,flag,'exit',proc.returncode)
-        check(extracted/'Project065.exe','--check-page')
+        check(extracted/'PokePulse.exe','--check-page')
         check(extracted/'Optional/WikiLens.exe','--check')
-        with ZipFile(extracted/'Optional/Project065-Labels.zip') as labels:
+        with ZipFile(extracted/'Optional/PokePulse-Labels.zip') as labels:
             assert labels.testzip() is None and len(labels.namelist())==76
         with tempfile.TemporaryDirectory(dir=root,prefix='exe only ') as isolated:
-            single=Path(isolated)/'Project065.exe'
-            single.write_bytes(z.read('Project065.exe'))
+            single=Path(isolated)/'PokePulse.exe'
+            single.write_bytes(z.read('PokePulse.exe'))
             assert list(Path(isolated).iterdir())==[single]
             check(single,'--check-page')
             check(single,'--check-updates')

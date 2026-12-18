@@ -1,4 +1,4 @@
-"""Build and test Project 065 V1.2 using the bundled data snapshot."""
+"""Build and test PokePulse V1.2.1 using the bundled data snapshot."""
 from pathlib import Path
 import os
 import subprocess
@@ -17,6 +17,7 @@ def run(*args, **options):
     return subprocess.run(args, check=True, timeout=180, **options)
 
 run(sys.executable, 'build.py')
+run('node','check-update-ui.cjs')
 report = run('node', 'checks.cjs', stdout=subprocess.PIPE).stdout
 if b'All checks passed' not in report:
     raise RuntimeError("Incomplete app checks")
@@ -28,10 +29,11 @@ launcher = compile_windows(root)
 run(str(launcher), '--check-discord', creationflags=subprocess.CREATE_NO_WINDOW)
 print('Private Discord IPC simulation and local request validation passed')
 run(str(launcher), '--check-updates', creationflags=subprocess.CREATE_NO_WINDOW)
-print('Offline update verification, installation, restart and corrupt cache fallback passed')
+print('Release metadata, version, address and request validation passed')
+run(sys.executable, 'check-packages.py')
 run(str(launcher), '--check', creationflags=subprocess.CREATE_NO_WINDOW)
 run(sys.executable, 'release.py')
-with ZipFile('dist/Project065-Windows.zip') as full:
-    (root / 'dist/Project065.exe').write_bytes(full.read('Project065.exe'))
-run(str(root / 'dist/Project065.exe'), '--check-page', creationflags=subprocess.CREATE_NO_WINDOW)
+with ZipFile('dist/PokePulse-Windows.zip') as full:
+    (root / 'dist/PokePulse.exe').write_bytes(full.read('PokePulse.exe'))
+run(str(root / 'dist/PokePulse.exe'), '--check-page', creationflags=subprocess.CREATE_NO_WINDOW)
 run(sys.executable, 'package-portable.py')

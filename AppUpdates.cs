@@ -6,63 +6,39 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
-// The only installable asset is the self-contained Project065.html from our latest stable release.
-// The launcher, WikiLens and game files are never overwritten or executed by this updater.
+using System.Threading.Tasks;
+using System.Diagnostics;
+
+// Only install the matching, verified ZIP from this project's current stable release.
 static class AppUpdates {
- const string Repo="tntkachingg/Project-065";
+ const string Repo="tntkachingg/PokePulse";
  const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
  const string Downloads="https://github.com/"+Repo+"/releases/download/";
  const int Limit=128*1024*1024;
- static readonly Version Bundled=new Version(1,2,0);
- static readonly string Store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Project065","updates");
- static byte[] active;
- static Version current=Bundled;
+ internal static readonly Version Bundled=new Version(1,2,1);
+#if PORTABLE
+ internal const string Package="PokePulse-Portable.zip",Edition="portable";
+#else
+ internal const string Package="PokePulse-Windows.zip",Edition="windows";
+#endif
+ static readonly object StateLock=new object();
+ static volatile string state="idle";
+ static string newHash;
+ internal static bool Updated {get{return state=="updated";}}
+ internal static bool Installing {get{return state=="installing";}}
+ internal static string Status(){
+  return new JavaScriptSerializer().Serialize(new {edition=Edition,version="V"+Bundled.ToString(3),status=state});
+ }
  static readonly Regex Tag=new Regex(@"\A[Vv]?(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(?:\.(0|[1-9][0-9]{0,5}))?\z");
  static readonly Regex Hash=new Regex(@"\A[0-9a-f]{64}\z");
- internal static Stream Cached(){return active==null?null:new MemoryStream(active,false);}
- static Version Parse(string tag){
+ internal static Version Parse(string tag){
   Match m=Tag.Match(tag??"");
   if(!m.Success)throw new InvalidDataException();
   return new Version(Int32.Parse(m.Groups[1].Value),Int32.Parse(m.Groups[2].Value),m.Groups[3].Success?Int32.Parse(m.Groups[3].Value):0);
  }
- static string Digest(byte[] bytes){
+ internal static string Digest(byte[] bytes){
   using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
  }
- static void Verify(string tag,string digest,byte[] bytes){
-  if(Parse(tag)<=current||!Hash.IsMatch(digest)||bytes.Length<1||bytes.Length>Limit||Digest(bytes)!=digest)
-   throw new InvalidDataException();
-  string head=Encoding.UTF8.GetString(bytes,0,Math.Min(4096,bytes.Length));
-  if(!head.StartsWith("<!doctype html>",StringComparison.OrdinalIgnoreCase)||
-     !head.Contains("<title>Project 065 V"+tag.TrimStart('V','v')+" · PokeMMO companion</title>"))throw new InvalidDataException();
- }
- static void Activate(string directory,string tag,string hash,byte[] payload){
-  Verify(tag,hash,payload);
-  Directory.CreateDirectory(directory);
-  string path=Path.Combine(directory,"current.dat");
-  string temp=Path.Combine(directory,Guid.NewGuid().ToString("N")+".part");
-  try{
-   using(var file=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-   using(var writer=new BinaryWriter(file)){
-    writer.Write(tag);writer.Write(hash);writer.Write(payload);writer.Flush();file.Flush(true);
-   }
-   if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
-   active=payload;current=Parse(tag);
-  }finally{if(File.Exists(temp))File.Delete(temp);}
- }
- static void Load(string directory){
-  try{
-   using(var stream=File.OpenRead(Path.Combine(directory,"current.dat")))
-   using(var reader=new BinaryReader(stream)){
-    if(stream.Length>Limit+128)return;
-    string tag=reader.ReadString(),digest=reader.ReadString();
-    if(Parse(tag)<=current)return;
-    byte[] bytes=reader.ReadBytes((int)(stream.Length-stream.Position));
-    Verify(tag,digest,bytes);
-    active=bytes;current=Parse(tag);
-   }
-  }catch(Exception){/* Invalid or missing cache leaves the bundled page available offline. */}
- }
- internal static void Load(){Load(Store);}
  static bool Allowed(Uri url){
   return url.Scheme=="https"&&url.IsDefaultPort&&url.UserInfo==""&&
    (url.Host=="api.github.com"||url.Host=="github.com"||url.Host=="release-assets.githubusercontent.com"||url.Host=="objects.githubusercontent.com");
@@ -76,7 +52,7 @@ static class AppUpdates {
   for(int hop=0;hop<4;hop++){
    if(!Allowed(next))throw new InvalidDataException();
    var request=(HttpWebRequest)WebRequest.Create(next);
-   request.AllowAutoRedirect=false;request.UserAgent="Project065-Updater";
+   request.AllowAutoRedirect=false;request.UserAgent="PokePulse-Updater";
    request.Timeout=15000;request.ReadWriteTimeout=15000;
    request.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
    using(var response=(HttpWebResponse)request.GetResponse()){
@@ -110,8 +86,8 @@ static class AppUpdates {
   var r=new JavaScriptSerializer().Deserialize<Release>(Encoding.UTF8.GetString(json));
   if(r==null||r.draft!=false||r.prerelease!=false||r.tag_name!=tag||r.assets==null)throw new InvalidDataException();
   foreach(var a in r.assets){
-   if(a.name=="Project065.html"&&a.state=="uploaded"&&a.size>0&&a.size<=Limit&&
-      a.browser_download_url==Downloads+tag+"/Project065.html"&&a.digest=="sha256:"+digest)return a;
+   if(a.name==Package&&a.state=="uploaded"&&a.size>0&&a.size<=Limit&&
+      a.browser_download_url==Downloads+tag+"/"+Package&&a.digest=="sha256:"+digest)return a;
   }
   throw new InvalidDataException();
  }
@@ -122,54 +98,81 @@ static class AppUpdates {
   int end=header.IndexOf(" HTTP/1.1\r\n",StringComparison.Ordinal);
   if(end<=prefix.Length)return false;
   tag=header.Substring(prefix.Length,end-prefix.Length);
-  if(!Tag.IsMatch(tag)||Parse(tag)<=current)return false;
+  if(!Tag.IsMatch(tag)||Parse(tag)<=Bundled)return false;
   bool origin=false,server=false;
   foreach(string line in header.Split(new[]{"\r\n"},StringSplitOptions.RemoveEmptyEntries)){
    int colon=line.IndexOf(':');if(colon<0)continue;
    string key=line.Substring(0,colon).ToLowerInvariant(),val=line.Substring(colon+1).Trim();
    if(key=="origin"){if(origin||val!="http://"+host)return false;origin=true;}
    if(key=="host"){if(server||val!=host)return false;server=true;}
-   if(key=="x-project065-update"){if(digest!=null||!Hash.IsMatch(val))return false;digest=val;}
+   if(key=="x-pokepulse-update"){if(digest!=null||!Hash.IsMatch(val))return false;digest=val;}
    if(key=="transfer-encoding"||(key=="content-length"&&val!="0"))return false;
   }
   return origin&&server&&digest!=null;
  }
- internal static bool Install(string tag,string digest){
-  try{
-   if(Parse(tag)<=current||!Hash.IsMatch(digest))return false;
-   var asset=Metadata(Fetch(Api,1024*1024),tag,digest);
-   var bytes=Fetch(asset.browser_download_url,asset.size);
-   if(bytes.Length!=asset.size)return false;
-   Activate(Store,tag,digest,bytes);return true;
-  }catch(Exception){return false;}
+ internal static bool Begin(string tag,string digest){
+  lock(StateLock){
+   if(Updated||Installing||Parse(tag)<=Bundled||!Hash.IsMatch(digest))return false;
+   state="installing";
+   Task.Run(()=>{
+    try{
+     var asset=Metadata(Fetch(Api,1024*1024),tag,digest);
+     var bytes=Fetch(asset.browser_download_url,asset.size);
+     if(bytes.Length!=asset.size)throw new InvalidDataException();
+     newHash=PackageInstaller.Apply(bytes,tag,digest,false);
+     state="updated";
+    }catch(InvalidDataException){state="failed";}
+    catch(UnauthorizedAccessException){state="locked";}
+    catch(IOException){state="locked";}
+    catch(Exception){state="failed";}
+   });
+   return true;
+  }
  }
- // Isolated test using a synthetic future release. Never reaches GitHub or changes user files.
+ // The old listener and Discord pipe have closed. Keep the same loopback
+ // origin and transient route, without refreshing any open browser forms.
+#if UPDATE_TEST
+ internal static void ResumeTest(string hash){
+  newHash=hash;
+  Environment.SetEnvironmentVariable("POKEPULSE_TEST_HANDOFF","yes");
+  Resume("00112233445566778899aabbccddeeff");
+ }
+#endif
+ internal static void Resume(string token){
+  string path=typeof(AppUpdates).Assembly.Location;
+  using(var file=File.OpenRead(path))
+  using(var sha=SHA256.Create()){
+   if(BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant()!=newHash)
+    throw new InvalidDataException();
+   var info=new ProcessStartInfo(path,"--resume"){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(path)};
+   info.EnvironmentVariables["POKEPULSE_RESUME"]=token;
+   if(PackageInstaller.Previous!=null)info.EnvironmentVariables["POKEPULSE_PREVIOUS"]=PackageInstaller.Previous;
+   using(var process=Process.Start(info)){if(process==null)throw new IOException();}
+  }
+ }
  internal static int Check(){
-  string dir=Path.Combine(Path.GetTempPath(),"Project065-test-"+Guid.NewGuid().ToString("N"));
   try{
    string tag="V4.12.3",host="127.0.0.1:50665",route="/test/";
-   byte[] sample=Encoding.UTF8.GetBytes("<!doctype html><title>Project 065 V4.12.3 · PokeMMO companion</title>");
-   string hash=Digest(sample),x,y;
-   string header="POST "+route+"install/"+tag+" HTTP/1.1\r\nHost: "+host+"\r\nOrigin: http://"+host+"\r\nX-Project065-Update: "+hash+"\r\nContent-Length: 0\r\n\r\n";
+   string hash=Digest(Encoding.UTF8.GetBytes("fixture")),x,y;
+   string header="POST "+route+"install/"+tag+" HTTP/1.1\r\nHost: "+host+"\r\nOrigin: http://"+host+"\r\nX-PokePulse-Update: "+hash+"\r\nContent-Length: 0\r\n\r\n";
    if(!Authorized(host,route,header,out x,out y)||x!=tag||y!=hash)return 21;
    foreach(string wrong in new[]{header.Replace("POST","GET"),header.Replace("Origin: http://","Origin: https://"),header.Replace(tag,"V1.0"),header.Replace(hash,"bad"),header.Replace(route,"/other/")})
     if(Authorized(host,route,wrong,out x,out y))return 22;
    if(Allowed(new Uri("https://github.com.invalid/"))||Allowed(new Uri("http://github.com/")))return 23;
-   var asset=new Asset{name="Project065.html",digest="sha256:"+hash,state="uploaded",browser_download_url=Downloads+tag+"/Project065.html",size=sample.Length};
+   var asset=new Asset{name=Package,digest="sha256:"+hash,state="uploaded",browser_download_url=Downloads+tag+"/"+Package,size=1234};
    var release=new Release{tag_name=tag,draft=false,prerelease=false,assets=new[]{asset}};
    var serializer=new JavaScriptSerializer();
-   if(Metadata(Encoding.UTF8.GetBytes(serializer.Serialize(release)),tag,hash).size!=sample.Length)return 24;
+   if(Metadata(Encoding.UTF8.GetBytes(serializer.Serialize(release)),tag,hash).size!=1234)return 24;
    release.prerelease=true;
    try{Metadata(Encoding.UTF8.GetBytes(serializer.Serialize(release)),tag,hash);return 25;}catch(InvalidDataException){}
-   try{Activate(dir,tag,new string('0',64),sample);return 26;}catch(InvalidDataException){}
-   Activate(dir,tag,hash,sample);
-   active=null;current=Bundled;Load(dir);
-   if(active==null||Digest(active)!=hash||current!=Parse(tag))return 27;
-   if(Authorized(host,route,header,out x,out y))return 28;
-   File.WriteAllBytes(Path.Combine(dir,"current.dat"),new byte[]{1,2,3});
-   active=null;current=Bundled;Load(dir);
-   return active==null?0:29;
-  }catch(Exception){return 30;}
-  finally{if(Directory.Exists(dir)){File.Delete(Path.Combine(dir,"current.dat"));Directory.Delete(dir);}}
+   release.prerelease=false;
+   asset.name="PokePulse.html";
+   try{Metadata(Encoding.UTF8.GetBytes(serializer.Serialize(release)),tag,hash);return 26;}catch(InvalidDataException){}
+   asset.name=Package;
+   asset.browser_download_url="https://github.com/other/"+Package;
+   try{Metadata(Encoding.UTF8.GetBytes(serializer.Serialize(release)),tag,hash);return 27;}catch(InvalidDataException){}
+   if(Authorized(host,route,header.Replace(tag,"V"+Bundled.ToString(3)),out x,out y))return 28;
+   return 0;
+  }catch{return 30;}
  }
 }

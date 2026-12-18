@@ -2,7 +2,7 @@
 icons.tutorial='M9.5 9a2.6 2.6 0 1 1 4 2.2c-1 .7-1.5 1-1.5 2.3M12 17h.01M12 2a10 10 0 1 1-.01 0'
 const helpText=(en,es)=>state.language==='es'?es:en
 const helpSteps=[
- {icon:'find',label:['Search','Búsqueda'],heading:['Welcome to Project 065','Te damos la bienvenida a Project 065'],
+ {icon:'find',label:['Search','Búsqueda'],heading:['Welcome to PokePulse','Te damos la bienvenida a PokePulse'],
   body:['Press Ctrl + K and type a name or Pokédex number. Try 065 for Alakazam. Open a result to see builds, moves, matchups and locations.',
         'Pulsa Ctrl + K y escribe un nombre o número de Pokédex. Prueba con 065 para encontrar a Alakazam. Abre la ficha para ver estrategias, movimientos, enfrentamientos y ubicaciones.'],
   art:[65],tags:['Ctrl + K','065','Alakazam']},

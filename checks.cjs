@@ -1,10 +1,13 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-let data=fs.readFileSync('dist/Project065.html','utf8'),js=data.split('<script>')[1].split('</script>')[0], fields={payload:{textContent:data.split('id="payload">')[1].split('</script>')[0],remove(){}}};
+let data=fs.readFileSync('dist/PokePulse.html','utf8'),js=data.split('<script>')[1].split('</script>')[0], fields={payload:{textContent:data.split('id="payload">')[1].split('</script>')[0],remove(){}}};
 let document={body:{},documentElement:{style:{setProperty(){}}},addEventListener(){},getElementById:id=>fields[id]||null,createElement(){return {getContext(){return {beginPath(){},roundRect(){},fill(){},stroke(){},fillText(){},canvas:{toDataURL(){return 'png,AA=='}}}}}}},localStorage={getItem(){return null},setItem(){}},window={scrollTo(){},URL}
 for(let id of ['view','side','bar','modal','suggest','moves','species','results','search','toast','vs','other','review','answer','calc'])fields[id]={value:'',innerHTML:'',showModal(){},querySelectorAll(){return []}}
 let setInterval=()=>{},setTimeout=()=>0;
 let confirm=()=>true,Notification;let calls=0,fetch=async()=>{calls++;throw Error('Offline')}
+localStorage.getItem=key=>key==='project065-v1'?JSON.stringify({name:'Saved Trainer'}):null;
 let checks=async()=>{
+ assert(returningTrainer);assert.equal(state.name,'Saved Trainer');assert(state.tutorialSeen)
+ localStorage.getItem=()=>null
  await start();assert.equal(P.length,667);assert.equal(M.length,559)
  assert.equal(eff('Ice',D[445].t),4);assert.equal(eff('Electric',D[445].t),0);assert.equal(eff('Dark',['Steel']),.5)
  console.log('curated',Object.keys(sets).map(i=>[i,builds(D[i]).filter(b=>!b[8]).length]))
@@ -35,9 +38,9 @@ let checks=async()=>{
  state.team=[445,286];assert(team().includes('Garchomp'));state.team=[]
  const artwork=JSON.parse(fs.readFileSync('label-art.json','utf8'))
  const getLabel=i=>Buffer.from(artwork[i],'base64')
- let files=new Map([['info.xml',utf('<?xml version="1.0" encoding="UTF-8"?>\n<resource name="Project 065 Starter Labels" version="1.0" description="Stat, healing and travel labels" author="Project 065"></resource>')],['icon.png',getLabel('icon')]])
+ let files=new Map([['info.xml',utf('<?xml version="1.0" encoding="UTF-8"?>\n<resource name="PokePulse Starter Labels" version="1.0" description="Stat, healing and travel labels" author="PokePulse"></resource>')],['icon.png',getLabel('icon')]])
 for(let [i] of JSON.parse(fs.readFileSync('labels.json')))files.set('sprites/itemicons/'+i+'.png',getLabel(i))
-assert.equal(files.size,76);fs.writeFileSync('dist/Project065-Labels.zip',Buffer.from(await zip(files).arrayBuffer()))
+assert.equal(files.size,76);fs.writeFileSync('dist/PokePulse-Labels.zip',Buffer.from(await zip(files).arrayBuffer()))
 assert.equal(state.stars.length,0);act('fav:445');assert(state.stars.includes(445));act('add:445');assert.equal(state.team.length,1)
 act('wiki:False Swipe');act('wiki:Breloom');act('back');assert.equal(state.history[wikiIdx],'False Swipe')
 act('forward');assert.equal(state.history[wikiIdx],'Breloom');act('bookmark');assert(state.pins.includes('Breloom'))
@@ -133,7 +136,7 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  Notification=class {
   static permission='default'
   static async requestPermission(){asked++;return Notification.permission='granted'}
-  constructor(title,opts){alerts++;assert.equal(title,'Project 065');assert(opts.body.includes('ready'))}
+  constructor(title,opts){alerts++;assert.equal(title,'PokePulse');assert(opts.body.includes('ready'))}
  }
  assert.equal(state.desktopAlerts,false);state.timers=[]
  timer('off',1);state.timers[0].until=0;tick();assert.equal(asked,0);assert.equal(alerts,0)
@@ -144,11 +147,21 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  Notification.permission='granted';assert.equal(state.desktopAlerts,false)
  state.timers=[];state.team=[65,445];state.theme='Emerald';state.desktopAlerts=true
  timer('keep',1)
- let backup=JSON.stringify({[oldKey]:1,data:state})
- state.team=[];state.timers=[];state.theme='Light'
- await restore({size:backup.length,text:async()=>backup},true)
- assert.deepEqual(state.team,[65,445]);assert.equal(state.theme,'Emerald');assert.equal(state.timers[0].name,'keep');assert.equal(state.desktopAlerts,false)
- console.log('V1.2 filters, utility, six ranges, planner, A–Z, availability, language, alert opt-in and prior backup passed')
+ const previousDownload=download
+ let exported
+ download=(name,blob)=>{exported={name,blob}}
+ try{act('backup')}finally{download=previousDownload}
+ assert.equal(exported.name,'PokePulse-backup.json')
+ const currentBackup=JSON.parse(await exported.blob.text())
+ assert.equal(currentBackup.pokepulse,1);assert(!Object.hasOwn(currentBackup,'project065'))
+ assert.equal(currentBackup.data.desktopAlerts,false)
+ for(const schema of ['pokepulse','project065',oldKey]){
+  const backup=JSON.stringify({[schema]:1,data:{...currentBackup.data,desktopAlerts:true}})
+  state.team=[];state.timers=[];state.theme='Light'
+  await restore({size:backup.length,text:async()=>backup},true)
+  assert.deepEqual(state.team,[65,445]);assert.equal(state.theme,'Emerald');assert.equal(state.timers[0].name,'keep');assert.equal(state.desktopAlerts,false)
+ }
+ console.log('Filters, planner, language, timer opt-in, PokePulse backup export and current and legacy restores passed')
  // Regression checks for both current and previous forms. Never label a TM alone.
  let prior=[]
  for(const p of P){
@@ -227,7 +240,9 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  assert.equal(trail.length,60);trail.length=0
  console.log('Back restores filters, tabs, species, guides, wiki and calculator views without reversing team changes')
 
- const release=(tag)=>({tag_name:tag,draft:false,prerelease:false,assets:['Project065.html','Project065-Portable.zip','Project065-Windows.zip'].map(name=>({
+ assert.equal(latestURL,'https://api.github.com/repos/tntkachingg/PokePulse/releases/latest')
+ assert.equal(releasesURL,'https://github.com/tntkachingg/PokePulse/releases/')
+ const release=(tag)=>({tag_name:tag,draft:false,prerelease:false,assets:['PokePulse.html','PokePulse-Portable.zip','PokePulse-Windows.zip'].map(name=>({
   name,size:1024,state:'uploaded',digest:'sha256:'+'0'.repeat(64),browser_download_url:releasesURL+'download/'+tag+'/'+name
  }))})
  assert(newerVersion('V1.10','V1.9'));assert(newerVersion('V1.1.1','V1.1'))
@@ -238,27 +253,36 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
   {...future,assets:[{...future.assets[0],browser_download_url:'https://example.invalid/wrong'}]}])
   assert.throws(()=>releaseData(unsafe))
  const banner=fields.updateNotice={hidden:true,innerHTML:''}
+ const prompts=['sidebarUpdate','settingsUpdate'].map(id=>fields[id]={hidden:true,innerHTML:''})
+ const assertPrompts=(visible)=>{
+  for(const el of prompts){
+   assert.equal(el.hidden,!visible)
+   if(visible)assert.match(el.innerHTML,/class="updateFurret"/)
+  }
+ }
  let apiHits=0
  fetch=async(url,opt)=>{apiHits++;assert.equal(url,latestURL);assert.equal(opt.credentials,'omit');return {ok:true,json:async()=>future}}
- state.updateChecked=0;state.updateAlerts=true
- box.open=true;await checkUpdates();assert.equal(apiHits,0)
+ state.updateChecked=Date.now();state.updateAlerts=true
+ box.open=true;await startUpdateChecks();assert.equal(apiHits,0)
  box.open=false;await checkUpdates();assert.equal(apiHits,1);assert(!banner.hidden)
+ assertPrompts(true)
  assert.match(banner.innerHTML,/V9.8/);assert.equal(snapshot.availableTag,'V9.8')
- assert(updateContent().includes('Project065-Portable.zip'));assert(updateContent().includes('Project065.html'))
+ assert(updateContent().includes('PokePulse-Portable.zip'));assert(updateContent().includes('PokePulse.html'))
  await checkUpdates();assert.equal(apiHits,1)
  assert(dueForCheck(state.updateChecked+oneDay));assert(!dueForCheck(state.updateChecked+oneDay-1))
- act('dismissUpdate');assert(banner.hidden);assert.equal(snapshot.dismissedUpdate,'V9.8')
- await checkUpdates(true);assert.equal(apiHits,2);assert(banner.hidden)
- fetch=async()=>({ok:true,json:async()=>release('V9.9')})
- await checkUpdates(true);assert(!banner.hidden)
- changeUpdateAlerts(false);assert(banner.hidden);assert.equal(snapshot.updateAlerts,false)
+ state.updateChecked=Date.now()-oneDay;await checkUpdates();assert.equal(apiHits,2);assertPrompts(true)
  fetch=async()=>{throw Error('offline')};await checkUpdates(true);assert.match(updateContent(),/Try again/)
+ assert(!banner.hidden);assertPrompts(true)
+ fetch=async()=>({ok:true,json:async()=>release('V9.9')})
+ await checkUpdates(true);assert(!banner.hidden);assertPrompts(true)
+ changeUpdateAlerts(false);assert(banner.hidden);assert.equal(snapshot.updateAlerts,false)
+ assertPrompts(false)
  fetch=async()=>({status:429});await checkUpdates(true);assert.match(updateContent(),/limiting requests/)
  fetch=async()=>({ok:true,json:async()=>release(appVersion)})
  await checkUpdates(true);assert.match(updateContent(),/up to date/)
  state.language='es';assert.match(updateContent(),/última versión/);assert.match(backControl(),/Atrás/)
  assert.equal(state.desktopAlerts,false)
- console.log('Update alerts, first launch, daily interval, opt-out, dismissal, versions, asset validation, offline retry and rate limits passed')
+ console.log('Update alerts, startup after tutorial, daily interval, opt-out, versions, assets, offline notice and rate limits passed')
  // Only a validated destination is remembered between sessions.
  state.language='en'
  const prefs=new Map()

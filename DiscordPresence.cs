@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 internal sealed class DiscordPresence : IDisposable {
     const string ApplicationId = "1583612109764300865";
     // Use the versioned PNG from the project. No per-install asset upload.
-    const string Image = "https://raw.githubusercontent.com/tntkachingg/Project-065/V1.2/Project065-discord.png";
+    const string Image = "https://raw.githubusercontent.com/tntkachingg/PokePulse/V1.2.1/PokePulse-discord.png";
     static readonly Dictionary<string,string> Sections = new Dictionary<string,string> {
         {"builds","Reviewing Pokémon builds"}, {"dex","Exploring the Pokédex"},
         {"find","Using the Pokémon finder"}, {"team","Planning a team"},
@@ -76,7 +76,7 @@ internal sealed class DiscordPresence : IDisposable {
                 }
                 windows[session]=new Window{Section=code,Seen=clock.ElapsedMilliseconds,Order=++order};
                 if(worker==null){
-                    worker=new Thread(Run){IsBackground=true,Name="Project 065 Discord"};
+                    worker=new Thread(Run){IsBackground=true,Name="PokePulse Discord"};
                     worker.Start();
                 }
             }
@@ -137,7 +137,7 @@ internal sealed class DiscordPresence : IDisposable {
         object activity=null;
         if(section!=null)activity=new {
             type=0,details=Sections[section],state="PokeMMO companion",
-            timestamps=new {start=since},assets=new {large_image=Image,large_text="Project 065"}
+            timestamps=new {start=since},assets=new {large_image=Image,large_text="PokePulse"}
         };
         return Encode(new {cmd="SET_ACTIVITY",args=new {pid=Process.GetCurrentProcess().Id,activity},nonce});
     }
@@ -252,7 +252,7 @@ internal sealed class DiscordPresence : IDisposable {
             foreach(string code in Sections.Keys){
                 if(!Authorized(host,route,header.Replace("/dex","/"+code),out s,out c)||c!=code)return 48;
             }
-            var name="project065-test-"+Guid.NewGuid().ToString("N");
+            var name="pokepulse-test-"+Guid.NewGuid().ToString("N");
             const string testId="123456789012345678";
             using(var server=new NamedPipeServerStream(name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous)){
                 var test=Task.Run(()=>{

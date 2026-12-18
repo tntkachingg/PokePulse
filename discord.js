@@ -5,10 +5,10 @@ const discordPref='project065-discord'
 let discordSession='',discordEnabled=false,discordStatus='unsupported',discordSection='',discordTicket=0,discordClosed=false
 function discordMessage(){
  const labels={
-  unsupported:['Open Project065.exe from the V1.2 Windows ZIP or newer.','Abre Project065.exe del ZIP de Windows V1.2 o posterior.'],
+  unsupported:['Open PokePulse.exe from the V1.2.1 Windows ZIP or newer.','Abre PokePulse.exe del ZIP de Windows V1.2.1 o posterior.'],
   setup:['This build has no Discord application ID.','Esta versión no tiene un ID de aplicación de Discord.'],
-  offline:['Launcher unavailable. Reopen Project065.exe.','No se puede conectar. Vuelve a abrir Project065.exe.'],
-  off:['Off. Enable to share while Project 065 is open.','Desactivado. Actívalo para compartir mientras Project 065 está abierto.'],
+  offline:['Launcher unavailable. Reopen PokePulse.exe.','No se puede conectar. Vuelve a abrir PokePulse.exe.'],
+  off:['Off. Enable to share while PokePulse is open.','Desactivado. Actívalo para compartir mientras PokePulse está abierto.'],
   waiting:['Waiting for Discord desktop. Sign in on this PC.','Esperando a Discord de escritorio. Inicia sesión en este equipo.'],
   active:['Connected. Your Discord activity privacy settings control visibility.','Conectado. La privacidad de actividad de Discord controla la visibilidad.'],
   rejected:['Discord declined the activity. Check your desktop client.','Discord rechazó la actividad. Comprueba la aplicación de escritorio.'],
@@ -22,10 +22,10 @@ function canShare(){
 function discordCard(){
  const t=helpText
  return card(`<div class="between"><h2>Discord Rich Presence</h2></div>
-  <label class="helpSwitch"><input type="checkbox" id="discordEnabled" ${discordEnabled&&canShare()?'checked':''} ${canShare()?'':'disabled'}>${t('Show Project 065 on Discord','Mostrar Project 065 en Discord')}</label>
-  <div class="presenceStatus"><img src="data:image/png;base64,@@PROGRAM_ICON@@" alt=""><div class="stack tight"><b>Project 065</b><small id="discordStatus" role="status">${discordMessage()}</small></div></div>
+  <label class="helpSwitch"><input type="checkbox" id="discordEnabled" ${discordEnabled&&canShare()?'checked':''} ${canShare()?'':'disabled'}>${t('Show PokePulse on Discord','Mostrar PokePulse en Discord')}</label>
+  <div class="presenceStatus"><img src="data:image/png;base64,@@PROGRAM_ICON@@" alt=""><div class="stack tight"><b>PokePulse</b><small id="discordStatus" role="status">${discordMessage()}</small></div></div>
   <p>${t('Shares the app icon, section and elapsed time with Discord desktop. Your searches, Pokémon, stats, notes and team stay private.','Comparte el icono, la sección y el tiempo transcurrido con Discord de escritorio. Tus búsquedas, Pokémon, estadísticas, notas y equipo siguen siendo privados.')}</p>
-  <div id="discordDownload" ${discordStatus==='unsupported'?'':'hidden'}>${ext(releasesURL+'latest/download/Project065-Portable.zip',t('Download for Windows','Descargar para Windows'))}</div>`,'stack tight')
+  <div id="discordDownload" ${discordStatus==='unsupported'?'':'hidden'}>${ext(releasesURL+'latest/download/PokePulse-Portable.zip',t('Download for Windows','Descargar para Windows'))}</div>`,'stack tight')
 }
 function updateDiscordUI(status){
  discordStatus=status

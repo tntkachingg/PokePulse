@@ -1,22 +1,30 @@
-# Project 065 V1.2 • PokeMMO companion for Windows
+# PokePulse V1.2.1 • PokeMMO companion for Windows
 
-**Project 065 is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
+**PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
-## Upgrade from V1.1 or earlier
+## Upgrade from V1.2 or earlier
 
-In your old window, use **Settings → Export local backup** first. Open V1.2 and use **Settings → Restore Project 065 backup** if your saved data is missing. Import replaces the lists and preferences in the open copy. Desktop timer alerts stay off until you opt in. Files, profiles and different addresses can have separate storage. This update recognizes v0.2, v0.3, V1.0 and V1.1 backups and existing data at the same browser address.
+The updater in V1.2 and earlier cannot follow the repository rename. Export a local backup in Settings and download the new Windows ZIP once. Close the old app windows and allow up to five minutes for the old launcher to exit. Extract the ZIP and run **PokePulse.exe** from that folder using the same Windows account and browser profile. If you move to another profile, restore your backup in Settings. Import replaces the current lists and preferences. [Get the latest release](https://github.com/tntkachingg/PokePulse/releases/latest)
+
+## New in V1.2.1
+
+- PokePulse uses the icon of N from Pokémon Black and White in the app, browser tab, Windows executables and Discord Rich Presence.
+- With alerts on, the app checks for stable releases at every launch and daily while open. The first check runs after you finish or dismiss the tutorial. The Furret notice above **Check for updates** stays visible until the update is installed.
+- When alerts and automatic installation are enabled, the launcher installs the ZIP for your Windows edition. Use **Settings → Updates** to change these choices.
+- The launcher replaces its own EXE, the external app page in the full edition and any installed WikiLens or label pack that changed. Personal files and browser storage remain in place.
+- After the background restart, select **Reload now** when you have saved any open edits. If replacement fails, close any other apps using the files and retry from **Check for updates**. See [README.md](README.md) for details.
 
 ## New in V1.2
 
 - **Last page** opens your most recent section, including the Pokémon, tab and selected build. Turn this off under **Settings → On startup**. The Back history is still limited to the current session.
 - **EV & IV grades** on each Pokémon page compares EVs with the selected plan and IVs with your own targets. Each side has its own save button. EVs are shared with the training log. Pick an IV target of 0 or 31, or skip a stat. See [README.md](README.md) for scoring.
-- **Discord Rich Presence** requires the new Windows launcher. Extract the V1.2 ZIP even if you already updated the app data. Sign in to desktop Discord and enable sharing in Settings. Project 065 uses local Discord communication to display the icon, section and elapsed time. Discord controls visibility. This opt-in stays on this device and is excluded from backups.
+- **Discord Rich Presence** first became available in the V1.2 Windows launcher. In the current version, sign in to desktop Discord and enable sharing in Settings. PokePulse shares the current icon, section and elapsed time. Discord controls visibility. This opt-in stays on this device and is excluded from backups.
 
 ## New in V1.1
 
 - Use **Back** beside the search bar to retrace pages, species, tabs and filters. The Wiki also has separate lookup controls.
-- **Check for updates** in the sidebar or Settings checks the latest stable release. By default an in-app banner alerts you to newer versions after first use and daily while open. Turn automatic checks off in **Settings → Updates**. You can dismiss any one version.
-- The Windows launcher lets you install the new app and its data in place. It verifies the downloaded HTML before switching. For a launcher or WikiLens upgrade, download the Windows ZIP from the same panel. In a standalone browser, download and open the new HTML file.
+- **Check for updates** first appeared in the sidebar and Settings. V1.1 introduced a dismissible banner for newer releases. V1.2.1 uses the Furret notice described above.
+- V1.1 introduced HTML updates. Current Windows installations use the package updater described above. In a standalone browser, download and open the new HTML file.
 - Read [CHANGELOG.md](CHANGELOG.md) for the version history and [README.md](README.md) for setup and WikiLens instructions.
 
 ## New in V1.0
@@ -24,7 +32,7 @@ In your old window, use **Settings → Export local backup** first. Open V1.2 an
 - **First visit** opens a five-step tour for a new browser profile. Use Next, Back or the arrow keys. Skip or Esc closes it. Closing or finishing the tour leaves your team and timers unchanged. Existing profiles can open it from the toolbar.
 - **Replay tutorial** sits next to the language switch. Choose **Ignore all help prompts** in the tutorial or Settings to hide automatic help and tips. Manual replay stays available. Timer preferences, errors and confirmations are independent.
 - **Hunt preparation** now names earlier evolutions and the level where they learn risky moves. A learning route cannot confirm the moves of a particular wild encounter.
-- **Windows** includes a portable executable with an embedded app and a Mega Alakazam icon. Use the same browser profile to keep local settings.
+- **Windows** added a portable executable with the app embedded. Use the same browser profile to keep local settings.
 
 ## Companion tools
 
@@ -47,18 +55,18 @@ This independent fan project has no official affiliation or endorsement. Tradema
 
 ## Start here
 
-For the portable ZIP, extract it and double-click Project065.exe. Only the optional tools need their own files. Follow the steps below for the full Windows ZIP.
+For **PokePulse-Portable.zip**, extract it and double-click **PokePulse.exe**. The app and its data are embedded in the EXE. Follow the steps below for **PokePulse-Windows.zip**.
 
 1. Extract the entire Windows ZIP into a folder you plan to keep.
-2. Open Project065.html in a current Microsoft Edge or Google Chrome window. The Pokédex, illustrations, plans, timers and calculators are embedded. The file is around 20 MB. Do not paste the code into a console.
-3. For desktop notifications, open Project065.exe. It opens the bundled page locally in Edge app mode or your default browser. The launcher uses 127.0.0.1 on port 50665. It serves the app and handles keep-alive, optional Discord activity and user-requested app updates. It exits after five minutes without activity. If an older launcher is still using that port, close it and wait up to five minutes. Opening the V1.1 launcher again while it is running reopens the app. Both executables are unsigned local builds. The standalone HTML works without running either of them.
-4. Project 065 opens on Garchomp. Pick a role and click a move to see learning routes. Use Evaluate to review your own moveset. Add a teammate to see shared weaknesses.
+2. Run **PokePulse.exe** with **PokePulse.html** beside it. The launcher opens the app in Edge app mode or your default browser and supports optional Discord activity and verified Windows package updates. You can also open **PokePulse.html** directly in an up-to-date browser.
+3. The launcher uses 127.0.0.1 on port 50665 and exits after five minutes without activity. If an older launcher is using that port, close its windows and wait up to five minutes. If PokePulse is already running, opening its EXE again reopens the app. The Windows executables are unsigned.
+4. On a fresh profile, PokePulse opens on Garchomp. Pick a role and click a move to see learning routes. Use Evaluate to review your own moveset. Add a teammate to see shared weaknesses.
 5. In Pokémon finder, enter “Who can learn False Swipe and Spore in Hoenn?” Open Breloom → How to get. Shroomish can evolve before it learns Spore. In this snapshot, hold evolution until level 40 to learn it naturally.
-6. Use / or Ctrl+K to search inside Project 065. On narrow windows, the menu is at the top left. Saved lists, evaluated moves, timers, preferences, saved IV targets and EV training logs use local browser storage. Keep your file path and browser profile stable. Export a backup from Settings before moving files, switching profiles or clearing browser storage.
+6. Use / or Ctrl+K to search inside PokePulse. On narrow windows, the menu is at the top left. Saved lists, evaluated moves, timers, preferences, saved IV targets and EV training logs use local browser storage. Keep your file path and browser profile stable. Export a backup from Settings before moving files, switching profiles or clearing browser storage.
 
 ## Offline use and updates
 
-Open Project065.html locally in a recent Edge or Chrome window. No server, installer or internet connection is needed for a cold start. The HTML includes its own data, graphics and code. The game still needs its normal connection. If you are upgrading, export a backup from your old copy first. Use the same browser profile and restore the backup in Settings if your local data does not follow the new file path. Reports saved in the preview do not transfer to another browser or file.
+Open **PokePulse.html** locally in a recent Edge or Chrome window. The HTML includes its own data, graphics and code for offline use. Export a local backup in Settings from the old copy before changing the file name or location. Open **PokePulse.html** in the same browser profile and restore the backup in Settings. Cached Alphapedia reports stay with the browser and file that saved them.
 
 Use the palette button in the top bar to try 24 color themes, including Light, Cyberpunk, OLED and High contrast. Settings also controls compact mode and custom accents. Very dark or bright accents are adjusted on screen to preserve legibility.
 
@@ -74,13 +82,13 @@ Use the palette button in the top bar to try 24 color themes, including Light, C
 
 WikiLens.exe is optional. Open it beside the game in windowed mode, press Select visible name, then click the middle of a label or drag a tight rectangle around the text. Press Esc to cancel. The tool reads only that rectangle, on demand, using the local Windows OCR engine. It has no game hooks, automatic input, background scanning or capture history. It does not identify artwork alone. Protected fullscreen views, unusual scaling, tiny text, missing Windows OCR languages or decorative lettering can prevent recognition.
 
-Review the result. Copy sends it to your clipboard for pasting into Project 065. Search public wiki sends the displayed text to the public wiki via your default browser. This should contain only the label you intend to search. Close the helper when done. The wiki tab inside Project 065 supports manual searches, bookmarks, history and a pinned shortcut. Article links need internet access.
+Review the result. Copy sends it to your clipboard for pasting into PokePulse. Search public wiki sends the displayed text to the public wiki via your default browser. This should contain only the label you intend to search. Close the helper when done. The wiki tab inside PokePulse supports manual searches, bookmarks, history and a pinned shortcut. Article links need internet access.
 
 ## Optional PokeMMO mod
 
-Only Project065-Labels.zip is meant for Mod Management. The outer Windows archive is a program bundle. The small inner ZIP contains 74 original item icon files, including multiple regional IDs for some items. They cover 38 distinct item names. A colored top line identifies a stat or amount. The lower line identifies the effect. For herbs, the two lines show the boost and penalty. SPA means Special Attack, SPD means Special Defense and SPE means Speed.
+Only PokePulse-Labels.zip is meant for Mod Management. The outer Windows archive is a program bundle. The small inner ZIP contains 74 original item icon files, including multiple regional IDs for some items. They cover 38 distinct item names. A colored top line identifies a stat or amount. The lower line identifies the effect. For herbs, the two lines show the boost and penalty. SPA means Special Attack, SPD means Special Defense and SPE means Speed.
 
-Use Mod Management on the login screen, import Project065-Labels.zip, enable it and restart. Disable overlapping item packs first. If a label replaces an unexpected icon, disable Project 065 Labels and restart. No installation files are edited by this bundle. Archive integrity is verified. In-game rendering and current ID compatibility are untested. Verify inventory effects in the game before spending resources.
+Use Mod Management on the login screen, import PokePulse-Labels.zip, enable it and restart. Disable overlapping item packs first. If a label replaces an unexpected icon, disable PokePulse Labels and restart. No installation files are edited by this bundle. Archive integrity is verified. In-game rendering and current ID compatibility are untested. Verify inventory effects in the game before spending resources.
 
 ## Mod studio
 
@@ -103,7 +111,7 @@ The type chart uses Generation V interactions. Defensive coverage ignores active
 - Enter modifiers manually. Shiny odds assume independent encounters. Catch estimates use a Generation III/IV approximation. Special flags and server rounding can change results.
 - The EV logger saves one plan per Pokédex entry. Edit values manually if multiple Pokémon of a species need different records. Per-battle gain uses the displayed inputs. Total allocations are capped at 510.
 - The breeding estimate starts from one-perfect-IV parents. It assumes a binary tree and two braces per pairing. Include gender, nature and other costs yourself. The berry planner uses the archived harvest range and a user-selected watering reminder.
-- GTL fees are editable examples. Check the in-game fee preview. Timers use your computer clock. They show in-app alerts while Project 065 remains open. Closing the app stops alerts until the next launch.
+- GTL fees are editable examples. Check the in-game fee preview. Timers use your computer clock. They show in-app alerts while PokePulse remains open. Closing the app stops alerts until the next launch.
 
 ## Provenance and checks
 
@@ -118,8 +126,7 @@ The item update uses community tables for shops, field pickups, hidden items, ev
 
 Public community facts and item references from PokeMMO-Tools / pokemmo-data, snapshot 58b840b.
 https://github.com/PokeMMO-Tools/pokemmo-data/tree/58b840b3014e2c2162c38c460cd4464589aa07af
-Mega Alakazam icon artwork via PokeAPI. Artwork belongs to its respective owners.
-https://github.com/PokeAPI/sprites/blob/master/sprites/pokemon/other/official-artwork/10037.png
+The app icon uses [Ken Sugimori’s artwork of N from Pokémon Black and White](https://archives.bulbagarden.net/wiki/File:Black_White_N.png). Pokémon and its artwork belong to their respective rights holders.
 
 Illustrations compiled by fanzeyi / pokemon.json. Pokémon and artwork belong to The Pokémon Company and respective owners. This is an unofficial, personal-use companion.
 https://github.com/fanzeyi/pokemon.json
