@@ -1,8 +1,10 @@
-# Project 065 V1.1 • Feature coverage
+# Project 065 V1.2 • Feature coverage
 
 Companion features run in Project 065. An experimental export is a file for testing, with no promise of client compatibility. An entry marked partial covers only the named subset. This release does not implement the entire list.
 
-V1.1 adds Back navigation, daily in-app release alerts, manual checks, direct downloads and verified Windows app and data updates. The launcher and optional helper binaries are distributed in the Windows ZIPs. See CHANGELOG.md for details.
+V1.2 adds last-page restore and separate EV and IV grades across all 667 entries. The Windows launcher supports opt-in Discord Rich Presence with section, elapsed time and the app icon. Browser-only users can use both grading and page restore.
+
+V1.1 added Back navigation, daily in-app release alerts, manual checks, direct downloads and verified Windows app and data updates. The launcher and optional helper binaries are distributed in the Windows ZIPs. See CHANGELOG.md for details.
 
 V1.0 added a first-use tutorial in English and Spanish. Replay it beside the language switch. The tutorial and Settings offer a persistent option to hide automatic help and guidance while keeping manual replay, warnings and timer alerts available. Hunt preparation distinguishes eight additional level-up routes through earlier evolutions from moves learned by the current form. These are possible learning routes, not verified wild movesets.
 

@@ -1,4 +1,4 @@
-"""Build and test Project 065 V1.1 using the bundled data snapshot."""
+"""Build and test Project 065 V1.2 using the bundled data snapshot."""
 from pathlib import Path
 import os
 import subprocess
@@ -25,6 +25,8 @@ print(report.decode('utf8'))
 with ZipFile('dist/testout.zip') as test:
     assert test.testzip() is None and test.read('info.xml') == b'test'
 launcher = compile_windows(root)
+run(str(launcher), '--check-discord', creationflags=subprocess.CREATE_NO_WINDOW)
+print('Private Discord IPC simulation and local request validation passed')
 run(str(launcher), '--check-updates', creationflags=subprocess.CREATE_NO_WINDOW)
 print('Offline update verification, installation, restart and corrupt cache fallback passed')
 run(str(launcher), '--check', creationflags=subprocess.CREATE_NO_WINDOW)

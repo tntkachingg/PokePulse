@@ -16,5 +16,5 @@ def compile_windows(destination, payload=None):
           '/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',*['/r:'+str(x) for x in refs]]
     if payload is not None:
         args.extend(['/define:PORTABLE','/resource:'+str(payload)+',Project065.html,private'])
-    subprocess.run([*args,str(root/'Project065.cs'),str(root/'AppUpdates.cs')],cwd=root,check=True,timeout=90)
+    subprocess.run([*args,str(root/'Project065.cs'),str(root/'AppUpdates.cs'),str(root/'DiscordPresence.cs')],cwd=root,check=True,timeout=90)
     return exe

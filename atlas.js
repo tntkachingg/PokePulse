@@ -92,6 +92,7 @@ function updateBooks(keep=false){
  let y=keep?$('catalogList').scrollTop:0
  $('books').innerHTML=listBook();$('catalogList').scrollTop=y
  $('detail').innerHTML=detailBook()
+ rememberPage()
 }
 function visitEntry(k){
  if(!byItem[k])return
@@ -105,7 +106,7 @@ function fullEntry(k){
 }
 function wiki(){
  let current=state.history[wikiIdx]||D[id].name,p=byName(current),x=byItem[key(current)]
- return `<div class="between"><h1>Wiki</h1><div class="wrap"><span class="tag good">${ic('check',14)} Offline ready</span>${btn('Sources','sources','book','chip')}</div></div>${tabs(['Items','Lookup','Alphapedia'],'wikiTab',wikiTab)}
+ return `<div class="between"><h1>Wiki</h1><div class="wrap"><span class="tag good">${ic('check',14)} Offline ready</span>${btn('Sources','sources','book','chip')}</div></div>${tabs(wikiTabs,'wikiTab',wikiTab)}
  ${wikiTab==='Items'?itemDirectory():wikiTab==='Alphapedia'?alphaView():lookupView()}`
 }
 function bookAction(k,v){

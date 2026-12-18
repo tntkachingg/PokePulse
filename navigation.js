@@ -20,7 +20,7 @@ function currentRoute(){
 function captureView(){
  const route=currentRoute(),top=window.scrollY||0, listY=$('catalogList')?.scrollTop||0
  const fields={}
- for(const el of $('view')?.querySelectorAll('#calc input[id], #calc select[id], #timerName, #hours, #mins, #mv0, #mv1, #mv2, #mv3')||[]){
+ for(const el of $('view')?.querySelectorAll('#calc input[id], #calc select[id], #timerName, #hours, #mins, #mv0, #mv1, #mv2, #mv3, #gradePanel input, #gradePanel select')||[]){
   fields[el.id]=el.value
  }
  const view={page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
@@ -47,6 +47,7 @@ function previousPage(){
  render()
  for(const [k,value] of Object.entries(fields))if($(k))$(k).value=value
  if(page==='Calculators')compute()
+ if($('gradePanel'))refreshGrades()
  if($('catalogList'))$('catalogList').scrollTop=listY
  window.scrollTo(0,top)
 }
@@ -57,4 +58,65 @@ function act(action){
  const result=dispatchAction(action)
  if(before)rememberView(before)
  return result
+}
+
+// Only known destinations live beyond the session. The Back stack, search
+// terms, draft form values and clipboard text never enter this record.
+const lastPageKey='project065-last-page'
+const profileTabs=['Builds','Matchups','Moves','Locations','Training','EV & IV grades','Evaluate']
+const guideTabs=['Items','Unobtainable items','Natures','EV routes','Farming','Berries','Locations']
+const wikiTabs=['Items','Lookup','Alphapedia']
+let lastSavedPage=''
+function resumeCard(){
+ return card(heading('left',helpText('On startup','Al iniciar'))+
+  '<label class="helpSwitch"><input type="checkbox" id="resumePage" '+(state.resumePage!==false?'checked':'')+'>'+
+  helpText('Reopen my last page','Volver a la última página')+'</label><p>'+
+  helpText('Remember the section, Pokémon, tab and build on this device.','Recordar la sección, el Pokémon, la pestaña y la estrategia en este dispositivo.')+'</p>','stack tight')
+}
+function changeResume(enabled){
+ state.resumePage=enabled
+ save()
+ lastSavedPage=''
+ if(enabled)rememberPage()
+ else try{localStorage.removeItem(lastPageKey)}catch{}
+}
+function rememberPage(){
+ if(state.resumePage===false||!canSave)return
+ const dest={page,id,tab,role}
+ if(page==='Field guide')Object.assign(dest,{guide,evPick})
+ if(page==='Calculators')Object.assign(dest,{toolsTab,trained,berryName})
+ if(page==='Wiki')Object.assign(dest,{wikiTab,item:atlas.chosen,wikiIdx})
+ if(page==='Pokédex')dest.stars=!!dexF
+ if(page==='Pokémon builds'&&tab==='Locations')dest.region=zone
+ const value=JSON.stringify(dest)
+ if(value===lastSavedPage)return
+ try{localStorage.setItem(lastPageKey,value);lastSavedPage=value}catch{}
+}
+function restorePage(){
+ if(state.resumePage===false)return
+ try{
+  const d=JSON.parse(localStorage.getItem(lastPageKey))
+  if(!d||typeof d.page!=='string'||!(d.page==='Settings'||Object.values(navs).some(group=>Object.hasOwn(group,d.page))))return
+  if(!Number.isInteger(d.id)||!D[d.id])return
+  id=d.id
+  page=d.page
+  if(profileTabs.includes(d.tab))tab=d.tab
+  role=Number.isInteger(d.role)&&d.role>=0&&d.role<builds(D[id]).length?d.role:0
+  if(page==='Pokémon builds'&&tab==='Locations'&&regions.includes(d.region))zone=d.region
+  if(page==='Pokédex')dexF=d.stars===true
+  if(page==='Field guide'){
+   if(guideTabs.includes(d.guide))guide=d.guide
+   if(ST.includes(d.evPick))evPick=d.evPick
+  }
+  if(page==='Calculators'){
+   if(calcNames.includes(d.toolsTab))toolsTab=d.toolsTab
+   trained=Number.isInteger(d.trained)&&D[d.trained]?d.trained:id
+   if(typeof d.berryName==='string'&&byItem[key(d.berryName)]?.n===d.berryName&&d.berryName.endsWith(' Berry'))berryName=d.berryName
+  }
+  if(page==='Wiki'){
+   if(wikiTabs.includes(d.wikiTab))wikiTab=d.wikiTab
+   if(typeof d.item==='string'&&Object.hasOwn(byItem,d.item))atlas.chosen=d.item
+   if(Number.isInteger(d.wikiIdx)&&d.wikiIdx>=0&&d.wikiIdx<state.history.length)wikiIdx=d.wikiIdx
+  }
+ }catch{} // Storage may be unavailable or contain an older format.
 }

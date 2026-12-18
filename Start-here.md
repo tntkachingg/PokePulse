@@ -1,10 +1,16 @@
-# Project 065 V1.1 • PokeMMO companion for Windows
+# Project 065 V1.2 • PokeMMO companion for Windows
 
 **Project 065 is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
-## Upgrade from V1.0 or earlier
+## Upgrade from V1.1 or earlier
 
-In your old window, use **Settings → Export local backup** first. Open V1.1 and use **Settings → Restore Project 065 backup** if your saved data is missing. Import replaces the lists and preferences in the open copy. Desktop timer alerts stay off until you opt in. Files, profiles and different addresses can have separate storage. This update recognizes v0.2, v0.3 and V1.0 backups and existing data at the same browser address.
+In your old window, use **Settings → Export local backup** first. Open V1.2 and use **Settings → Restore Project 065 backup** if your saved data is missing. Import replaces the lists and preferences in the open copy. Desktop timer alerts stay off until you opt in. Files, profiles and different addresses can have separate storage. This update recognizes v0.2, v0.3, V1.0 and V1.1 backups and existing data at the same browser address.
+
+## New in V1.2
+
+- **Last page** opens your most recent section, including the Pokémon, tab and selected build. Turn this off under **Settings → On startup**. The Back history is still limited to the current session.
+- **EV & IV grades** on each Pokémon page compares EVs with the selected plan and IVs with your own targets. Each side has its own save button. EVs are shared with the training log. Pick an IV target of 0 or 31, or skip a stat. See [README.md](README.md) for scoring.
+- **Discord Rich Presence** requires the new Windows launcher. Extract the V1.2 ZIP even if you already updated the app data. Sign in to desktop Discord and enable sharing in Settings. Project 065 uses local Discord communication to display the icon, section and elapsed time. Discord controls visibility. This opt-in stays on this device and is excluded from backups.
 
 ## New in V1.1
 
@@ -45,10 +51,10 @@ For the portable ZIP, extract it and double-click Project065.exe. Only the optio
 
 1. Extract the entire Windows ZIP into a folder you plan to keep.
 2. Open Project065.html in a current Microsoft Edge or Google Chrome window. The Pokédex, illustrations, plans, timers and calculators are embedded. The file is around 20 MB. Do not paste the code into a console.
-3. For desktop notifications, open Project065.exe. It opens the bundled page locally in Edge app mode or your default browser. The launcher uses 127.0.0.1 on port 50665. It serves the app and handles keep-alive and user-requested app updates. It exits after five minutes without activity. If an older launcher is still using that port, close it and wait up to five minutes. Opening the V1.1 launcher again while it is running reopens the app. Both executables are unsigned local builds. The standalone HTML works without running either of them.
+3. For desktop notifications, open Project065.exe. It opens the bundled page locally in Edge app mode or your default browser. The launcher uses 127.0.0.1 on port 50665. It serves the app and handles keep-alive, optional Discord activity and user-requested app updates. It exits after five minutes without activity. If an older launcher is still using that port, close it and wait up to five minutes. Opening the V1.1 launcher again while it is running reopens the app. Both executables are unsigned local builds. The standalone HTML works without running either of them.
 4. Project 065 opens on Garchomp. Pick a role and click a move to see learning routes. Use Evaluate to review your own moveset. Add a teammate to see shared weaknesses.
 5. In Pokémon finder, enter “Who can learn False Swipe and Spore in Hoenn?” Open Breloom → How to get. Shroomish can evolve before it learns Spore. In this snapshot, hold evolution until level 40 to learn it naturally.
-6. Use / or Ctrl+K to search inside Project 065. On narrow windows, the menu is at the top left. Saved lists, evaluated moves, timers, preferences and EV training logs use local browser storage. Keep your file path and browser profile stable. Export a backup from Settings before moving files, switching profiles or clearing browser storage.
+6. Use / or Ctrl+K to search inside Project 065. On narrow windows, the menu is at the top left. Saved lists, evaluated moves, timers, preferences, saved IV targets and EV training logs use local browser storage. Keep your file path and browser profile stable. Export a backup from Settings before moving files, switching profiles or clearing browser storage.
 
 ## Offline use and updates
 

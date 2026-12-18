@@ -1,4 +1,4 @@
-Project 065 V1.1  |  Windows portable edition
+Project 065 V1.2  |  Windows portable edition
 
 Project 065 is a free PokeMMO companion for looking up Pokémon, building
 a team, finding items and setting timers. The core guide works offline.
@@ -6,6 +6,14 @@ a team, finding items and setting timers. The core guide works offline.
 Extract the ZIP, then double-click Project065.exe. The app, data and
 illustrations are inside that one executable. Nothing needs to be installed
 in PokeMMO. The optional folder is for extra tools.
+
+Project 065 remembers your last page. Change this in Settings > On startup.
+Open EV & IV grades on a Pokémon page to score and save EVs and IVs
+separately. See README.md for the grading scale.
+
+To show your activity, sign in to Discord desktop and turn on Discord Rich
+Presence in Settings. This shares the app icon, section and elapsed time.
+Sharing starts off. Use the new EXE even if you updated the HTML earlier.
 
 New users get a five-step tutorial. Use Skip or Esc to dismiss it.
 Choose Tutorial beside ES or EN to replay it. Ignore all help prompts

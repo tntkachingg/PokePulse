@@ -148,7 +148,7 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  state.team=[];state.timers=[];state.theme='Light'
  await restore({size:backup.length,text:async()=>backup},true)
  assert.deepEqual(state.team,[65,445]);assert.equal(state.theme,'Emerald');assert.equal(state.timers[0].name,'keep');assert.equal(state.desktopAlerts,false)
- console.log('V1.1 filters, utility, six ranges, planner, A–Z, availability, language, alert opt-in and prior backup passed')
+ console.log('V1.2 filters, utility, six ranges, planner, A–Z, availability, language, alert opt-in and prior backup passed')
  // Regression checks for both current and previous forms. Never label a TM alone.
  let prior=[]
  for(const p of P){
@@ -176,7 +176,7 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  document.querySelector=()=>null
  document.body.classList={toggle(k,on){assert.equal(k,'quietHelp');assert.equal(on,state.ignoreHelp)}}
  let snapshot
- localStorage.setItem=(key,value)=>{assert.equal(key,'project065-v1');snapshot=JSON.parse(value)}
+ localStorage.setItem=(key,value)=>{if(key===lastPageKey)return;assert.equal(key,'project065-v1');snapshot=JSON.parse(value)}
  state.ignoreHelp=false;state.tutorialSeen=false;returningTrainer=true
  showTour(true);assert(!box.open)
  returningTrainer=false
@@ -259,6 +259,91 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  state.language='es';assert.match(updateContent(),/última versión/);assert.match(backControl(),/Atrás/)
  assert.equal(state.desktopAlerts,false)
  console.log('Update alerts, first launch, daily interval, opt-out, dismissal, versions, asset validation, offline retry and rate limits passed')
+ // Only a validated destination is remembered between sessions.
+ state.language='en'
+ const prefs=new Map()
+ localStorage.setItem=(k,v)=>prefs.set(k,v)
+ localStorage.removeItem=k=>prefs.delete(k)
+ localStorage.getItem=k=>prefs.get(k)||null
+ query='private search';openP(25,'Moves')
+ assert.equal(D[id].n,'Pikachu')
+ const pikachu=prefs.get(lastPageKey)
+ for(const species of P){
+  id=species.id;tab=profileTabs[id%profileTabs.length];role=builds(species).length-1
+  const expect=[id,tab,role]
+  rememberPage();page='Wiki';id=0;tab='';role=-1;restorePage()
+  assert.deepEqual([id,tab,role],expect)
+ }
+ prefs.set(lastPageKey,pikachu)
+ assert(!pikachu.includes(query))
+ page='Settings';id=445;tab='Builds';restorePage()
+ assert.deepEqual([page,id,tab],['Pokémon builds',25,'Moves'])
+ for(const bad of ['{','null','[]','{"page":"__proto__","id":20}', '{"page":"Wiki","id":99999}']){
+  prefs.set(lastPageKey,bad);restorePage()
+  assert.equal(id,25);assert.equal(page,'Pokémon builds')
+ }
+ changeResume(false);openP(65);assert(!prefs.has(lastPageKey))
+ changeResume(true);act('tab:EV & IV grades');id=25;tab='Moves';restorePage()
+ assert.deepEqual([id,tab],[65,'EV & IV grades'])
+ act('guide:EV routes');guide='Items';restorePage();assert.equal(guide,'EV routes')
+ act('calc:EV training');trained=445;restorePage();assert.equal(trained,65)
+ console.log('Last page across 667 species and forms, guide and calculator restore, opt-out and corrupt destination checks passed')
+
+ const target=[4,252,0,0,0,252],perfect=Array(6).fill(31)
+ assert.equal(evGrade(target,target).letter,'S')
+ assert.equal(evGrade([6,252,0,0,0,252],target).letter,'S')
+ assert.equal(evGrade([4,0,0,252,0,252],target).letter,'F')
+ for(const v of [[1,2], [0,253,0,0,0,0],[7,252,0,0,0,252],[4,-1,0,0,0,0],[null,0,0,0,0,0],[0.5,0,0,0,0,0]])assert.equal(evGrade(v,target),null)
+ assert.equal(ivGrade(perfect,perfect).letter,'S')
+ assert.equal(ivGrade([31,0,31,31,null,0],[31,0,31,31,null,0]).percent,100)
+ assert.equal(ivGrade([31,0,31,31,null,0],perfect),null)
+ assert.equal(ivGrade(perfect,Array(6).fill(null)),null)
+ assert.equal(ivGrade([32,0,0,0,0,0],perfect),null)
+ for(const [score,expected] of [[100,'S'],[99,'A'],[90,'A'],[89,'B'],[80,'B'],[70,'C'],[60,'D'],[59,'F']])
+  assert.equal(letterGrade(score,100).letter,expected)
+ let checked=0
+ for(const p of P){
+  for(const b of builds(p)){
+   assert.equal(evGrade(b[4],b[4])?.letter,'S',p.n);checked++
+  }
+ }
+ openP(25,'EV & IV grades')
+ const plan=builds(D[id])[0][4]
+ for(let i=0;i<6;i++){
+  fields['gEV'+i]={value:String(plan[i])}
+  fields['gIV'+i]={value:i===1?'':'31'}
+  fields['goalIV'+i]={value:i===1?'':'31'}
+ }
+ act('saveGrade:IV');fields.gIV0.value='32'
+ assert.equal(readGrade('IV'),null)
+ act('saveGrade:EV');fields.gEV0.value='-1'
+ assert.equal(readGrade('EV'),null)
+ const withStats=JSON.stringify({project065:1,data:state})
+ state.training={};state.ivs={};state.ivGoals={}
+ await restore({size:withStats.length,text:async()=>withStats},true)
+ assert.deepEqual(state.training[25],plan);assert.equal(state.ivGoals[25][1],null)
+ assert.equal(ivGrade(state.ivs[25],state.ivGoals[25]).letter,'S')
+ state.language='es';assert.match(gradesView(D[25]),/Notas de EV e IV/)
+ console.log(checked,'builds, independent EV and IV grades, low or skipped targets, caps, saves and restore passed')
+ assert(!discordEnabled&&!viaLauncher);assert.match(discordCard(),/disabled/)
+ const requests=[]
+ fetch=async(path,options)=>{requests.push({path,options});return {ok:true,text:async()=>'active'}}
+ await syncDiscord(true);assert.equal(requests.length,0)
+ discordSession='123456789012345678901234'
+ await syncDiscord(true);assert(requests.at(-1).path.endsWith('/status'))
+ discordEnabled=true
+ for(const name of [...Object.values(navs).flatMap(group=>Object.keys(group)),'Settings']){
+  page=name;await syncDiscord(true)
+  const {path,options}=requests.at(-1)
+  assert.equal(path,'./discord/'+discordSession+'/'+discordSections[page])
+  assert(!path.includes('Pikachu')&&!path.includes(query))
+  assert.equal(options.method,'POST');assert.equal(options.credentials,'omit');assert(!options.body)
+ }
+ assert.equal(discordStatus,'active')
+ toggleDiscord(false)
+ assert(requests.at(-1).path.endsWith('/off'));assert(!JSON.stringify(state).includes(discordSession))
+ assert(!JSON.stringify(state).includes(discordPref))
+ console.log('Discord desktop opt-in, all section codes, private fields, unsupported launchers and off checks passed')
 console.log('All checks passed')
 }
 eval(js.slice(0,js.lastIndexOf('start().then'))+';('+checks.toString()+')().catch(e=>{console.error(e);process.exitCode=1})')

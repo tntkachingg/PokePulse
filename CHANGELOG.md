@@ -1,5 +1,14 @@
 # Project 065 changelog
 
+## [V1.2](https://github.com/tntkachingg/Project-065/releases/tag/V1.2) · December 18, 2026
+
+- Reopen the last page, including the selected Pokémon, tab and build. Disable this in Settings.
+- Grade EVs against a build and IVs against individual targets. Save each separately and carry the values in a backup.
+- Optionally show the Mega Alakazam icon, elapsed time and current section in Discord Rich Presence on Windows. Activity sharing is off by default.
+- Added English and Spanish controls and checks for page restore, grading and local Discord communication.
+
+**Windows upgrade** — Extract a V1.2 Windows ZIP to get the Discord-capable launcher. Updating only the HTML brings page restore and grading to the old launcher.
+
 ## [V1.1](https://github.com/tntkachingg/Project-065/releases/tag/V1.1) · December 18, 2026
 
 ### Navigation

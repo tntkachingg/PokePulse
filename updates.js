@@ -1,5 +1,5 @@
 // A release can only come from the public Project 065 repository.
-const appVersion='V1.1'
+const appVersion='V1.2'
 const channel='tntkachingg/Project-065'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'

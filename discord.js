@@ -1,0 +1,88 @@
+// The local launcher accepts only these section codes. Discord opt-in is
+// device-specific and cannot be enabled by restoring a backup.
+const discordSections={'Pokémon builds':'builds','Pokédex':'dex','Pokémon finder':'find','Team planner':'team','Field guide':'guide','Type chart':'types',Wiki:'wiki',Calculators:'calc',Timers:'timers','Mod studio':'studio',Settings:'settings'}
+const discordPref='project065-discord'
+let discordSession='',discordEnabled=false,discordStatus='unsupported',discordSection='',discordTicket=0,discordClosed=false
+function discordMessage(){
+ const labels={
+  unsupported:['Open Project065.exe from the V1.2 Windows ZIP or newer.','Abre Project065.exe del ZIP de Windows V1.2 o posterior.'],
+  setup:['This build has no Discord application ID.','Esta versión no tiene un ID de aplicación de Discord.'],
+  offline:['Launcher unavailable. Reopen Project065.exe.','No se puede conectar. Vuelve a abrir Project065.exe.'],
+  off:['Off. Enable to share while Project 065 is open.','Desactivado. Actívalo para compartir mientras Project 065 está abierto.'],
+  waiting:['Waiting for Discord desktop. Sign in on this PC.','Esperando a Discord de escritorio. Inicia sesión en este equipo.'],
+  active:['Connected. Your Discord activity privacy settings control visibility.','Conectado. La privacidad de actividad de Discord controla la visibilidad.'],
+  rejected:['Discord declined the activity. Check your desktop client.','Discord rechazó la actividad. Comprueba la aplicación de escritorio.'],
+  checking:['Checking the launcher…','Comprobando el iniciador…']
+ }
+ return helpText(...(labels[discordStatus]||labels.offline))
+}
+function canShare(){
+ return (discordEnabled&&discordStatus==='offline')||['off','waiting','active','rejected'].includes(discordStatus)
+}
+function discordCard(){
+ const t=helpText
+ return card(`<div class="between"><h2>Discord Rich Presence</h2></div>
+  <label class="helpSwitch"><input type="checkbox" id="discordEnabled" ${discordEnabled&&canShare()?'checked':''} ${canShare()?'':'disabled'}>${t('Show Project 065 on Discord','Mostrar Project 065 en Discord')}</label>
+  <div class="presenceStatus"><img src="data:image/png;base64,@@PROGRAM_ICON@@" alt=""><div class="stack tight"><b>Project 065</b><small id="discordStatus" role="status">${discordMessage()}</small></div></div>
+  <p>${t('Shares the app icon, section and elapsed time with Discord desktop. Your searches, Pokémon, stats, notes and team stay private.','Comparte el icono, la sección y el tiempo transcurrido con Discord de escritorio. Tus búsquedas, Pokémon, estadísticas, notas y equipo siguen siendo privados.')}</p>
+  <div id="discordDownload" ${discordStatus==='unsupported'?'':'hidden'}>${ext(releasesURL+'latest/download/Project065-Portable.zip',t('Download for Windows','Descargar para Windows'))}</div>`,'stack tight')
+}
+function updateDiscordUI(status){
+ discordStatus=status
+ if(!$('discordEnabled'))return
+ $('discordEnabled').disabled=!canShare()
+ $('discordEnabled').checked=canShare()&&discordEnabled
+ $('discordStatus').textContent=discordMessage()
+ $('discordDownload').hidden=status!=='unsupported'
+}
+function discordRequest(code){
+ return fetch('./discord/'+discordSession+'/'+code,{method:'POST',credentials:'omit',referrerPolicy:'same-origin',cache:'no-store',redirect:'error',keepalive:true})
+}
+async function syncDiscord(force=false,command=''){
+ if(!discordSession||discordClosed)return
+ const section=discordEnabled&&Object.hasOwn(discordSections,page)?discordSections[page]:'status'
+ if(!force&&section===discordSection)return
+ discordSection=section
+ const ticket=++discordTicket
+ try{
+  const r=await discordRequest(command||section)
+  const s=r.status===404?'unsupported':r.ok?await r.text():'offline'
+  if(ticket===discordTicket)updateDiscordUI(s)
+ }catch{if(ticket===discordTicket)updateDiscordUI('offline')}
+}
+function toggleDiscord(value){
+ discordEnabled=value
+ try{localStorage.setItem(discordPref,value?'yes':'no')}catch{}
+ updateDiscordUI(value?'waiting':'off')
+ syncDiscord(true,value?'':'off')
+}
+function startDiscord(){
+ if(!viaLauncher||discordSession)return
+ discordSession=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
+ try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{}
+ discordStatus='checking'
+ window.addEventListener('storage',e=>{
+  if(e.key!==discordPref&&e.key!==null)return
+  discordEnabled=e.newValue==='yes'
+  syncDiscord(true,discordEnabled?'':'off')
+ })
+ window.addEventListener('pagehide',()=>{
+  discordClosed=true
+  ++discordTicket
+  if(discordEnabled)discordRequest('close').catch(()=>{})
+ })
+ window.addEventListener('pageshow',e=>{
+  if(e.persisted){
+   discordClosed=false
+   try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{}
+   syncDiscord(true)
+  }
+ })
+ window.addEventListener('focus',()=>{if(discordEnabled)syncDiscord(true)})
+ setInterval(()=>{
+  if(discordEnabled&&page==='Settings'&&!document.hidden&&discordStatus==='waiting')syncDiscord(true)
+ },2500)
+ setInterval(()=>{
+  if(discordEnabled||discordStatus==='offline')syncDiscord(true,document.hidden&&discordEnabled?'keep':'')
+ },15000)
+}

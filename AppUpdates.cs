@@ -13,7 +13,7 @@ static class AppUpdates {
  const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
  const string Downloads="https://github.com/"+Repo+"/releases/download/";
  const int Limit=128*1024*1024;
- static readonly Version Bundled=new Version(1,1,0);
+ static readonly Version Bundled=new Version(1,2,0);
  static readonly string Store=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Project065","updates");
  static byte[] active;
  static Version current=Bundled;

@@ -11,10 +11,10 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("Project 065 V1.1")]
+[assembly: System.Reflection.AssemblyTitle("Project 065 V1.2")]
 [assembly: System.Reflection.AssemblyProduct("Project 065")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
 
 static class Project065 {
 #if PORTABLE
@@ -33,6 +33,8 @@ static class Project065 {
  static string Edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [STAThread] public static int Main(string[] args) {
+  if(args.Length==1 && args[0]=="--check-discord-connection")return DiscordPresence.CheckConnection();
+  if(args.Length==1 && args[0]=="--check-discord")return DiscordPresence.Check();
   if(args.Length==1 && args[0]=="--check-updates")return AppUpdates.Check();
   if(args.Length==1 && args[0]=="--check"){
    try{
@@ -58,7 +60,7 @@ static class Project065 {
    // A stable loopback origin lets the browser remember the user's notification choice.
    // Never serve the directory or open an origin already owned by another process.
    bool first;
-   using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\Project065.v11.Open",out first)){
+   using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\Project065.v12.Open",out first)){
     if(!first){open.Set();return 0;}
     if(RunApp(open))return 0;
     MessageBox.Show("The local address is busy. Close any older Project 065 launcher and try again in five minutes.","Project 065");
@@ -78,6 +80,7 @@ static class Project065 {
   try{
    listener.ExclusiveAddressUse=true;
    try{listener.Start(6);}catch(SocketException){return false;}
+   using(var discord=new DiscordPresence()){
    OpenApp("http://"+host+route);
    var idle=Stopwatch.StartNew();
    while(idle.Elapsed.TotalMinutes<5){
@@ -87,13 +90,14 @@ static class Project065 {
     }
     try{using(var peer=listener.AcceptTcpClient()){
      peer.ReceiveTimeout=1500;peer.SendTimeout=6000;
-     if(Respond(peer,host,route))idle.Restart();
+     if(Respond(peer,host,route,discord))idle.Restart();
     }}catch(IOException){}catch(SocketException){}
    }
    return true;
+   }
   }finally{listener.Stop();}
  }
- static bool Respond(TcpClient peer,string host,string route){
+ static bool Respond(TcpClient peer,string host,string route,DiscordPresence discord=null){
   var stream=peer.GetStream();
   var header=new StringBuilder();
   var limit=Stopwatch.StartNew();
@@ -105,6 +109,13 @@ static class Project065 {
   }
   string h=header.ToString();
   if(!h.EndsWith("\r\n\r\n"))return false;
+  string session,section;
+  if(discord!=null && DiscordPresence.Authorized(host,route,h,out session,out section)){
+   var data=Encoding.ASCII.GetBytes(discord.Update(session,section));
+   var head=Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Type: text/plain\r\nX-Content-Type-Options: nosniff\r\nContent-Length: "+data.Length+"\r\n\r\n");
+   stream.Write(head,0,head.Length);stream.Write(data,0,data.Length);
+   return true;
+  }
   string tag,digest;
   if(AppUpdates.Authorized(host,route,h,out tag,out digest)){
    bool installed=AppUpdates.Install(tag,digest);

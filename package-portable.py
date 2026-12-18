@@ -1,4 +1,4 @@
-"""Build the portable Windows package from the existing V1.1 release."""
+"""Build the portable Windows package from the existing V1.2 release."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
@@ -26,7 +26,8 @@ with tempfile.TemporaryDirectory(dir=root,prefix='package-') as d:
     for entry in range(10):
         length,start=struct.unpack_from('<II',ico,6+16*entry+8)
         assert ico[start:start+length] in binary
-    print("Verified all ten icon resources in executable")
+    assert ico[start:start+length]==(root/'Project065-discord.png').read_bytes()
+    print("Verified all ten icon resources and the Discord PNG")
     with ZipFile(archive,'w',compression=ZIP_DEFLATED,compresslevel=7) as z:
         z.write(exe,'Project065.exe')
         z.write(root/'Portable-readme.txt','Readme.txt')
@@ -56,6 +57,7 @@ with ZipFile(archive) as z:
             assert list(Path(isolated).iterdir())==[single]
             check(single,'--check-page')
             check(single,'--check-updates')
+            check(single,'--check-discord')
     print(z.namelist())
 print('Embedded HTML SHA256',sha)
 print(archive,archive.stat().st_size)

@@ -5,8 +5,14 @@ async function restore(f,all){try{if(!f||f.size>5000000)throw Error();let c=JSON
 if(c.project065!==1 && c[oldKey]!==1)throw Error()
 let a=c.data,arr=(x,fn,n)=>{if(!Array.isArray(x)||!x.every(fn))throw Error();return x.slice(0,n)},pk=n=>Number.isInteger(n)&&!!D[n],str=n=>typeof n=='string'&&n.length<=100
 if(!str(a.name)||!['/','F2','F4'].includes(a.hotkey)||!/^#[0-9a-f]{6}$/i.test(a.accent)||!themeList.includes(a.theme))throw Error()
-let b={updateAlerts:typeof a.updateAlerts==='boolean'?a.updateAlerts:state.updateAlerts,tutorialSeen:true,ignoreHelp:a.ignoreHelp===undefined?state.ignoreHelp:a.ignoreHelp===true,language:a.language==="es"?"es":"en",desktopAlerts:false,guidePin:!!a.guidePin,name:a.name,hotkey:a.hotkey,accent:a.accent,compact:!!a.compact,theme:a.theme,stars:arr(a.stars,pk,667),team:arr(a.team,pk,6),pins:arr(a.pins,str,1000),history:arr(a.history,str,80),timers:arr(a.timers,t=>str(t.name)&&Number.isFinite(t.until),1000),config:validConfig(a.config),training:{},builds:{}}
+let b={updateAlerts:typeof a.updateAlerts==='boolean'?a.updateAlerts:state.updateAlerts,tutorialSeen:true,ignoreHelp:a.ignoreHelp===undefined?state.ignoreHelp:a.ignoreHelp===true,language:a.language==="es"?"es":"en",desktopAlerts:false,guidePin:!!a.guidePin,name:a.name,hotkey:a.hotkey,accent:a.accent,compact:!!a.compact,theme:a.theme,stars:arr(a.stars,pk,667),team:arr(a.team,pk,6),pins:arr(a.pins,str,1000),history:arr(a.history,str,80),timers:arr(a.timers,t=>str(t.name)&&Number.isFinite(t.until),1000),config:validConfig(a.config),training:{},builds:{},ivs:{},ivGoals:{}}
 for(let p of P){if(a.builds?.[p.id])b.builds[p.id]=arr(a.builds[p.id],str,4);if(a.training?.[p.id])b.training[p.id]=arr(a.training[p.id],n=>Number.isInteger(n)&&n>=0&&n<=252,6)}
+for(const p of P){
+ for(const [prop,valid] of [['ivs',v=>v===null||validIV(v)],['ivGoals',validGoal]]){
+  const v=a[prop]?.[p.id]
+  if(v!==undefined){if(!sixValid(v,valid))throw Error();b[prop][p.id]=v.slice()}
+ }
+}
 b.notes={}
 for(let [k,v] of Object.entries(a.notes||{}))if(Object.hasOwn(byItem,k)&&typeof v==='string'&&v.length<=600)b.notes[k]=v
 if(!confirm(translate('Replace your current Project 065 data with this backup?')))return
@@ -39,7 +45,12 @@ case 'menu':$('side').classList.toggle('open');break
 case 'pk':openP(n);break
 case 'loc':if(page=='Pokémon finder')zone=findRequest().r;else zone='All regions';openP(n,'Locations');break
 case 'tab':tab=v;if(tab=='Locations')zone='All regions';render();break
-case 'role':role=n;render();break
+case 'role':{
+ const values=Array.from($('gradePanel')?.querySelectorAll('input,select')||[],el=>[el.id,el.value])
+ role=n;render()
+ if(values.length){for(const [k,x] of values)$(k).value=x;refreshGrades()}
+ break
+}
 case 'fav':toggle(state.stars,n);render();toast(state.stars.includes(n)?'Saved to Pokédex':'Removed from saved');break
 case 'saved':dexQ='';dexT='All types';dexF=true;go('Pokédex');break
 case 'dexF':dexF=!dexF;render();break
@@ -74,13 +85,14 @@ case 'startTimer':timer($('timerName').value,num('hours')+num('mins')/60);render
 case 'preset':preset(v);render();break
 case 'exportMod':buildZip();break
 case 'clearFiles':uploaded.clear();collisions=[];invalid=0;render();break
+case 'saveGrade':saveGrade(v);break
 case 'backup':exportJSON('Project065-backup.json',{project065:1,data:{...state,desktopAlerts:false}});break
 case 'saveConfig':exportJSON('Project065-config.json',state.config);break
 case 'sources':sources();break
 default:bookAction(k,v);break
 }}
 document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!e.target.closest('.find'))$('suggest').innerHTML='';if(!e.target.closest('aside')&&b?.dataset.act!='menu')$('side').classList.remove('open');if(b)act(b.dataset.act)})
-document.addEventListener('input',e=>{let t=e.target,v=t.value;if(t.dataset.bound){bounds[t.dataset.bound][Number(t.dataset.stat)]=v;return updateList()}switch(t.id){
+document.addEventListener('input',e=>{let t=e.target,v=t.value;if(t.closest('#gradePanel'))return refreshGrades();if(t.dataset.bound){bounds[t.dataset.bound][Number(t.dataset.stat)]=v;return updateList()}switch(t.id){
 case 'catalogQ':atlas.q=v;return updateBooks()
 case 'search':return suggest(v)
 case 'fq':query=v;return refreshFinder()
@@ -100,6 +112,8 @@ case 'catalogRegion':atlas.region=v;return updateBooks()
 case 'catalogMethod':atlas.method=v;return updateBooks()
 case 'locRegion':zone=v;break
 case 'tourQuiet':case 'ignoreHelp':return setHelpQuiet(t.checked)
+case 'resumePage':return changeResume(t.checked)
+case 'discordEnabled':return toggleDiscord(t.checked)
 case 'updateAlerts':return changeUpdateAlerts(t.checked)
 case 'notify':return changeAlerts(t)
 case 'language':state.language=v==='Español'?'es':'en';break

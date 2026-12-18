@@ -1,4 +1,4 @@
-# Project 065 V1.1
+# Project 065 V1.2
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and a guided tour in English and Spanish.
 
@@ -21,9 +21,28 @@ Press **Ctrl + K** and enter **065** to find Alakazam. Select a move to check ho
 
 New users see a five-step tutorial. **Skip** or **Esc** closes it. Use **Tutorial** beside the language switch to replay it. **Ignore all help prompts** hides automatic help and tips without changing timer preferences.
 
+## Pick up where you left off
+
+Project 065 reopens the last section on this device. Pokémon pages also remember the species, tab and build. To start on the default page each time, turn off **Settings → On startup → Reopen my last page**. Save any unfinished edits before closing.
+
+## Grade a Pokémon
+
+Open **Pokémon builds → EV & IV grades**, select a build and enter your values. Either side works on its own.
+
+- **EV grade** measures progress toward the selected spread. Each stat earns points up to its target. Extra EVs in another stat cannot make up a shortfall. Enter whole values from 0 to 252 with a maximum of 510 across the six stats. **Save EV** updates the training log for that species.
+- **IV grade** scores how close each included IV is to its goal. Choose 31, choose 0 for a deliberately low stat, or select **Skip**. A perfect match earns 31 points per included stat. Each point away costs one. **Save IV** remembers the IVs and goals for that species.
+
+An exact match earns **S**. The other grades start at 90% for A, 80% for B, 70% for C and 60% for D. Below 60% earns F. The grades measure your chosen targets. They do not predict battle outcomes. Backups include saved values and goals.
+
+## Discord Rich Presence for Windows
+
+Open the Discord desktop app, sign in, launch **Project065.exe** and turn on **Settings → Discord Rich Presence → Show Project 065 on Discord**. Sharing starts off. Once enabled, it resumes each time you open Project 065 on this device. Your Discord activity privacy settings determine who can see it.
+
+Discord receives the Project 065 identity, the Mega Alakazam icon, the current section and elapsed time. No searches, Pokémon names, team members, EVs, IVs or notes are included. Turn the switch off or close all Project 065 windows to stop sharing. The standalone HTML edition and older launchers cannot publish activity. No Discord token or bot setup is needed. Discord loads the image from the public Project 065 repository.
+
 ## Updates
 
-**Coming from V1.0?** Download V1.1 once. Earlier copies cannot display update alerts. Export your backup in Settings before moving to a new browser or file location.
+**Upgrading to V1.2?** Download a Windows ZIP once for Discord support. The in-app data update leaves the old launcher in place. Export your backup in Settings before moving to a new browser or file location.
 
 Select **Check for updates** in the sidebar or Settings. When a new stable release is available, choose an option in the app.
 
@@ -48,7 +67,7 @@ Teams, notes and preferences are stored in the current browser profile. Export a
 
 The reference data is a snapshot. Check current availability in game. A move listed for a prior evolution describes a learning route, not a guaranteed wild encounter. Some game data and guides remain in English. Update checks, external articles and fresh Alphapedia reports use the internet. The core guide works offline.
 
-Read the [user guide and credits](https://github.com/tntkachingg/Project-065/blob/V1.1/Start-here.md) or [feature coverage](https://github.com/tntkachingg/Project-065/blob/V1.1/Feature-status.md) for data sources and limitations. This free fan project is independent of PokeMMO and the Pokémon rights holders. Third-party names, illustrations and trademarks belong to their respective owners.
+Read the [user guide and credits](https://github.com/tntkachingg/Project-065/blob/V1.2/Start-here.md) or [feature coverage](https://github.com/tntkachingg/Project-065/blob/V1.2/Feature-status.md) for data sources and limitations. This free fan project is independent of PokeMMO and the Pokémon rights holders. Third-party names, illustrations and trademarks belong to their respective owners.
 
 ## Build from source
 
@@ -67,4 +86,4 @@ Open `dist/Project065.html` to use the app. On 64-bit Windows 10 or 11 with .NET
 python Build-Windows.py
 ```
 
-The build writes both ZIPs to `dist/`. It checks the embedded page, synthetic OCR, bundled icons, starter labels and portable launch from an empty folder.
+The build writes both ZIPs to `dist/`. It checks the grading rules, page restore, simulated Discord desktop connection, embedded page, synthetic OCR, bundled icons, starter labels and portable launch from an empty folder.

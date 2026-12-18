@@ -95,3 +95,28 @@ html[lang=es] .finderHead button{font-size:10.5px;white-space:normal}.finderRow 
 @media(max-width:1120px){#pageBack span{display:none}#pageBack{width:34px;padding-inline:0}}
 @media(max-width:460px){#bar{gap:5px;padding-inline:8px}#bar .find input{padding-right:6px}#pageBack{width:30px}}
 @media(max-width:355px){#bar>button[data-act="go:Timers"]{display:none}}
+
+.gradePair,.gradeActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gradePair>div,.presenceStatus{border:1px solid var(--line);background:var(--wash);border-radius:14px;padding:12px}
+.gradePair small{font-variant-numeric:tabular-nums;display:block;line-height:1.4}
+.gradeHead{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.gradeHead b,.gradeGrid>b{font-size:13px}
+.gradeHead strong{font-weight:700;line-height:1.1;font-size:28px;color:var(--accent)}
+.gradeMeter{height:5px;background:var(--line);border-radius:5px;overflow:hidden;margin:9px 0}
+.gradeMeter i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.gradeGrid{display:grid;grid-template-columns:1.1fr 1fr .75fr 1fr 1.2fr;align-items:center;gap:8px;text-align:center}
+.gradeGrid>b:nth-child(5n+1){text-align:left}
+.gradeGrid>b i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.gradeGrid>input,.gradeGrid>select{width:100%;min-width:0;padding:9px 4px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+.gradeGrid>span{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.gradeGrid>input:invalid{border-color:#e37879}
+.gradeActions .btn{justify-content:center}
+.gradeActions .btn:disabled{opacity:.55;cursor:default}
+.presenceStatus{display:flex;gap:12px;align-items:center}
+.presenceStatus img{width:46px;height:46px;object-fit:contain}
+@media(max-width:550px){
+ .gradeGrid{gap:6px 4px;grid-template-columns:1fr 1fr .72fr 1fr 1.25fr}
+ .gradeGrid>b i{display:none}
+ .gradeGrid>b,.gradeGrid>input,.gradeGrid>select,.gradeHead b{font-size:12px}
+ .gradePair{gap:6px}.gradePair>div{padding:9px}.gradeHead strong{font-size:22px}
+}
