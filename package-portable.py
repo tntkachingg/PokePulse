@@ -1,0 +1,55 @@
+"""Build the portable Windows package from the existing V1.0 release."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+import hashlib
+from launcher import compile_windows
+import struct
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parent
+out = root / "dist"
+payload = out / "Project065.html"
+archive = out / "Project065-Portable.zip"
+with ZipFile(out / "Project065-Windows.zip") as z:
+    assert z.read("Project065.html") == payload.read_bytes()
+    assert z.read("source/Project065.cs") == (root / "Project065.cs").read_bytes()
+    assert z.read("Project065-Labels.zip") == (out / "Project065-Labels.zip").read_bytes()
+    lens = z.read("WikiLens.exe")
+sha = hashlib.sha256(payload.read_bytes()).hexdigest().upper()
+with tempfile.TemporaryDirectory(dir=root,prefix='package-') as d:
+    ico=(root/'Project065.ico').read_bytes()
+    assert struct.unpack_from('<HHH',ico)==(0,1,10)
+    exe=compile_windows(Path(d),payload)
+    assert exe.read_bytes()[:2]==b'MZ' and payload.read_bytes() in exe.read_bytes()
+    binary=exe.read_bytes()
+    for entry in range(10):
+        length,start=struct.unpack_from('<II',ico,6+16*entry+8)
+        assert ico[start:start+length] in binary
+    print("Verified all ten icon resources in executable")
+    with ZipFile(archive,'w',compression=ZIP_DEFLATED,compresslevel=7) as z:
+        z.write(exe,'Project065.exe')
+        z.write(root/'Portable-readme.txt','Readme.txt')
+        z.writestr('Optional/WikiLens.exe',lens)
+        z.write(out/'Project065-Labels.zip','Optional/Project065-Labels.zip')
+with ZipFile(archive) as z:
+    assert z.testzip() is None and len(set(z.namelist()))==4
+    with tempfile.TemporaryDirectory(dir=root,prefix='extract test ') as d:
+        z.extractall(d)
+        extracted=Path(d)
+        assert not list(extracted.rglob('*.html'))
+        def check(f,flag):
+            proc=subprocess.run([str(f),flag],cwd=d,timeout=40,creationflags=subprocess.CREATE_NO_WINDOW,check=True)
+            print(f.name,flag,'exit',proc.returncode)
+        check(extracted/'Project065.exe','--check-page')
+        check(extracted/'Optional/WikiLens.exe','--check')
+        with ZipFile(extracted/'Optional/Project065-Labels.zip') as labels:
+            assert labels.testzip() is None and len(labels.namelist())==76
+        with tempfile.TemporaryDirectory(dir=root,prefix='exe only ') as isolated:
+            single=Path(isolated)/'Project065.exe'
+            single.write_bytes(z.read('Project065.exe'))
+            assert list(Path(isolated).iterdir())==[single]
+            check(single,'--check-page')
+    print(z.namelist())
+print('Embedded HTML SHA256',sha)
+print(archive,archive.stat().st_size)

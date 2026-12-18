@@ -1,0 +1,10 @@
+dist/
+__pycache__/
+*.pyc
+Project065.exe
+WikiLens.exe
+results.txt
+labelpng/
+package-*/
+extract test */
+exe only */

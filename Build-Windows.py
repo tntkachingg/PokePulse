@@ -1,0 +1,33 @@
+"""Build and test Project 065 V1.0 using the bundled data snapshot."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+from launcher import compile_windows
+from zipfile import ZipFile
+
+root = Path(__file__).resolve().parent
+os.chdir(root)
+if sys.platform != 'win32':
+    raise SystemExit("Windows is required for the EXE. Run python build.py for HTML.")
+if not __debug__ or os.environ.get('PYTHONOPTIMIZE'):
+    raise SystemExit("Enable Python assertions for release checks.")
+
+def run(*args, **options):
+    return subprocess.run(args, check=True, timeout=180, **options)
+
+run(sys.executable, 'build.py')
+report = run('node', 'checks.cjs', stdout=subprocess.PIPE).stdout
+if b'All checks passed' not in report:
+    raise RuntimeError("Incomplete app checks")
+Path('results.txt').write_bytes(report)
+print(report.decode('utf8'))
+with ZipFile('dist/testout.zip') as test:
+    assert test.testzip() is None and test.read('info.xml') == b'test'
+launcher = compile_windows(root)
+run(str(launcher), '--check', creationflags=subprocess.CREATE_NO_WINDOW)
+run(sys.executable, 'release.py')
+with ZipFile('dist/Project065-Windows.zip') as full:
+    (root / 'dist/Project065.exe').write_bytes(full.read('Project065.exe'))
+run(str(root / 'dist/Project065.exe'), '--check-page', creationflags=subprocess.CREATE_NO_WINDOW)
+run(sys.executable, 'package-portable.py')
