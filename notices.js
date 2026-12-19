@@ -69,7 +69,7 @@ async function changeAlerts(box){
 }
 function timerAlert(t){
  const body=t.name+(state.language==='es'?' ha terminado.':' is ready.')
- toast(body)
+ toast(body);Pulse.sound()
  if(state.desktopAlerts!==true)return
  if(notificationAccess()!=='granted'){state.desktopAlerts=false;save();if($('notify')){$('notify').checked=false;$('notifyStatus').textContent=translate(notifyStatus())}return}
  try{

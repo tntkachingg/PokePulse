@@ -2,7 +2,7 @@
 icons.battle='M3 3l4 1 13 13-3 3L4 7zM14 21l7-7M3 21l6-6M15 9l5-5M17 4l3-1-1 3M3 14l7 7'
 const BL=(()=>{
  const C=BCore,E=BEdit,t=helpText,R=BCapture
- const tabs={live:['Live battle','Combate'],threats:['ThreatLens','ThreatLens'],damage:['Damage','Daño'],sim:['Simulator','Simulador'],history:['History','Historial'],settings:['Settings','Ajustes']}
+ const tabs={live:['Live battle','Combate'],threats:['ThreatLens','ThreatLens'],strategy:['Strategy','Estrategia'],damage:['Damage','Daño'],sim:['Simulator','Simulador'],history:['History','Historial'],settings:['Settings','Ajustes']}
  let tab='live',live=null,sim=null,pin=null,simPair=[0,0],undo=[],revision=0,editing=null
  const current=()=>live??=C.planned(C.create())
  function simulationCopy(){
@@ -117,8 +117,8 @@ const BL=(()=>{
   return `${toolbar(b)}${!b.dirty&&!b.sample&&!R.running?intro():''}
    ${!b.ended?BThreat.summary(b):''}${fields(b)}<div class="two">${teamView(b,0)}${teamView(b,1)}</div>
    <div class="between"><small>${t('≈ Estimated · — Unknown · Green ranges show damage as a share of max HP on a hit.','≈ Estimación · — Desconocido · En verde, daño sobre PS máximos si acierta.')}</small>
-   <div class="wrap">${btn('ThreatLens','blTab:threats','shield','chip')}${btn(t('Compare damage','Comparar daño'),'blTab:damage','calc','chip')}</div></div>
-   ${b.mode==='PvE'?BWild.view(b):''}${logView(b)}`
+   <div class="wrap">${btn('ThreatLens','blTab:threats','shield','chip')}${btn(t('Match plan','Plan de combate'),'blStrategy:plan','scope','chip')}${btn(t('Compare damage','Comparar daño'),'blTab:damage','calc','chip')}</div></div>
+   ${b.mode==='PvE'?`<div>${btn(t('PvE boss prep','Preparación de jefes JcE'),'blStrategy:boss','shield','chip')}</div>${BWild.view(b)}`:''}${logView(b)}`
  }
  function compare(b){
   const pair=pairFor(b)
@@ -129,7 +129,7 @@ const BL=(()=>{
  }
  function view(){
   const b=model()
-  const panel=tab==='live'?liveView(b):tab==='settings'?R.settings():tab==='history'?BHistory.view():tab==='threats'?BThreat.view(b):compare(b)
+  const panel=tab==='live'?liveView(b):tab==='settings'?R.settings():tab==='history'?BHistory.view():tab==='threats'?BThreat.view(b):tab==='strategy'?BStrategy.view(b):compare(b)
   return `<div class="blRoot stack" translate="no">${head()}${BHelp.view()}<div id="blBody" class="stack">${tab==='live'&&!viaLauncher?`<div class="blModeNote">${t('Browser mode · Use practice, manual entry or pasted battle lines here. Open PokePulse.exe to read the game window.','Modo navegador · Usa la práctica, añade datos o pega líneas de combate. Abre PokePulse.exe para leer la ventana del juego.')}</div>`:''}${panel}</div></div>`
  }
  function checkpoint(){
@@ -166,11 +166,11 @@ const BL=(()=>{
   editing=null;render()
  }
  function replaceLive(b){
-  R.stop();clearEstimates();pin=null;sim=null;simPair=[0,0];live=b;revision++;tab='live';done()
+  R.stop();clearEstimates();BStrategy.reset();pin=null;sim=null;simPair=[0,0];live=b;revision++;tab='live';done()
  }
  const discard=()=>!current().dirty||current().sample||current().saved||confirm(t('Replace the current battle? Unsaved events will be lost.','¿Sustituir el combate actual? Se perderán los eventos no guardados.'))
  function redraw(){
-  if(page==='BattleLens'&&['live','threats','damage'].includes(tab)&&!$('modal').open&&!document.activeElement?.matches?.('#blBody input,#blBody select,#blBody textarea'))render()
+  if(page==='BattleLens'&&['live','threats','strategy','damage'].includes(tab)&&!$('modal').open&&!document.activeElement?.matches?.('#blBody input,#blBody select,#blBody textarea'))render()
   else refreshStatus()
  }
  function ingest(events){
@@ -238,6 +238,8 @@ const BL=(()=>{
   const b=model(),[s,i,id,arg]=v.split(':'),team=b.teams[+s],m=team?.[+i]
   if(k.startsWith('blHelp'))return BHelp.action(k,v)
   if(k.startsWith('blHist'))return BHistory.action(k,v)
+  if(k==='blStrategy'){tab='strategy';return BStrategy.action('blStratPane',v)}
+  if(k.startsWith('blStrat'))return BStrategy.action(k,v)
   if(k.startsWith('blCalc')){
    if(!inSim()&&['blCalcAlly','blCalcFoe'].includes(k)&&!pin)pin=[...pairFor(b)]
    return BCalcs.action(k,v,b,pairFor(b),inSim())
@@ -291,7 +293,7 @@ const BL=(()=>{
    case 'blEdit':if(m){editing={m,revision};return E.edit(m,+s,+i)}return
    case 'blCommit':{
     const edited=E.commit(m);if(!edited)return
-    return change(x=>{team[i]=edited;C.note(x,name(edited)+' · '+t('Edited','Editado'))})
+    return change(x=>{team[i]=edited;C.note(x,name(edited)+' · '+t('Edited','Editado'),{kind:'edit'})})
    }
    case 'blRemove':return change(x=>{
     team.splice(+i,1);x.active[s]=x.active[s].filter(a=>a!==+i).map(a=>a>+i?a-1:a)
@@ -303,7 +305,7 @@ const BL=(()=>{
    case 'blField':editing={revision};return E.fieldEdit(b)
    case 'blClearField':case 'blSaveField':{
     const field=k==='blClearField'?C.field():E.readField()
-    if(field)return change(x=>{x.field=field;C.note(x,t('Field edited','Campo editado'))})
+    if(field)return change(x=>{x.field=field;C.note(x,t('Field edited','Campo editado'),{kind:'field'})})
     return
    }
    case 'blMove':return moveEntry(b,+s,+i,+id)
@@ -358,6 +360,20 @@ const BL=(()=>{
     sim=k==='blBlankSim'?C.create():simulationCopy();simPair=k==='blBlankSim'?[0,0]:[...pairFor(current())];tab='sim';return render()
   }
  }
- document.addEventListener('change',e=>{if(e.target.id?.startsWith('blWild'))return action(e.target.id,e.target.value);if(e.target.dataset?.blCalc)action(e.target.dataset.blCalc,e.target.value)})
+ document.addEventListener('change',e=>{
+  const {id,dataset,value}=e.target
+  if(id?.startsWith('blWild'))return action(id,value)
+  if(id==='blHistoryTurn'){
+   action('blHistReplay',value)
+   $('blHistoryTurn')?.focus({preventScroll:true})
+   return
+  }
+  if(dataset?.blCalc)return action(dataset.blCalc,value)
+  if(dataset?.blStrategy){
+   const [command,stat]=dataset.blStrategy.split(':')
+   action(command,stat?`${stat}:${value}`:value)
+   document.querySelector(`[data-bl-strategy="${dataset.blStrategy}"]`)?.focus({preventScroll:true})
+  }
+ })
  return {view,action,ingest,remember,mini,indicator,refreshStatus,mounted,restoreTab,get tab(){return tab},get current(){return current()},get simulated(){return simulation()}}
 })()

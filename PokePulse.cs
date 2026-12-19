@@ -11,10 +11,10 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("PokePulse V1.3")]
+[assembly: System.Reflection.AssemblyTitle("PokePulse V2.0")]
 [assembly: System.Reflection.AssemblyProduct("PokePulse")]
-[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
 
 static class PokePulse {
 #if PORTABLE
@@ -33,6 +33,7 @@ static class PokePulse {
  static string Edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [STAThread] public static int Main(string[] args) {
+  if(args.Length==1 && args[0]=="--check-startup")return AutoLaunch.Check();
   if(args.Length==1 && args[0]=="--check-battle")return BattleCapture.Check();
   if(args.Length==1 && args[0]=="--check-discord-connection")return DiscordPresence.CheckConnection();
   if(args.Length==1 && args[0]=="--check-discord")return DiscordPresence.Check();
@@ -66,14 +67,16 @@ static class PokePulse {
     }
    }catch{return 3;}
   }
+  bool watching=AutoLaunch.Watching(args);
+  if(watching&&!AutoLaunch.Registered())return 0;
   SetProcessDPIAware();Application.EnableVisualStyles();
   if((args.Length==1 && args[0]=="--wiki")||Path.GetFileNameWithoutExtension(Application.ExecutablePath)=="WikiLens"){Application.Run(new Lookup());return 0;}
 #if PORTABLE
   using(var page=Page()){
-   if(page==null||page.Length==0){MessageBox.Show("Could not read the bundled app. Extract the ZIP again.","PokePulse");return 1;}
+   if(page==null||page.Length==0){if(!watching)MessageBox.Show("Could not read the bundled app. Extract the ZIP again.","PokePulse");return 1;}
   }
 #else
-  if(!File.Exists(Local)){MessageBox.Show("Extract PokePulse.html and PokePulse.exe into the same folder.");return 1;}
+  if(!File.Exists(Local)){if(!watching)MessageBox.Show("Extract PokePulse.html and PokePulse.exe into the same folder.");return 1;}
 #endif
   if(args.Length==1 && args[0]=="--check-page")return CheckPage();
   try{
@@ -89,35 +92,40 @@ static class PokePulse {
    // Never serve the directory or open an origin already owned by another process.
    bool first;
    using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\PokePulse."+typeof(PokePulse).Assembly.GetName().Version+".Open",out first)){
-    if(!first){open.Set();return 0;}
-    if(RunApp(open,token,handoff)){
+    if(!first){if(!watching)open.Set();return 0;}
+    if(RunApp(open,token,handoff,watching)){
      if(AppUpdates.Updated)AppUpdates.Resume(token);
      return 0;
     }
-    MessageBox.Show("The local address is busy. Close any older PokePulse launcher and try again in five minutes.","PokePulse");
+    if(!watching)MessageBox.Show("The local address is busy. Close any older PokePulse launcher and try again in five minutes.","PokePulse");
     return 2;
    }
-  }catch{MessageBox.Show("Could not start PokePulse. Check Microsoft Edge or your default browser.");return 1;}
+  }catch{if(!watching)MessageBox.Show("Could not start PokePulse. Check Microsoft Edge or your default browser.");return 1;}
  }
  static void OpenApp(string uri){
-  if(File.Exists(Edge))Process.Start(Edge,"--app=\""+uri+"\"");
-  else Process.Start(uri);
+  using(var browser=File.Exists(Edge)?Process.Start(Edge,"--app=\""+uri+"\""):Process.Start(uri)){}
  }
- static bool RunApp(System.Threading.EventWaitHandle open,string token,bool handoff){
+ static bool RunApp(System.Threading.EventWaitHandle open,string token,bool handoff,bool watching){
   const int port=50665;
   string host="127.0.0.1:"+port;
   string route="/pokepulse/"+token+"/";
+  string address="http://"+host+route;
   TcpListener listener=new TcpListener(IPAddress.Loopback,port);
   try{
    listener.ExclusiveAddressUse=true;
    try{listener.Start(6);}catch(SocketException){return false;}
    using(var discord=new DiscordPresence()){
    var battle=new BattleCapture();
-   if(!handoff)OpenApp("http://"+host+route);
+   var startup=new AutoLaunch(address,Edge,token,handoff);
+   if(!handoff&&!watching){OpenApp(address);startup.PageSeen();}
    var idle=Stopwatch.StartNew();
-   while(!AppUpdates.Updated&&(AppUpdates.Installing||idle.Elapsed.TotalMinutes<5)){
+   while(!AppUpdates.Updated&&(startup.Enabled||AppUpdates.Installing||idle.Elapsed.TotalMinutes<5)){
     if(!listener.Pending()){
-     if(open.WaitOne(150)){OpenApp("http://"+host+route);idle.Restart();}
+     if(open.WaitOne(150)){
+      if(!startup.RestoreOpenWindow())OpenApp(address);
+      startup.PageSeen();idle.Restart();
+     }
+     if(!listener.Pending()&&!AppUpdates.Installing)startup.Poll(OpenApp);
      continue;
     }
     try{
@@ -125,7 +133,7 @@ static class PokePulse {
      bool responding=false;
      try{
       peer.ReceiveTimeout=1500;peer.SendTimeout=6000;
-      if(Respond(peer,host,route,out responding,discord,battle))idle.Restart();
+      if(Respond(peer,host,route,out responding,discord,battle,startup))idle.Restart();
      }finally{if(!responding)peer.Dispose();}
     }catch(IOException){}catch(SocketException){}
    }
@@ -133,7 +141,7 @@ static class PokePulse {
    }
   }finally{listener.Stop();}
  }
- static bool Respond(TcpClient peer,string host,string route,out bool responding,DiscordPresence discord=null,BattleCapture battle=null){
+ static bool Respond(TcpClient peer,string host,string route,out bool responding,DiscordPresence discord=null,BattleCapture battle=null,AutoLaunch startup=null){
   responding=false;
   var stream=peer.GetStream();
   var header=new StringBuilder();
@@ -146,6 +154,21 @@ static class PokePulse {
   }
   string h=header.ToString();
   if(!h.EndsWith("\r\n\r\n"))return false;
+  string pageId;
+  int sequence;
+  bool active;
+  if(startup!=null&&AutoLaunch.PageRequest(host,route,h,out pageId,out sequence,out active)){
+   startup.PageState(pageId,sequence,active);
+   Reply(stream,"204 No Content","");
+   return true;
+  }
+  int setting;
+  bool value;
+  if(startup!=null&&AutoLaunch.Request(host,route,h,out setting,out value)){
+   string error=setting<0?null:startup.Change(setting,value);
+   Reply(stream,error==null?"200 OK":"409 Conflict",startup.Status(error));
+   return true;
+  }
   BattleCapture.Request request;
   if(battle!=null && BattleCapture.Authorized(host,route,h,out request)){
    Task<string> answer=battle.Poll(request);
@@ -172,6 +195,7 @@ static class PokePulse {
   bool app=h.StartsWith("GET "+route+" HTTP/1.1\r\n",StringComparison.Ordinal);
   bool ping=h.StartsWith("GET "+route+"keep HTTP/1.1\r\n",StringComparison.Ordinal);
   bool ok=(app||ping)&&h.IndexOf("\r\nHost: "+host+"\r\n",StringComparison.OrdinalIgnoreCase)>=0;
+  if(ok&&app&&startup!=null)startup.PageSeen();
   string status=!ok?"404 Not Found":app?"200 OK":"204 No Content";
   long size=ok&&app?PageSize():0;
   byte[] bytes=Encoding.ASCII.GetBytes("HTTP/1.1 "+status+"\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Type: text/html; charset=utf-8\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Length: "+size+"\r\n\r\n");

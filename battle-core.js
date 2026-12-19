@@ -155,12 +155,20 @@ const BCore=(()=>{
   if(e.kind==='barrier')return !b.ended
   if(e.kind==='start'){
    if(b.ended)return false
-   if(!b.detected){b.detected=true;note(b,t('Battle detected','Combate detectado'));return true}
+   if(!b.detected){
+    b.detected=true
+    if(b.turn===1&&!b.log.length)b.orderTurn=1
+    note(b,t('Battle detected','Combate detectado'));return true
+   }
    return false
   }
   if(b.ended)return false
   if(e.kind==='turn'){
-   if(!advance(b,e.value||b.turn+1))return false
+   if(!advance(b,e.value||b.turn+1)){
+    if(e.value===b.turn&&!b.log.some(row=>row.turn===b.turn&&row.event?.kind==='move'))b.orderTurn=b.turn
+    return false
+   }
+   b.orderTurn=b.turn
    note(b,t('Turn','Turno')+' '+b.turn);return true
   }
   if(e.kind==='end'){
@@ -171,7 +179,7 @@ const BCore=(()=>{
   }
   if(e.kind==='field'){
    if(!fieldEvent(b,e))return false
-   note(b,e.name+' · '+e.value);return true
+   note(b,e.name+' · '+e.value,{kind:'field'});return true
   }
   if(e.kind==='move'&&(!V[e.move]||e.move!==165&&!(V[e.move].pp>0)))return false
   const health=['hp','loss'].includes(e.kind)
@@ -202,8 +210,8 @@ const BCore=(()=>{
    const pos=activeIdx.indexOf(i)
    if(pos<0)return false
    activeIdx[pos]=-1
-   m.boosts=zero();m.effects={};BPP.switchOut(m)
-   note(b,who+t('Switched out','Se retiró'));return true
+   m.boosts=zero();m.effects={};BPP.switchOut(m);delete m.lastMove
+   note(b,who+t('Switched out','Se retiró'),{side:s,id:m.id,kind:'switchOut'});return true
   }
   if(e.kind==='switch'||(!activeIdx.includes(i)&&(e.kind==='move'||health)&&free>=0)){
    if(!activeIdx.includes(i)){
@@ -215,7 +223,7 @@ const BCore=(()=>{
    }
    if(e.kind==='switch'){note(b,who+t('Switched in','Entró al combate'),{side:s,id:m.id,kind:'switch'});return true}
   }
-  let desc=''
+  let desc='',detail={}
   switch(e.kind){
    case 'move':{
     if(!activeIdx.includes(i))return false
@@ -237,6 +245,11 @@ const BCore=(()=>{
     if(used)used.observed=true
     if(result?.inconsistent)b.review++
     if(spends&&used&&!result.inconsistent&&targets.length===1)queueHit(b,m,targets[0],e.move,e)
+    if(!b.doubles&&spends&&used&&!result.inconsistent&&b.orderTurn===b.turn){
+     detail={order:true,priority:BMath.priority(m,e.move,b.field),trickRoom:!!b.field.trickRoom,
+      modeledSpeed:BMath.speed(m,b.field),withoutItem:BMath.speed({...m,item:''},b.field),
+      scarfSpeed:BMath.speed({...m,item:'Choice Scarf'},b.field)}
+    }
     desc=V[e.move].n+(used?' · '+ppText(used)+' PP':'')
     if(result?.cost===0)desc+=' · '+t('No PP spent','Sin gasto de PP')
     break
@@ -250,6 +263,7 @@ const BCore=(()=>{
      slot=BPP.restore(m,e.move,'Leppa Berry',{observed:true,amount:Number.isInteger(e.value)?e.value:undefined})
      if(!slot)return false
      m.known.item=true
+     m.itemEvidence={item:'Leppa Berry',kind:'consumed',turn:b.turn}
     }else{
      if(!slot&&(!e.move||!V[e.move]||e.move===165||list.length>=4))return false
      if(e.value==='empty')slot=BPP.grudge(m,id)
@@ -269,6 +283,7 @@ const BCore=(()=>{
     if(e.kind==='hp')observeHit(b,b.pendingHit,e,m,hp)
     if(hp===m.hp&&known===m.hpKnown)return false
     m.hp=known?hp:Math.max(0.01,hp);m.hpKnown=known
+    if(known)detail={hp:m.hp}
     if(!m.hp){m.boosts=zero();m.effects={};BPP.switchOut(m)}
     desc=delta&&!known?(e.value>0?'+':'')+e.value+'% HP':m.hp?m.hp+'% HP':t('Fainted','Debilitado');break
    }
@@ -288,6 +303,7 @@ const BCore=(()=>{
    case 'boost':
     if(!(e.stat>=1&&e.stat<=5&&Number.isInteger(e.value)))return false
     m.boosts[e.stat]=Math.max(-6,Math.min(6,m.boosts[e.stat]+e.value))
+    detail={stat:e.stat,stage:m.boosts[e.stat]}
     desc=ST[e.stat]+' '+(m.boosts[e.stat]>0?'+':'')+m.boosts[e.stat];break
    case 'status':
     if(e.value==='confusion'||e.value==='clearConfusion')m.effects.confusion=e.value==='confusion'?-1:0
@@ -297,11 +313,12 @@ const BCore=(()=>{
     const gone=['consumed','removed','lost'].includes(e.name),value=gone?'':e.value
     if(typeof value!=='string'||m[e.kind]===value&&m.known[e.kind])return false
     if(e.kind==='item'&&e.name==='consumed')m.lastConsumedItem=e.value
+    if(e.kind==='item'&&e.value)m.itemEvidence={item:e.value,kind:gone?e.name:'revealed',turn:b.turn}
     m[e.kind]=value;m.known[e.kind]=true;desc=(e.value||'-')+(e.name?' · '+e.name:'');break
    }
    default:return false
   }
-  note(b,who+desc,{side:s,id:m.id,kind:e.kind==='loss'?'hp':e.kind,move:e.move||0,value:Number.isFinite(e.value)?e.value:null})
+  note(b,who+desc,{side:s,id:m.id,kind:e.kind==='loss'?'hp':e.kind,move:e.move||0,value:Number.isFinite(e.value)?e.value:null,...detail})
   return true
  }
  function ppText(x){return x.minPP!=null&&x.minPP!==x.pp?x.minPP+'–'+x.pp:String(x.pp)}

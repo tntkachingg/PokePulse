@@ -1,5 +1,18 @@
 # PokePulse changelog
 
+## [V2.0](https://github.com/tntkachingg/PokePulse/releases/tag/V2.0) · December 18, 2026
+
+- Customize **Dashboard**, track daily goals, log play sessions, switch character profiles and restore recent automatic backups.
+- Choose **Plan route** from a location to open **Journey**. Follow regional connections and ferry links, mark progress and save stops.
+- Count singles and mixed hordes in **ShinyLens**. Track PP, berry costs, charm time and estimated odds.
+- Review party text and training plans in **BoxLens**, compare breeding steps in **BreedingLens** and record prices, inventory and profit in **MarketLens**.
+- Try **PulseVision** with pasted text. Optional Windows window reading is experimental. Check readings against the game, especially for shiny encounters.
+- Try the new **BattleLens** strategy and review tools. Estimates depend on the moves, abilities and stats you supply.
+
+- Find routes, cities, caves and other landmarks in **Locations**, **Ctrl + K** or Wiki lookup. Browse nearby places and filter local Pokémon and items.
+- See the surrounding area beside specific item sources in the Wiki. Select a location to explore it, then return with **Back**.
+- Windows can start PokePulse automatically alongside PokeMMO. Opt in under **Settings → Start with PokeMMO**. Opening BattleLens is optional and leaves screen reading off.
+
 ## [V1.3](https://github.com/tntkachingg/PokePulse/releases/tag/V1.3) · December 18, 2026
 
 - Team planner suggests partners from PokeMMO StratDex alongside type coverage and shared weaknesses.

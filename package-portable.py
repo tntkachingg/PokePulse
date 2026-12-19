@@ -1,4 +1,4 @@
-"""Build the portable Windows package from the existing V1.3 release."""
+"""Build the portable Windows package from the existing V2.0 release."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
@@ -48,6 +48,7 @@ with ZipFile(archive) as z:
             proc=subprocess.run([str(f),flag],cwd=d,timeout=40,creationflags=subprocess.CREATE_NO_WINDOW,check=True)
             print(f.name,flag,'exit',proc.returncode)
         check(extracted/'PokePulse.exe','--check-page')
+        check(extracted/'PokePulse.exe','--check-startup')
         check(extracted/'Optional/WikiLens.exe','--check')
         with ZipFile(extracted/'Optional/PokePulse-Labels.zip') as labels:
             assert labels.testzip() is None and len(labels.namelist())==76

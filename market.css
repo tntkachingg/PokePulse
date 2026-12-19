@@ -1,0 +1,44 @@
+#marketLens{--mlTone:var(--mint);--mlTint:color-mix(in srgb,var(--mlTone) 12%,var(--panel));min-width:0;overflow-wrap:anywhere}
+#marketLens .mlStack,#marketLens.mlStack{display:grid;gap:16px;align-content:start;min-width:0}
+.mlHero{display:flex;align-items:center;gap:17px;padding:24px 26px;border:1px solid var(--line);border-radius:17px;background:radial-gradient(ellipse at 10% 0,var(--mlTint),transparent 70%),var(--panel)}
+.mlHero p{margin-top:5px}.mlHeroIcon{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid color-mix(in srgb,var(--mlTone) 35%,var(--line));border-radius:14px;color:var(--mlTone);background:var(--mlTint)}
+.mlHeroStatus{display:grid;gap:4px;margin-left:auto;color:var(--muted);text-align:right;font-size:12px;white-space:nowrap}
+.mlNav{display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;padding:5px;border:1px solid var(--line);background:var(--panel);border-radius:12px}
+.mlNav button{flex:none;justify-content:start;min-height:42px;padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600;white-space:nowrap}
+.mlNav button:hover,.mlNav button[aria-current]{background:var(--mlTint);color:var(--fg)}
+.mlNav button[aria-current]{box-shadow:inset 0 -2px var(--mlTone)}.mlNav button:focus-visible{outline-offset:-2px}
+.mlColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.mlCard{display:grid;gap:13px;min-width:0;align-content:start;padding:var(--pad);border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.mlCard h2{margin:0}.mlCard>p,.mlCard .mlForm>.mlHint{max-width:82ch}
+.mlForm{display:grid;gap:11px;min-width:0}.mlFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:10px;align-items:end}
+.mlForm .field,.mlCard>.field{min-width:0}.mlForm .field>input,.mlCard>.field>select,.mlForm textarea{width:100%}.mlForm textarea{resize:vertical;color:var(--fg)}
+.mlActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mlCard>.chip,.mlCard>a,.mlForm>.chip{justify-self:start}
+.mlHint,.mlEmpty{color:var(--muted);font-size:13px}.mlEmpty{padding:13px;border:1px dashed var(--line);border-radius:9px}
+.mlMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+.mlMetric{min-width:0;display:grid;gap:2px;padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px}
+.mlMetric b{font-size:clamp(17px,2vw,24px);letter-spacing:-.3px}.mlTable{overflow:auto;scrollbar-width:thin}
+.mlTable table{min-width:430px}.mlTable td,.mlTable th{vertical-align:middle;padding-block:10px}.mlTable td:not(:first-child){white-space:nowrap}
+.mlText{color:var(--accent);font-weight:650;text-align:start;white-space:normal}.mlText:hover{text-decoration:underline}
+.mlReview,.mlRoute,.mlDropRows{display:grid;gap:0;max-height:540px;overflow:auto;scrollbar-width:thin}
+.mlReviewRow,.mlDrop,.mlStop{display:grid;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.mlReviewRow{grid-template-columns:auto minmax(100px,1.8fr) repeat(2,minmax(78px,1fr))}.mlReviewRow:last-child,.mlDrop:last-child,.mlStop:last-child{border-bottom:none}
+.mlCheck{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.mlCheck input{margin:0}
+.mlChart{display:flex;gap:5px;align-items:flex-end;height:75px;padding:6px;background:var(--bg);border-radius:8px;border:1px solid var(--line)}
+.mlChart span{height:var(--mlBar);flex:1;max-width:48px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--mlTone) 75%,var(--line))}
+.mlDetails,.mlHelp{border-top:1px solid var(--line)}.mlDetails summary,.mlHelp summary{font-weight:650}.mlHelp p+p{margin-top:8px}
+.mlTeam,.mlRun{display:grid;gap:4px;padding:11px;background:var(--soft);border-radius:9px}.mlRun strong{font-size:28px}
+.mlStop{grid-template-columns:minmax(0,1fr) auto}.mlStop small,.mlDrop small{display:block}
+.mlPlots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}
+.mlPlot{display:grid;gap:8px;padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px}
+.mlPlotHead{display:flex;justify-content:space-between;align-items:start;gap:8px}.mlPlotHead>b{white-space:nowrap}
+.mlHarvest{display:grid;grid-template-columns:minmax(80px,1fr) auto;align-items:end;gap:8px}
+.mlChips{display:flex;gap:5px;flex-wrap:wrap}.mlChips:empty{display:none}.mlChips>span{font-size:12px;padding:4px 7px;background:var(--soft);border-radius:7px}
+.mlDrop{grid-template-columns:minmax(105px,1.5fr) repeat(2,minmax(72px,1fr)) minmax(75px,.7fr);font-size:13px}.mlDrop input,.mlReviewRow input:not([type=checkbox]){padding-inline:8px}
+.mlDrop>b{text-align:right}
+@media(max-width:790px){.mlColumns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:530px){
+ .mlHero{padding:14px;gap:10px}.mlHeroStatus{display:none}.mlHeroIcon{width:41px;height:41px}
+ .mlReviewRow{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.mlReviewRow>.field:nth-child(2){grid-column:2/-1}.mlReviewRow>.field:nth-child(3){grid-column:2}
+ .mlDrop{grid-template-columns:repeat(2,minmax(0,1fr))}.mlDrop>div{grid-column:1/-1}.mlDrop>b{grid-column:1/-1}
+}
+

@@ -1,5 +1,5 @@
 // A release can only come from the public PokePulse repository.
-const appVersion='V1.3'
+const appVersion='V2.0'
 const channel='tntkachingg/PokePulse'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'
@@ -9,6 +9,18 @@ const launcherRoute=typeof location!=='undefined'&&location.origin==='http://127
 const viaLauncher=!!launcherRoute
 const windowsZIPs={portable:'PokePulse-Portable.zip',windows:'PokePulse-Windows.zip'}
 const releaseNotes={
+ 'V2.0':[
+  ['Set up your dashboard, profiles and compact overlay.','Personaliza el panel, los perfiles y la ventana flotante.'],
+  ['Track hunts, boxes, breeding costs, prices and routes with the new tools.','Registra búsquedas, cajas, costes de crianza, precios y rutas.'],
+  ['Try BattleLens strategy and replay, or open Journey for maps and objectives.','Prueba las estrategias y repeticiones de BattleLens o consulta mapas y objetivos en Viaje.'],
+  ['Search locations and open nearby landmarks from the Wiki.','Busca ubicaciones y abre lugares cercanos desde la Wiki.'],
+  ['Windows startup and PulseVision are optional. Check recognition before relying on it.','El inicio con Windows y PulseVision son opcionales. Verifica el texto reconocido antes de usarlo.']
+ ],
+ 'V1.3.1':[
+  ['Search Locations for routes, landmarks, encounters and item sources.','Busca rutas, lugares, encuentros y objetos en Ubicaciones.'],
+  ['Select a place in the Wiki to see the surrounding area.','Elige un lugar en la Wiki para ver sus alrededores.'],
+  ['Windows can open PokePulse with PokeMMO. Turn it on in Settings.','Windows puede abrir PokePulse con PokeMMO. Actívalo en Ajustes.']
+ ],
  'V1.3':[
   ['BattleLens tracks turns and revealed information for both sides.','BattleLens registra los turnos y la información revelada de ambos lados.'],
   ['ThreatLens highlights team damage and suggests a response.','ThreatLens indica el daño al equipo y sugiere una respuesta.'],
@@ -108,12 +120,12 @@ async function requestPackage(){
 // Merge just the changed updater fields with the latest browser record.
 function saveUpdateFields(...keys){
  try{
-  const raw=localStorage.getItem('project065-v1')
+  const raw=localStorage.getItem((typeof profileKey==='string'?profileKey:'project065-v1'))
   if(!raw)return save()
   const saved=JSON.parse(raw)
   if(!saved||typeof saved!=='object'||Array.isArray(saved))return
   for(const key of keys)saved[key]=state[key]
-  localStorage.setItem('project065-v1',JSON.stringify(saved))
+  localStorage.setItem((typeof profileKey==='string'?profileKey:'project065-v1'),JSON.stringify(saved))
  }catch{canSave=false}
 }
 // The top edge of the button sits at y=108. Only the paws overlap it.

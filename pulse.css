@@ -1,0 +1,71 @@
+
+:root{--edge:var(--line)}
+aside{scrollbar-width:thin}
+aside .nav{padding:7px 10px;gap:10px;margin-bottom:1px;font-size:13px;min-height:31px}
+aside .navtitle{margin:15px 10px 5px;font-size:10px}
+aside .logo{padding-block:16px 6px}
+aside .foot{padding-top:10px}
+aside .nav svg{width:16px;height:16px}
+aside .navtitle:first-of-type{margin-top:10px}
+#bar .find{min-width:65px}
+#bar #ppVisionLight{color:var(--mint);animation:none}
+#bar #ppVisionLight[hidden]{display:none}
+.ppDashboard,.ppDashboard>*{min-width:0}
+.pulseSplit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:18px;align-items:start}
+.pulseSplit.ppFirst{align-items:stretch}
+.ppBanner,.huntHero{background:radial-gradient(ellipse 100% 180% at 95% 20%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 75%),var(--panel)}
+.ppBanner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:238px}
+.ppBanner .eyebrow{overflow-wrap:anywhere}
+.ppBanner .stack{max-width:82%;align-items:start}
+.ppBanner h2{font-size:16px;margin:4px 0 0}
+.ppTime,.huntOdds,.pulseStats strong{font-variant-numeric:tabular-nums}
+.ppTime{font-size:clamp(32px,3.2vw,48px);font-weight:650;letter-spacing:-1.6px;line-height:1.2;margin:0 0 7px}
+.ppBanner small{margin-top:7px;font-size:12px}
+.ppArt{width:47%;aspect-ratio:1;position:absolute;right:-2%;top:50%;transform:translateY(-50%);display:grid;place-items:center;z-index:-1}
+.ppArt:before,.ppArt:after{content:"";position:absolute;border-radius:50%;inset:5%;border:1px solid color-mix(in srgb,var(--accent) 21%,transparent)}
+.ppArt:after{inset:16%;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.ppHeroMon{width:85%;height:auto;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 9px 5px #0003);z-index:1}
+.ppGoals{justify-content:space-between}
+.ppGoal{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px;min-width:0}
+.ppGoal label{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.ppGoal input:checked+span{text-decoration:line-through;color:var(--muted)}
+.ppGoal .square{width:29px;height:29px;border:none}
+.ppGoal input{flex:none}
+.ppTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.ppTile.card{padding:0;overflow:hidden;transition:border-color .15s}
+.ppTile:hover{border-color:var(--accent)}
+.ppTile[draggable=true]{cursor:grab}
+.ppHidden{opacity:.64}
+.ppTile .wrap{padding:0 14px 13px}
+.ppTileBody{box-sizing:border-box;padding:18px;display:flex;flex-direction:column;align-items:stretch;text-align:left;width:100%;gap:10px;white-space:normal}
+.ppTop,.ppBig{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ppTop{justify-content:flex-start;font-weight:600;color:var(--accent)}
+.ppTop svg:last-child{margin-left:auto}
+.ppBig{min-height:36px;font-size:22px;letter-spacing:-.6px}
+.ppBig b{overflow-wrap:anywhere}
+.ppBig span{display:flex}
+.ppMini{width:38px;height:38px;margin-left:-10px;object-fit:contain;image-rendering:pixelated}
+.ppTile small{font-weight:400;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppQuick{padding-top:4px;gap:10px;flex-wrap:wrap}
+.ppQuick button{white-space:normal;overflow-wrap:anywhere}
+.pulseStats,.pulseFields{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}
+.pulseFields label,.pulseFields input,.pulseFields select{width:100%;min-width:0}
+.pulseStats div{background:var(--soft);border-radius:12px;padding:12px 10px;display:grid;gap:6px}
+.pulseStats strong{font-size:clamp(16px,1.6vw,24px);overflow-wrap:anywhere}
+.huntHero .itm{width:24px}
+.huntHero .field input{width:100%}
+.huntHero .grow{min-width:0}
+.huntOdds{font-size:26px}
+.huntPlace{justify-content:space-between;text-align:left;border-bottom:1px solid var(--line);padding:10px 3px}
+.huntPlace:last-child{border:none}
+.huntPlace:hover b{color:var(--accent)}
+.pulsePortrait{width:80px;height:80px;display:grid;place-items:center;background:var(--wash);border-radius:16px;flex:none}
+.pulsePortrait .pic{width:75px;height:75px;object-fit:contain}
+#huntPause{min-width:90px}
+@media(max-width:1120px){.ppTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ppArt{right:-1%;width:40%}#bar{gap:9px}}
+@media(max-width:800px){.pulseSplit{grid-template-columns:minmax(0,1fr)}.ppArt{width:40%;max-width:245px}.ppBanner{min-height:215px}.ppTiles{gap:10px}.ppTileBody{padding:14px}}
+@media(max-width:570px){.ppTiles{grid-template-columns:minmax(0,1fr)}.pulseFields{grid-template-columns:repeat(2,minmax(0,1fr))}.ppBanner .stack{max-width:100%}.ppArt{right:1%;top:32%;width:34%}#bar{gap:6px}#bar .square{width:30px}#bar .find input{min-width:0}.pulseStats{gap:5px}.pulseStats div{padding:9px 6px}.pulseStats small{font-size:11px}.pulseStats strong{font-size:14px}.ppBanner h2{max-width:66%}}
+
+
+.journey-dex-row,.journey-check-row,.boxInventoryGrid>*{content-visibility:auto;contain-intrinsic-size:auto 72px}
+.boxInventoryGrid>*{contain-intrinsic-size:auto 260px}

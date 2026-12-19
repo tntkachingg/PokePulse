@@ -23,19 +23,28 @@ function type(t,only=false){return `<span class="${only?'symbol':'type'}" style=
 const typesOf=p=>p.t.map(t=>type(t)).join('')
 const chart=['|12 16|13','4 5 11 16|1 2 12 14','1 8 12|2 4 14','2 9|3 4 14|8','2 8 12|1 4 7 9 11 14 16','4 8 9 14|1 2 5 16','0 5 12 15 16|7 9 10 11|13','4|7 8 12 13|16','1 3 7 12 16|4 11|9','4 6 11|3 12 16','6 7|10 16|15','4 10 15|1 6 7 9 13 16','1 5 9 11|6 8 16','10 13|15 16|0','14|16','10 13|6 15 16','5 12|1 2 3 16'].map(s=>s.split('|').map(w=>w?w.split(' ').map(Number):[]))
 const eff=(t,ds)=>ds.reduce((x,d)=>{let i=chart[types.indexOf(t)].findIndex(a=>a.includes(types.indexOf(d)));return x*([2,.5,0][i]??1)},1)
-let D,V,I,pics,P,M,byMove,byItem,page='Pokémon builds',id=445,tab='Builds',role=0,query='',zone='All regions',kind='Any type',ability='Any ability',stat='Any stat',minimum=0,mode='All routes',dexQ='',dexT='All types',dexF=false,toolsTab='Shiny odds',guide='Items',wikiIdx=-1,toastT,searchIdx=-1,mFilter='',itemQ='',itemCat='All items',pickWiki='',cursor=0
+let D,V,I,pics,P,M,byMove,byItem,page='Dashboard',id=445,tab='Builds',role=0,query='',zone='All regions',kind='Any type',ability='Any ability',stat='Any stat',minimum=0,mode='All routes',dexQ='',dexT='All types',dexF=false,toolsTab='Shiny odds',guide='Items',wikiIdx=-1,toastT,searchIdx=-1,mFilter='',itemQ='',itemCat='All items',pickWiki='',cursor=0
 const state={team:[],stars:[],pins:[],history:[],timers:[],language:'en',updateAlerts:true,autoInstall:true,desktopAlerts:false,theme:'Midnight',notes:{},compact:false,accent:'#ac95ff',ev:[0,0,0,0,0,0],config:{},marked:[],builds:{},ivs:{},ivGoals:{},name:'Trainer',tutorialSeen:false,ignoreHelp:false,hotkey:'/',guidePin:false}
 const oldKey=String.fromCharCode(118,101,115,112,101,114) // 0.1 and 0.2 storage and backup schema
 let canSave=true,returningTrainer=false
+const profileIndex='pokepulse-characters-v2'
+function readCharacters(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(profileIndex)||'null')
+  if(raw&&Array.isArray(raw.ids)&&raw.ids[0]===''&&raw.ids.every(x=>typeof x==='string'&&(!x||/^[a-f0-9]{16}$/.test(x)))&&raw.ids.includes(raw.active))return raw
+ }catch{}
+ return {ids:[''],active:''}
+}
+const characters=readCharacters(),profileId=characters.active,profileSuffix=profileId?'-'+profileId:'',profileKey='project065-v1'+profileSuffix
 try{
- const stored=localStorage.getItem('project065-v1')||localStorage.getItem(oldKey+'-v1')
+ const stored=localStorage.getItem(profileKey)||(!profileId&&localStorage.getItem(oldKey+'-v1'))
  if(stored){
   const saved=JSON.parse(stored)
   returningTrainer=!!saved&&typeof saved==='object'&&typeof saved.name==='string'
   if(returningTrainer)Object.assign(state,saved,{tutorialSeen:true,ignoreHelp:saved.ignoreHelp===true})
  }
 }catch{canSave=false}
-function save(){try{localStorage.setItem('project065-v1',JSON.stringify(state))}catch{canSave=false;toast('Local saving unavailable. Export your progress before closing.')}}
+function save(){try{localStorage.setItem(profileKey,JSON.stringify(state));Pulse.scheduleBackup()}catch{canSave=false;toast('Local saving unavailable. Export your progress before closing.')}}
 function toast(s){clearTimeout(toastT);$('toast').textContent=translate(s);toastT=setTimeout(()=>$('toast').textContent='',3400)}
 function dialog(n,s){$('modal').innerHTML=`<div class="between"><h2 class="clip">${esc(n)}</h2>${sq('x','close','Close')}</div><hr><div class="stack">${s}</div>`;$('modal').showModal();$('modal').scrollTop=0}
 const imageURLs=new Map()
@@ -48,29 +57,40 @@ function assetURL(data){
  return imageURLs.get(data)
 }
 const pic=(p,c='pic')=>`<img class="${c}" alt="" loading="lazy" decoding="async" src="${assetURL(pics[p.base])}">`,itemPic=x=>x?.img?`<img alt="" class="itm" loading="lazy" decoding="async" src="${assetURL(x.img)}">`:ic('bag'),wikiUrl=n=>'https://pokemmo.shoutwiki.com/wiki/Special:Search?search='+encodeURIComponent(n),wikiBtn=n=>btn('Wiki','wiki:'+n,'book','chip'),pLink=p=>btn(pic(p)+'<b>'+esc(p.n)+'</b>','pk:'+p.id,'','row')
-const navs={'Explore':{'Pokémon builds':'build','Pokédex':'dex','Pokémon finder':'scope','Team planner':'team',BattleLens:'battle'},'Resources':{'Field guide':'book','Type chart':'chart','Wiki':'map'},'Toolkit':{'Calculators':'calc','Timers':'clock','Mod studio':'mod'}}
-function nav(){return `<div class="logo"><img width="39" height="39" src="data:image/png;base64,@@PROGRAM_ICON@@" alt="" aria-hidden="true"><div>PokePulse<small>PokeMMO</small></div></div>`+Object.entries(navs).map(([k,ns])=>`<div class="navtitle">${k}</div>${Object.entries(ns).map(([n,i])=>btn(n+(i=='team'?' <small>'+state.team.length+'/6</small>':i=='battle'?BL.indicator():''),'go:'+n,i,'nav '+(page==n?'active':''))).join('')}`).join('')+`<div class="foot">${BL.mini()}${updatePrompt('sidebarUpdate')}${btn(helpText('Check for updates','Buscar actualizaciones'),'checkUpdates','update','nav updateControl')}${btn('Settings','go:Settings','settings','nav '+(page=='Settings'?'active':''))}<button class="freeLink" data-act="disclosure">Free use &amp; rights</button><div class="local"><i class="dot"></i>${canSave?'Saved locally':'Session only'} <small style="margin-left:auto">V1.3</small></div></div>`}
+const navs={'Trainer':{Dashboard:'home',Journey:'route',PulseVision:'vision'},'Explore':{'Pokémon builds':'build','Pokédex':'dex','Pokémon finder':'scope','Team planner':'team',BattleLens:'battle'},'Workshops':{ShinyLens:'spark',BoxLens:'box',BreedingLens:'egg',MarketLens:'market'},'Resources':{'Field guide':'book','Type chart':'chart','Wiki':'book','Locations':'map'},'Toolkit':{'Calculators':'calc','Timers':'clock','Mod studio':'mod'}}
+function nav(){return `<div class="logo"><img width="39" height="39" src="data:image/png;base64,@@PROGRAM_ICON@@" alt="" aria-hidden="true"><div>PokePulse<small>PokeMMO</small></div></div>`+Object.entries(navs).map(([k,ns])=>`<div class="navtitle">${k}</div>${Object.entries(ns).map(([n,i])=>btn(n+(i=='team'?' <small>'+state.team.length+'/6</small>':i=='battle'?BL.indicator():''),'go:'+n,i,'nav '+(page==n?'active':''))).join('')}`).join('')+`<div class="foot">${BL.mini()}${updatePrompt('sidebarUpdate')}${btn(helpText('Check for updates','Buscar actualizaciones'),'checkUpdates','update','nav updateControl')}${btn('Settings','go:Settings','settings','nav '+(page=='Settings'?'active':''))}<button class="freeLink" data-act="disclosure">Free use &amp; rights</button><div class="local"><i class="dot"></i>${canSave?'Saved locally':'Session only'} <small style="margin-left:auto">V2.0</small></div></div>`}
 
-function bar(){return `<div class="mobile">${sq('menu','menu','Navigation')}</div>${backControl()}<div class="find">${ic('find')}<input id="search" autocomplete="off" aria-label="Global search" placeholder="Search Pokémon, moves, items…"><kbd data-help>${esc(state.hotkey)}</kbd><div id="suggest"></div></div><div class="grow wide"></div><button class="langSwitch chip" data-act="switchLanguage" aria-label="Switch language" title="English / Español">${state.language==='es'?'EN':'ES'}</button>${replayButton()}${btn('Saved','saved','pin','wide muted')}${sq('palette','palette','Color themes')}${sq('clock','go:Timers','Timers',state.timers.some(t=>t.until>Date.now()))}${btn(esc(state.name[0]||'P').toUpperCase(),'go:Settings','','avatar wide','Settings')}`}
-function render(reset=false){document.documentElement.lang=state.language;theme();$('side').className='';$('side').innerHTML=nav();$('bar').innerHTML=bar();$('view').innerHTML=wikiPin()+({'Pokémon builds':profile,'Pokédex':dex,'Pokémon finder':finder,'Team planner':team,BattleLens:BL.view,'Type chart':typeChart,'Field guide':fieldGuide,'Calculators':calc,'Timers':timers,'Wiki':wiki,'Mod studio':studio,'Settings':settings}[page])()+`<div class="subtle"><b>PokePulse V1.3</b> · Free, independent PokeMMO companion · ${btn('Free use & rights','disclosure','','small accent')} ·  ${btn('Sources & limits','sources','','small')}</div>`;rememberPage();BL.mounted();syncDiscord();refreshUpdates();if(reset)window.scrollTo(0,0);if(page==="Team planner"&&$("rail"))$("rail").scrollLeft=railLeft;if(page=='Calculators')compute();tick()}
+function bar(){return `<div class="mobile">${sq('menu','menu','Navigation')}</div>${backControl()}<div class="find">${ic('find')}<input id="search" autocomplete="off" aria-label="Global search" placeholder="Search everything…"><kbd data-help>${esc(state.hotkey)}</kbd><div id="suggest"></div></div><div class="grow wide"></div><button hidden id="ppVisionLight" class="chip" data-act="go:PulseVision" title="PulseVision">${ic('vision',16)} ON</button><button class="langSwitch chip" data-act="switchLanguage" aria-label="Switch language" title="English / Español">${state.language==='es'?'EN':'ES'}</button>${replayButton()}${btn('Saved','saved','pin','wide muted')}${btn('','pulse:overlay','window','square',helpText('Compact overlay','Ventana flotante'))}${sq('palette','palette','Color themes')}${sq('clock','go:Timers','Timers',state.timers.some(t=>t.until>Date.now()))}${btn(esc(state.name[0]||'P').toUpperCase(),'go:Settings','','avatar wide','Settings')}`}
+function render(reset=false){document.documentElement.lang=state.language;theme();$('side').className='';$('side').innerHTML=nav();$('bar').innerHTML=bar();$('view').innerHTML=wikiPin()+({Dashboard:Pulse.view,Journey:Journey.view,PulseVision:PulseVision.view,BoxLens:BoxLens.view,ShinyLens:ShinyLens.view,BreedingLens:BreedingLens.view,MarketLens:MarketLens.view,'Pokémon builds':profile,'Pokédex':dex,'Pokémon finder':finder,'Team planner':team,BattleLens:BL.view,'Type chart':typeChart,'Field guide':fieldGuide,'Calculators':calc,'Timers':timers,'Wiki':wiki,'Locations':Places.view,'Mod studio':studio,'Settings':settings}[page])()+`<div class="subtle"><b>PokePulse V2.0</b> · Free, independent PokeMMO companion · ${btn('Free use & rights','disclosure','','small accent')} ·  ${btn('Sources & limits','sources','','small')}</div>`;rememberPage();if(page==='Locations')Places.reveal();BL.mounted();PulseVision.mounted();Pulse.mounted();syncDiscord();refreshUpdates();if(reset)window.scrollTo(0,0);if(page==="Team planner"&&$("rail"))$("rail").scrollLeft=railLeft;if(page=='Calculators')compute();tick()}
 function go(n){page=n;render(true)}
 function openP(n,t='Builds'){if(!D[n])return;id=+n;tab=t;role=0;mFilter='';go('Pokémon builds')}
 function toggle(a,x){if(a.includes(x))a.splice(a.indexOf(x),1);else a.unshift(x);save()}
 function byName(q){return P.find(p=>p.n.toLowerCase()==q.toLowerCase()||p.id===+q)||P.find(p=>key(p.n)==key(q)&&key(q))}
 function suggest(q){searchIdx=-1;let k=key(q);if(!k){$('suggest').innerHTML='';return}
 let a=[...P.map(p=>[p.n,'pk:'+p.id,'Pokémon',p]),...M.map(x=>[x.n,'move:'+x.id,'Move']),...I.map(x=>[x.n,'item:'+x.n,'Item']),...abilities.map(x=>[x,'find:'+x,'Ability'])].filter(([n,act,_t,p])=>key(n).includes(k)||p?.id===+q).sort((a,b)=>score(b)-score(a)).slice(0,8)
+const places=Places.suggestions(q)
+if(places.length){
+ const direct=key(places[0][0])===k||/^(?:route|ruta|rt|r)\d/.test(k)||regions.some(r=>norm(q).split(' ').includes(r.toLowerCase()))
+ const first=a[0]&&score(a[0])===2?1:direct?0:Math.min(3,a.filter(row=>score(row)>0).length)
+ a.splice(first,0,...places);a.length=Math.min(9,a.length)
+}
+const more=Pulse.search(q)
+if(more.length){
+ const offset=a[0]&&(score(a[0])===2||a[0][1].startsWith('place:'))?Math.min(3,a.length):more[0][3]===true?0:Math.min(4,a.length)
+ a.splice(offset,0,...more.slice(0,4).map(x=>x.slice(0,3)));a.length=Math.min(11,a.length)
+}
 function score([n,act,_t,p]){return p?.id===+q||key(n)==k?2:key(n).startsWith(k)?1:0}
-$('suggest').innerHTML=a.map(([n,act,t,p])=>btn((p?pic(p,'itm'):ic(t=='Move'?'zap':'bag'))+'<span class="grow">'+esc(n)+'</span><small>'+t+'</small>',act,'','suggest')).join('')+btn('Find by purpose or move combination','find:'+q,'scope','suggest')}
+$('suggest').innerHTML=a.map(([n,act,t,p])=>btn((p?pic(p,'itm'):ic(act.startsWith('place:')?'map':t=='Move'?'zap':'bag'))+'<span class="grow">'+esc(n)+'</span><small>'+t+'</small>',act,'','suggest')).join('')+btn('Find by purpose or move combination','find:'+q,'scope','suggest')}
 let abilities
 async function start(){
 let base=$('payload').textContent.trim(),bytes=Uint8Array.from(atob(base),x=>x.charCodeAt(0));$('payload').remove()
 ;[D,V,I,pics]=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
 P=Object.values(D);M=Object.entries(V).map(([n,x])=>Object.assign(x,{id:+n}));byMove=Object.fromEntries(M.map(x=>[key(x.n),x]));byItem=Object.fromEntries(I.map(x=>[key(x.n),x]));abilities=uniq(P.flatMap(p=>p.a)).filter(n=>n&&n!='--').sort()
 $('species').innerHTML=P.map(p=>'<option>'+esc(p.n)+'</option>').join('');$('moves').innerHTML=M.map(x=>'<option>'+esc(x.n)+'</option>').join('')
-initCatalog();moreBuilds();initTranslations();
+Places.init();initCatalog();moreBuilds();initTranslations();
 if(viaLauncher){
  // This heartbeat only keeps the local launcher alive.
  setInterval(()=>fetch('./keep',{credentials:'omit',cache:'no-store',redirect:'error'}).catch(()=>{}),60000)
 }
-wikiIdx=state.history.length-1;restorePage();startDiscord();render();setInterval(tick,1000)
+wikiIdx=state.history.length-1;Pulse.init();restorePage();startDiscord();render();setInterval(tick,1000)
 }

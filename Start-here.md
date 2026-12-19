@@ -1,10 +1,23 @@
-# PokePulse V1.3 • PokeMMO companion for Windows
+# PokePulse V2.0 • PokeMMO companion for Windows
 
 **PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
 ## Upgrade from V1.2 or earlier
 
 The updater in V1.2 and earlier cannot follow the repository rename. Export a local backup in Settings and download the new Windows ZIP once. Close the old app windows and allow up to five minutes for the old launcher to exit. Extract the ZIP and run **PokePulse.exe** from that folder using the same Windows account and browser profile. If you move to another profile, restore your backup in Settings. Import replaces the current lists and preferences. [Get the latest release](https://github.com/tntkachingg/PokePulse/releases/latest)
+
+## New in V2.0
+
+- Customize **Dashboard**, track daily goals, log play sessions, switch character profiles and restore recent automatic backups.
+- Choose **Plan route** from a location to open **Journey**. Follow regional connections and ferry links, mark progress and save stops.
+- Count singles and mixed hordes in **ShinyLens**. Track PP, berry costs, charm time and estimated odds.
+- Review party text and training plans in **BoxLens**, compare breeding steps in **BreedingLens** and record prices, inventory and profit in **MarketLens**.
+- Try **PulseVision** with pasted text. Optional Windows window reading is experimental. Check readings against the game, especially for shiny encounters.
+- Try the new **BattleLens** strategy and review tools. Estimates depend on the moves, abilities and stats you supply.
+
+- Open **Locations** or press **Ctrl + K** and type a route, city or landmark. Filter by region and select a place to compare Pokémon and items.
+- Select a place in **Wiki** to explore the surrounding area. Use **Back** to return to the item.
+- Under **Settings → Start with PokeMMO**, optionally enable the local Windows watcher. Turning it on starts the watcher at sign-in for your account. Turn it off before moving or deleting this copy. Screen reading is independent and stays off until you start tracking.
 
 ## New in V1.3
 

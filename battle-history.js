@@ -1,10 +1,10 @@
 // Store battle summaries in this browser only when the trainer chooses to save.
 const BHistory=(()=>{
- const storageKey='pokepulse-battle-history-v1',limit=50,logLimit=500,turnLimit=9999
+ const storageKey='pokepulse-battle-history-v1'+(typeof profileSuffix==='string'?profileSuffix:''),limit=50,logLimit=500,turnLimit=9999
  const outcomes={win:['Win','Victoria'],loss:['Loss','Derrota'],draw:['Draw','Empate'],unknown:['Unknown','Sin resultado']}
  const bounded=(value,min,max)=>Number.isInteger(value)&&value>=min&&value<=max
  const validTime=value=>bounded(value,0,8640000000000000)
- let selected=null
+ let selected=null,replayTurn=null
 
  function moves(list){
   if(!Array.isArray(list))return []
@@ -24,11 +24,16 @@ const BHistory=(()=>{
   })
  }
  // Save typed IDs only. Never serialize OCR strings, player names or freeform text.
- const kinds=['switch','move','hp','pp','faint','boost','status','ability','item']
+ const kinds=['switch','move','hp','pp','faint','boost','status','ability','item','switchOut','transform']
  function safeEvents(rows,turns){
   if(!Array.isArray(rows))return []
   return rows.slice(-logLimit).filter(a=>Array.isArray(a)&&bounded(a[0],1,turns)&&bounded(a[1],0,1)&&bounded(a[2],1,99999)&&kinds.includes(a[3]))
-   .map(([turn,side,species,kind,move])=>[turn,side,species,kind,bounded(move,1,99999)?move:0])
+   .map(([turn,side,species,kind,move,detail])=>{
+    const row=[turn,side,species,kind,bounded(move,1,99999)?move:0]
+    if(kind==='hp'&&Number.isFinite(detail)&&detail>=0&&detail<=100)row.push(Math.round(detail*100)/100)
+    if(kind==='boost'&&Array.isArray(detail)&&bounded(detail[0],1,5)&&bounded(detail[1],-6,6))row.push([detail[0],detail[1]])
+    return row
+   })
  }
  function clean(entry){
   if(!validTime(entry?.started)||!validTime(entry.ended)||entry.ended<entry.started||
@@ -62,13 +67,15 @@ const BHistory=(()=>{
   }
   const ended=battle.ended===true&&lastEvent!==null?lastEvent:now
   const snapshot=clean({started:battle.started,ended,turn:battle.turn,mode:battle.mode,doubles:battle.doubles,
-   teams:battle.teams,outcome,events:log.filter(e=>e.event).map(e=>[e.turn,e.event.side,e.event.id,e.event.kind,e.event.move]),activity:[...activity].sort(([a],[b])=>a-b)})
+   teams:battle.teams,outcome,events:log.filter(e=>e.event).map(({turn,event})=>[
+    turn,event.side,event.id,event.kind,event.move,event.kind==='boost'?[event.stat,event.stage]:event.hp
+   ]),activity:[...activity].sort(([a],[b])=>a-b)})
   if(!snapshot)return false
   try{
    // Saving the same battle again replaces its summary.
    const history=read().filter(entry=>entry.started!==snapshot.started)
    write([snapshot,...history].sort((a,b)=>b.ended-a.ended))
-   selected=null;return true
+   selected=null;replayTurn=null;return true
   }catch{return false}
  }
 
@@ -85,6 +92,103 @@ const BHistory=(()=>{
  const roster=mons=>mons.length?mons.map(mon=>esc(monName(mon.id))).join(', '):t('Team unknown','Equipo desconocido')
  const sideLabel=side=>side?t('Opponent','Rival'):t('Your team','Tu equipo')
  const range=(min,max)=>min===max?String(max):`${min}–${max}`
+ const kindLabel=kind=>t(...{
+  switch:['Sent out','Enviado'],switchOut:['Withdrew','Se retiró'],move:['Used move','Usó movimiento'],
+  hp:['HP change','Cambio de PS'],pp:['PP change','Cambio de PP'],faint:['Fainted','Debilitado'],
+  boost:['Stat change','Cambio de estadística'],status:['Status change','Cambio de estado'],ability:['Ability','Habilidad'],
+  item:['Item event','Evento de objeto'],transform:['Transformed','Se transformó']
+ }[kind])
+ const stages=['','Atk','Def','SpA','SpD','Spe']
+ const stagesES=['','At.','Def.','At. Esp.','Def. Esp.','Vel.']
+ const stageText=([stat,stage])=>`${t(stages,stagesES)[stat]} ${stage>0?'+':''}${stage}`
+ const eventText=([,side,id,kind,move,detail])=>[sideLabel(side),esc(monName(id)),kindLabel(kind),move?esc(moveName(move)):'',
+  kind==='hp'&&detail!=null?`${detail}% ${t('HP','PS')}`:'',kind==='boost'&&detail?stageText(detail):''
+ ].filter(Boolean).join(' · ')
+
+ function recordedTurns(entry){
+  return [...new Set([...entry.activity.map(row=>row[0]),...(entry.events||[]).map(row=>row[0])])].sort((a,b)=>a-b)
+ }
+
+ function replay(entry,turn){
+  const events=(entry.events||[]).filter(row=>row[0]<=turn)
+  const teams=[new Map(),new Map()],active=[null,null]
+  for(const [n,side,id,kind,move,detail] of events){
+   if(!teams[side].has(id))teams[side].set(id,{id,hp:null,move:0,seen:n,boosts:{}})
+   const mon=teams[side].get(id)
+   mon.seen=n
+   if(['switch','move'].includes(kind)){
+    const previous=teams[side].get(active[side])
+    if(!entry.doubles&&previous&&previous!==mon)previous.boosts={}
+    active[side]=id
+   }
+   if(kind==='move')mon.move=move
+   if(kind==='boost'&&detail)mon.boosts[detail[0]]=detail[1]
+   if(kind==='hp')mon.hp=detail??null
+   if(kind==='faint')mon.hp=0
+   if(kind==='switchOut'||kind==='faint'||mon.hp===0){
+    mon.boosts={}
+    if(active[side]===id)active[side]=null
+   }
+  }
+  const shown=teams.map((team,side)=>[...team.values()].map(mon=>({...mon,active:!entry.doubles&&mon.id===active[side]}))
+   .sort((a,b)=>Number(b.active)-Number(a.active)||b.seen-a.seen))
+  return {turn,events:events.filter(row=>row[0]===turn),teams:shown}
+ }
+
+ function coaching(entry){
+  const events=entry.events||[]
+  const firstLoss=events.find(row=>row[1]===0&&(row[3]==='faint'||row[3]==='hp'&&row[5]===0))
+  const priorMove=firstLoss?events.slice(0,events.indexOf(firstLoss)).findLast(row=>row[0]===firstLoss[0]&&row[1]===1&&row[3]==='move'):null
+  const reveals=new Map()
+  for(const [turn,side,species,kind,move] of events){
+   if(side!==1||kind!=='move'||!move)continue
+   if(!reveals.has(species))reveals.set(species,new Map())
+   const seen=reveals.get(species)
+   if(!seen.has(move))seen.set(move,turn)
+  }
+  const scout=[...reveals.entries()].sort((a,b)=>b[1].size-a[1].size)[0]
+  const boosts=events.filter(row=>row[1]===1&&row[3]==='boost'&&row[5]?.[1]>0)
+  const firstBoost=boosts[0]
+  const attackAfter=firstBoost?events.slice(events.indexOf(firstBoost)+1).find(row=>row[1]===1&&row[2]===firstBoost[2]&&row[3]==='move'):null
+  return {firstLoss,priorMove,scout,firstBoost,attackAfter}
+ }
+
+ function replayView(entry){
+  const turns=recordedTurns(entry),index=Math.max(0,turns.indexOf(replayTurn)),turn=turns[index]
+  if(!turn)return ''
+  const frame=replay(entry,turn)
+  const jump=n=>`blHistReplay:${n}`
+  return `<section class="blReplay stack tight" aria-labelledby="blReplayHeading"><div class="between"><h3 id="blReplayHeading">${t('Battle replay','Repetición del combate')}</h3>
+   <div class="wrap">${index?btn(t('Previous','Anterior'),jump(turns[index-1]),'left','chip'):''}
+    <label class="field blReplayTurn">${t('Recorded turn','Turno registrado')} <select id="blHistoryTurn">${turns.map(n=>`<option value="${n}" ${n===turn?'selected':''}>${n}</option>`).join('')}</select></label>
+    ${index<turns.length-1?btn(t('Next','Siguiente'),jump(turns[index+1]),'right','chip'):''}</div></div>
+   <p>${t('Shows saved events and the last recorded state through this turn. Missing lines can leave gaps.','Muestra los eventos guardados y el último estado registrado hasta este turno. Las líneas omitidas pueden dejar huecos.')}</p>
+   <div class="two" aria-live="polite">${frame.teams.map((mons,side)=>`<div class="stack tight"><strong>${sideLabel(side)}</strong>${mons.length?
+    mons.map(mon=>`<div class="blReplayMon"><span>${esc(monName(mon.id))}${mon.active?` <small>${t('Last active','Último activo')}</small>`:''}</span>
+     <span>${[mon.hp===null?'—':mon.hp+'% '+t('HP','PS'),mon.move?esc(moveName(mon.move)):'',...Object.entries(mon.boosts).filter(([,stage])=>stage).map(stageText)].filter(Boolean).join(' · ')}</span></div>`).join(''):
+    `<small>${t('No state recorded yet','Todavía no hay estado registrado')}</small>`}</div>`).join('')}</div>
+   ${frame.events.length?`<ol class="blReplayEvents" aria-label="${t('Recorded actions','Acciones registradas')}">${frame.events.map(event=>`<li>${eventText(event)}</li>`).join('')}</ol>`:
+    `<small>${t('Activity count only for this turn.','Solo hay un recuento de actividad para este turno.')}</small>`}</section>`
+ }
+
+ function coachView(entry){
+  const {firstLoss,priorMove,scout,firstBoost,attackAfter}=coaching(entry),cards=[]
+  const goTurn=(turn,label)=>btn(label||t('Review turn','Revisar turno'),`blHistReplay:${turn}`,'right','chip')
+  if(firstLoss)cards.push(`<article class="tile stack tight"><strong>${t('First recorded ally faint','Primer aliado debilitado registrado')}</strong>
+   <small>${esc(monName(firstLoss[2]))} · ${t('Turn','Turno')} ${firstLoss[0]}${priorMove?` · ${esc(moveName(priorMove[4]))} ${t('was recorded earlier that turn','se registró antes en ese turno')}`:''}</small>
+   <p>${t('Review entry health and the actions leading up to the faint. Compare a reserve against the recorded threats.','Revisa los PS al entrar y las acciones previas al debilitamiento. Compara una reserva con las amenazas registradas.')}</p><div>${goTurn(firstLoss[0])}</div></article>`)
+  if(firstBoost)cards.push(`<article class="tile stack tight"><strong>${t('Opponent boost','Mejora del rival')}</strong>
+   <small>${esc(monName(firstBoost[2]))} · ${t('Turn','Turno')} ${firstBoost[0]}${attackAfter?` · ${t('Later move','Movimiento posterior')} ${esc(moveName(attackAfter[4]))}`:''}</small>
+   <p>${t('Compare a response before and after the boost in the Sweeper calculator.','Compara una respuesta antes y después de la mejora en la calculadora de barrido.')}</p><div>${goTurn(firstBoost[0])}</div></article>`)
+  if(scout){
+   const [id,moves]=scout
+   cards.push(`<article class="tile stack tight"><strong>${t('Most scouted opponent','Rival más analizado')} · ${esc(monName(id))}</strong>
+    <small>${[...moves].map(([move,turn])=>`${esc(moveName(move))} (T${turn})`).join(', ')}</small>
+    <p>${t('Use the revealed moves to revisit your first switch and coverage assumptions.','Usa los movimientos revelados para revisar tu primer cambio y tus suposiciones de cobertura.')}</p><div>${goTurn(moves.values().next().value)}</div></article>`)
+  }
+  return `<section class="stack tight" aria-label="${t('Post-battle coaching','Consejos tras el combate')}"><h3>${t('Post-battle coaching','Consejos tras el combate')}</h3>
+   ${cards.length?`<div class="blStrategyGrid">${cards.join('')}</div>`:`<p>${t('Record moves, boosts or faints to get review prompts based on this match.','Registra movimientos, mejoras o debilitamientos para recibir sugerencias basadas en este combate.')}</p>`}</section>`
+ }
  function stats(entries){
   const totals={win:0,loss:0,draw:0,unknown:0}
   let elapsed=0
@@ -108,7 +212,8 @@ const BHistory=(()=>{
      ${mon.hp===null?'':`<span class="muted">${mon.hp}% ${t('HP','PS')}</span>`}</div>
      ${mon.moves.map(move=>`<div class="between"><span>${esc(moveName(move.id))}</span><small>${t('Uses','Usos')} ${move.uses}${move.pp===null?'':` · PP ${range(move.minPP,move.pp)}/${range(move.minMax,move.max)}`}</small></div>`).join('')}</div>`
    }).join(''):`<p>${roster(mons)}</p>`}</div>`).join('')}</div>
-   ${entry.events?.length?`<details open><summary>${t('Battle timeline','Cronología')}</summary><div class="blLog">${entry.events.map(([turn,side,species,kind,move])=>`<div><b>T${turn}</b><span>${sideLabel(side)} · ${esc(monName(species))} · ${t(kind,['Cambio','Movimiento','PS','PP','Debilitado','Nivel','Estado','Habilidad','Objeto'][kinds.indexOf(kind)])}${move?' · '+esc(moveName(move)):''}</span></div>`).join('')}</div></details>`:''}
+   ${replayView(entry)}${coachView(entry)}
+   ${entry.events?.length?`<details><summary>${t('Battle timeline','Cronología')}</summary><div class="blLog">${entry.events.map(row=>`<div><b>T${row[0]}</b><span>${eventText(row)}</span></div>`).join('')}</div></details>`:''}
    ${entry.activity.length?`<details><summary>${t('Logged activity by turn','Actividad registrada por turno')}</summary><ul>${entry.activity.map(([turn,count])=>`<li>${t('Turn','Turno')} ${turn} · ${count} ${count===1?t('entry','registro'):t('entries','registros')}</li>`).join('')}</ul></details>`:''}
    <div>${btn(t('Delete battle','Eliminar combate'),`blHistDelete:${id}`,'x','chip')}</div>
   </section>`
@@ -131,8 +236,13 @@ const BHistory=(()=>{
  function action(command,value){
   try{
    switch(command){
-    case 'blHistView':selected=Number(value);render();return true
-    case 'blHistBack':selected=null;render();return true
+    case 'blHistView':selected=Number(value);replayTurn=null;render();return true
+    case 'blHistBack':selected=null;replayTurn=null;render();return true
+    case 'blHistReplay':{
+     const entry=read().find(entry=>entry.started===selected),turn=Number(value)
+     if(entry&&recordedTurns(entry).includes(turn)){replayTurn=turn;render()}
+     return true
+    }
     case 'blHistExport':{
      const entries=read()
      if(entries.length)exportJSON('PokePulse-battle-history.json',{version:1,battles:entries})
@@ -141,7 +251,7 @@ const BHistory=(()=>{
     case 'blHistDelete':{
      const id=Number(value),entries=read()
      if(entries.some(entry=>entry.started===id)&&confirm(t('Delete this battle from history?','¿Eliminar este combate del historial?'))){
-      write(entries.filter(entry=>entry.started!==id));selected=null;render()
+      write(entries.filter(entry=>entry.started!==id));selected=null;replayTurn=null;render()
      }
      return true
     }
@@ -149,5 +259,8 @@ const BHistory=(()=>{
    }
   }catch{toast(t('Could not access battle history.','No se pudo acceder al historial de combates.'));return true}
  }
- return {view,store,action}
+ return {view,store,action,replay,coaching,
+  selectEntry(value){selected=value?Number(value):null;replayTurn=null},
+  searchEntries(){try{return read()}catch{return []}}
+ }
 })()

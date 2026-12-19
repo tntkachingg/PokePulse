@@ -1,4 +1,4 @@
-"""Build and test PokePulse V1.3 using the bundled data snapshot."""
+"""Build and test PokePulse V2.0 using the bundled data snapshot."""
 from pathlib import Path
 import os
 import subprocess
@@ -18,8 +18,9 @@ def run(*args, **options):
 
 run(sys.executable, 'build.py')
 run('node','check-update-ui.cjs')
-for test in sorted(root.glob('test-battle*.cjs')):
+for test in sorted(root.glob('test-*.cjs')):
     run('node',test.name)
+run('node','test-locations.cjs','dist/PokePulse.html')
 report = run('node', 'checks.cjs', stdout=subprocess.PIPE).stdout
 if b'All checks passed' not in report:
     raise RuntimeError("Incomplete app checks")
@@ -28,6 +29,7 @@ sys.stdout.buffer.write(report)
 with ZipFile('dist/testout.zip') as test:
     assert test.testzip() is None and test.read('info.xml') == b'test'
 launcher = compile_windows(root)
+run(str(launcher), '--check-startup', creationflags=subprocess.CREATE_NO_WINDOW)
 run(str(launcher), '--check-battle', creationflags=subprocess.CREATE_NO_WINDOW)
 run(str(launcher), '--check-discord', creationflags=subprocess.CREATE_NO_WINDOW)
 print('Private Discord IPC simulation and local request validation passed')

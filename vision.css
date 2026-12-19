@@ -1,0 +1,11 @@
+.visionCalibration{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,1fr);gap:20px;align-items:start}
+.visionCoordinates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.visionCoordinates input,.visionCalibration select{width:100%;min-width:0}
+.visionMap{position:relative;isolation:isolate;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--edge);border-radius:12px;background:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),var(--bg);background-size:10% 10%;touch-action:none;cursor:crosshair}
+.visionCrop{position:absolute;display:block;background:color-mix(in srgb,var(--accent) 25%,transparent);border:2px solid var(--accent);pointer-events:none}
+.visionWild,.visionNotice{padding:12px 14px;border-radius:10px;border:1px solid var(--edge);background:var(--bg)}
+.visionWild p{margin:0 0 8px}
+#pvDraft{resize:vertical;min-height:10rem;width:100%}
+#pulseVision button:disabled{opacity:.55;cursor:default}
+@media(max-width:740px){.visionCalibration{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:390px){.visionCoordinates{grid-template-columns:repeat(2,minmax(0,1fr))}}

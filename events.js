@@ -1,7 +1,7 @@
 
 
 function validConfig(c){if(!c||typeof c!='object'||![1,1.25,1.5,2].includes(c.scale)||!/^#[0-9a-f]{6}$/i.test(c.highlight))throw Error('Invalid configuration');return {preset:Object.hasOwn(presets,c.preset)?c.preset:'Custom',scale:c.scale,highlight:c.highlight,...Object.fromEntries(Object.keys(flags).map(k=>[k,c[k]===true]))}}
-async function restore(f,all){try{if(!f||f.size>5000000)throw Error();let c=JSON.parse(await f.text());if(!all){state.config=validConfig(c)}else{
+async function restore(f,all){try{if(!f||f.size>12000000)throw Error();let c=JSON.parse(await f.text());if(!all){state.config=validConfig(c)}else{
 if(c.pokepulse!==1 && c.project065!==1 && c[oldKey]!==1)throw Error()
 let a=c.data,arr=(x,fn,n)=>{if(!Array.isArray(x)||!x.every(fn))throw Error();return x.slice(0,n)},pk=n=>Number.isInteger(n)&&!!D[n],str=n=>typeof n=='string'&&n.length<=100
 if(!str(a.name)||!['/','F2','F4'].includes(a.hotkey)||!/^#[0-9a-f]{6}$/i.test(a.accent)||!themeList.includes(a.theme))throw Error()
@@ -15,8 +15,8 @@ for(const p of P){
 }
 b.notes={}
 for(let [k,v] of Object.entries(a.notes||{}))if(Object.hasOwn(byItem,k)&&typeof v==='string'&&v.length<=600)b.notes[k]=v
-if(!confirm(translate('Replace your current PokePulse data with this backup?')))return
-trail.length=0;Object.assign(state,b);wikiIdx=state.history.length-1}
+b.v2=Pulse.restoreData(a.v2);b.resumePage=a.resumePage!==false;Pulse.checkImport(b);if(!confirm(translate('Replace your current PokePulse data with this backup?')))return
+Pulse.beforeRestore();trail.length=0;Object.assign(state,b);wikiIdx=state.history.length-1}
 save();render();toast('Imported successfully.')}catch{toast('Select a valid PokePulse backup or configuration.')}}
 function updateList(){$('results').innerHTML=page=='Pokédex'?dexResults():page=='Pokémon finder'?findResults():guide=='Items'?items():guide=='EV routes'?evList():routeList()}
 function teamToggle(n){if(!D[n])return toast('Choose a listed Pokémon first.');if(state.team.length>=6&&!state.team.includes(n))return toast('Team full. Remove a member first.');toggle(state.team,n);render();toast(D[n].n+(state.team.includes(n)?' added to team':' removed from team'))}
@@ -27,6 +27,17 @@ if(k.startsWith('bl'))return BL.action(k,v)
 if(k==='tutorial'||k.startsWith('tour'))return tourAction(k)
 if(k!='compareGo'&&k!='paint'&&$('modal').open)$('modal').close();$('suggest').innerHTML=''
 switch(k){
+case 'mapFocus':if(Journey.focus(v))go('Journey');return
+case 'boxPlan':return BoxLens.openPlan(Number(v.split(':')[0]),Number(v.split(':')[1])||0)
+case 'jump':return Pulse.jump(v)
+case 'pulse':return Pulse.action(v)
+case 'hunt':return ShinyLens.action(v)
+case 'place':return Places.selectRow(v)
+case 'placePane':return Places.pane(v)
+case 'placeItem':return Places.item(v)
+case 'placeMon':return Places.mon(n)
+case 'placeSearch':return Places.search(v)
+case 'placeReset':return Places.search('')
 case 'checkUpdates':return checkUpdates(true)
 case 'viewUpdate':return viewUpdate()
 case 'reloadUpdate':return reloadUpdate()
@@ -87,30 +98,33 @@ case 'preset':preset(v);render();break
 case 'exportMod':buildZip();break
 case 'clearFiles':uploaded.clear();collisions=[];invalid=0;render();break
 case 'saveGrade':saveGrade(v);break
-case 'backup':exportJSON('PokePulse-backup.json',{pokepulse:1,data:{...state,desktopAlerts:false}});break
+case 'backup':exportJSON('PokePulse-backup.json',Pulse.backup());break
 case 'saveConfig':exportJSON('PokePulse-config.json',state.config);break
 case 'sources':sources();break
 default:bookAction(k,v);break
 }}
 document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!e.target.closest('.find'))$('suggest').innerHTML='';if(!e.target.closest('aside')&&b?.dataset.act!='menu')$('side').classList.remove('open');if(b)act(b.dataset.act)})
 document.addEventListener('input',e=>{let t=e.target,v=t.value;if(t.closest('#gradePanel'))return refreshGrades();if(t.dataset.bound){bounds[t.dataset.bound][Number(t.dataset.stat)]=v;return updateList()}switch(t.id){
-case 'catalogQ':atlas.q=v;return updateBooks()
+case 'placeQ':return Places.search(v,Places.state.region)
+case 'placeFilter':return Places.filter(v)
+case 'catalogQ':atlas.placeId='';atlas.q=v;return updateBooks()
 case 'search':return suggest(v)
 case 'fq':query=v;return refreshFinder()
 case 'partner':railQuery=v;railLeft=0;$('rail').innerHTML=speciesChoices();$('rail').scrollLeft=0;return
 case 'unavailableQ':unavailableQ=v;$('unavailableList').innerHTML=unavailableList();return
 case 'dq':dexQ=v;return updateList()
 case 'iq':itemQ=v;return updateList()
-case 'rq':routeQ=v;return updateList()
+case 'rq':routeQ=v;{const jump=t.parentElement?.querySelector('[data-act^="placeSearch:"]');if(jump)jump.dataset.act='placeSearch:'+v}return updateList()
 case 'mf':mFilter=v;$('moveList').innerHTML=moveList(D[id]);return
 case 'minimum':minimum=num(t.id);return updateList()
 }if(t.closest('#calc'))compute()})
 document.addEventListener('change',e=>{let t=e.target,v=t.value
 if(t.dataset.flag){state.config[t.dataset.flag]=t.checked;state.config.preset='Custom';save();return render()}
 switch(t.id){
-case 'catalogCat':atlas.cat=v;return updateBooks()
-case 'catalogRegion':atlas.region=v;return updateBooks()
-case 'catalogMethod':atlas.method=v;return updateBooks()
+case 'placeRegion':return Places.search(Places.state.q,v)
+case 'catalogCat':atlas.placeId='';atlas.cat=v;return updateBooks()
+case 'catalogRegion':atlas.placeId='';atlas.region=v;return updateBooks()
+case 'catalogMethod':atlas.placeId='';atlas.method=v;return updateBooks()
 case 'locRegion':zone=v;break
 case 'tourQuiet':case 'ignoreHelp':return setHelpQuiet(t.checked)
 case 'resumePage':return changeResume(t.checked)
@@ -148,12 +162,13 @@ document.addEventListener('keydown',e=>{if($('tutorial')?.open){
  return
 }
 if(!$('search')||$('modal').open)return
-if(handleFinderKey(e))return;if(e.key=='Escape'){$('side').className='';$('suggest').innerHTML='';$('search').value='';$('search').blur();return}
+if(Pulse.shortcut(e)||handleFinderKey(e))return;if(e.key=='Escape'){$('side').className='';$('suggest').innerHTML='';$('search').value='';$('search').blur();return}
 if((e.ctrlKey&&e.key=='k')||(e.key==state.hotkey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))){e.preventDefault();$('search').focus();$('search').select();return}
 if(e.target.id=='search'){let a=[...$('suggest').children];if(!a.length)return
 if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();searchIdx=(searchIdx+(e.key=='ArrowDown'?1:-1)+a.length)%a.length;a.forEach((b,i)=>b.classList.toggle('marked',i==searchIdx));a[searchIdx].scrollIntoView({block:'nearest'})}
 if(e.key=='Enter')a[Math.max(0,searchIdx)].click()}
 if(e.key=='Enter'&&e.target.id=='catalogQ'&&atlasMatches.length)act('readItem:'+atlasMatches[0].k)
+if(e.key=='Enter'&&e.target.id=='placeQ'&&Places.state.chosen)act('place:'+Places.state.chosen)
 if(e.key=='Enter'&&e.target.id=='wikiQ')act('lookup')
 if(e.key=='Enter'&&e.target.id=='partner'&&railQuery.trim())act('join')})
-start().then(()=>{if(!state.config.preset)preset('Beginner');showTour(true);startUpdateChecks()}).catch(e=>{$('view').innerHTML='<h1>Could not open the database</h1><p>Open this file in an up-to-date Chrome or Edge window. '+esc(e.message)+'</p>';console.error(e)})
+start().then(()=>{if(!state.config.preset)preset('Beginner');if(!AutoLaunch.start())showTour(true);startUpdateChecks()}).catch(e=>{$('view').innerHTML='<h1>Could not open the database</h1><p>Open this file in an up-to-date Chrome or Edge window. '+esc(e.message)+'</p>';console.error(e)})

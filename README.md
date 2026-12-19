@@ -1,8 +1,46 @@
-# PokePulse V1.3
+# PokePulse V2.0
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and a guided tour in English and Spanish.
 
-**New in V1.3** | Explore BattleLens with a practice match, compare damage and threats, and find teammates using StratDex pairing data. [Read the release notes](CHANGELOG.md).
+[Portable Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Portable.zip) · [Full Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Windows.zip) · [Browser edition](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse.html) · [Changelog](CHANGELOG.md)
+
+Extract the ZIP and open **PokePulse.exe**. If you're upgrading, export a backup in **Settings** first. Keep using the same browser profile.
+
+## Explore V2.0
+
+- **Dashboard** lets you reorder or hide cards, set daily goals and log your sessions. Use **Ctrl + K** to search. Configure Alt + number shortcuts in Settings. The compact overlay uses picture-in-picture where supported and a separate window elsewhere.
+- **Journey** starts from **Plan route** on a location. Choose a starting point, check milestones and follow the suggested connections. The five maps are schematic. They cover known travel corridors, so some trips still need manual planning. Confirm arrival after a ferry crossing.
+- **ShinyLens** counts single encounters, hordes of three or five and mixed hordes. Check the species count and use Undo after mistakes. Track remaining PP, berry cost and charm time. Odds summarize the encounters recorded so far. No encounter count guarantees a shiny.
+- **BoxLens** reviews pasted party details, IVs and EVs. Check the proposed team before confirming it. Look up move sources, including prior evolutions, plan EV training and estimate team costs.
+- **BreedingLens** plans supported same-line pairings using up to six owned breeders. Check gender, nature, braces, egg moves, ability inheritance and your own prices before spending money.
+- **MarketLens** uses your price entries to track asking prices, inventory, profit, cooldowns and estimated farming returns. Listings can change before a sale.
+- **BattleLens** adds strategy guidance, battle review and configurable PvE estimates. Check the assumptions before choosing a move. Boss-specific mechanics can change the outcome.
+
+## Use PulseVision
+
+Paste text in any edition to try the reading tools. In the Windows launcher, choose a mode, calibrate the crop and pick a 1, 2, 4 or 8 second interval. Only one capture mode runs at a time. Screen reading is optional and starts off. The reader operates on the verified game window and sends no inputs to the game.
+
+For automatic encounter counting, two matching readings count once. Two blank readings let the same encounter text count again. Missed frames or changes in text can lead to missed or duplicate counts. The possible shiny alert reads text, not sprite colors. Always check the game yourself. Windows OCR was tested on synthetic examples. Live results depend on the game layout, language and window size. Check the [game rules](https://support.pokemmo.com/knowledgebase/article/penalty-policy) and [macro FAQ](https://support.pokemmo.com/knowledgebase/article/macroing-faq) before using live assistance.
+
+## Keep your progress
+
+**Settings** lets you keep separate characters in the same browser. Your existing data stays with the original profile. Up to five recent automatic snapshots are kept locally for the active profile. Export a separate backup for each character before clearing browser data or changing devices. Battle history, temporary OCR drafts, custom sounds and Windows permissions are separate from these exports. You can choose a local WAV, OGG or MP3 alert up to 2 MB and play up to five seconds. Use the Discord privacy option to hide your current section.
+
+## Find a location
+
+Open **Locations** under Resources or use **Ctrl + K**. Search by town, landmark or route number. Include a region to distinguish places with the same name, such as **Kanto Route 1** and **Unova Route 1**. In Spanish, **Ruta 1** also works. The location directory has 445 places in five regions.
+
+- Choose a nearby landmark to continue exploring. Nearby places help with orientation. They do not guarantee a direct path or that your character can access it yet.
+- Switch between **Pokémon** and **Items** to see encounter conditions or item sources. Filter the records by name or method. Select an item to see its Wiki sources at that location and choose **All sources** for other regions.
+- The Wiki shows region, nearby landmarks and original item details such as floor, cost and pickup instructions. Region-wide shops, general events and other sources without a known site stay general. See the regional geography files for references and **Wiki → Sources** for the bundled item and encounter data.
+
+## Start with PokeMMO on Windows
+
+Open **Settings → Start with PokeMMO**. This is off by default. When enabled, the launcher watches for one verified PokeMMO game window and starts at sign-in for your Windows account. It can open BattleLens automatically and skips duplicate launches by default. The watcher checks window and process identity locally without capturing the screen. BattleLens reading still requires **Start tracking**.
+
+The optional minimize and close settings require Microsoft Edge. They apply only to the window PokePulse opens for the game. Save edits before leaving. Turn automatic launch off in the same folder before moving or deleting the EXE. An in-place update keeps that path. The setting is separate from browser backups. The standalone HTML edition has no Windows startup controls.
+
+[Read the release notes](CHANGELOG.md).
 
 ## Find a teammate
 
@@ -27,8 +65,6 @@ Opponent stat estimates stay in memory during the current battle. Finishing the 
 The reader is experimental. It uses the verified PokeMMO window and never falls back to a desktop capture. OCR can miss events, nicknames, wrapped text or changes between readings. It sends no game commands and saves neither screenshots nor raw chat to history. Some moves and effects are unsupported. Manually verify the estimates and check [PokeMMO's rules](https://support.pokemmo.com/knowledgebase/article/penalty-policy) before using live assistance. This project makes no claim of staff approval.
 
 After an in-app upgrade, the new page shows a short dismissible summary once when the installed version and previous-version evidence match. Fresh installs and update checks alone do not trigger it.
-
-[Portable Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Portable.zip) · [Full Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Windows.zip) · [Browser edition](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse.html) · [Changelog](CHANGELOG.md)
 
 ## Start here
 

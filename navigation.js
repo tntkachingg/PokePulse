@@ -1,6 +1,6 @@
 // Session navigation restores views, never saved teams, settings, notes or timers.
 const trail=[]
-const routesWithHistory=new Set(['go','pk','loc','tab','role','saved','wiki','lookup','find',
+const routesWithHistory=new Set(['go','jump','mapFocus','boxPlan','place','placeItem','placeMon','placeSearch','pk','loc','tab','role','saved','wiki','lookup','find',
  'blTab','blPair','guideWild','guide','routes','calc','berry','startBerry','wikiTab','readItem','fullItem'])
 function backControl(){
  const label=helpText('Back','Atrás')
@@ -13,7 +13,8 @@ function currentRoute(){
   'Pokémon finder':[query,chosenJob],
   'Field guide':[guide,guide==='Locations'?routeQ:guide==='Items'?itemCat:''],
   'Calculators':[toolsTab,berryName,trained],
-  'Wiki':[wikiTab,wikiTab==='Items'?atlas.chosen:wikiTab==='Lookup'?state.history[wikiIdx]:feedFilter]
+  'Locations':[Places.state.chosen],
+  'Wiki':[wikiTab,wikiTab==='Items'?[atlas.chosen,atlas.placeId]:wikiTab==='Lookup'?state.history[wikiIdx]:feedFilter]
  }
  return JSON.stringify([page,sub[page]])
 }
@@ -23,7 +24,7 @@ function captureView(){
  for(const el of $('view')?.querySelectorAll('#calc input[id], #calc select[id], #timerName, #hours, #mins, #mv0, #mv1, #mv2, #mv3, #gradePanel input, #gradePanel select')||[]){
   fields[el.id]=el.value
  }
- const view={battleTab:BL.tab,page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
+ const view={places:Places.state,placeY:$('placeList')?.scrollTop||0,battleTab:BL.tab,page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
   wikiIdx,mFilter,itemQ,itemCat,secondType,availability,bounds,wantedMoves,orderBy,direction,
   utilityOpen,chosenJob,railLeft,railQuery,berryName,trained,evPick,routeQ,unavailableQ,
   wikiTab,feedFilter,chartTypes,atlas,term:state.history[wikiIdx]}
@@ -44,12 +45,14 @@ function previousPage(){
   wikiTab,feedFilter,chartTypes}=view)
  BL.restoreTab(view.battleTab)
  Object.assign(atlas,view.atlas)
+ Object.assign(Places.state,view.places)
  if(view.term&&state.history[wikiIdx]!==view.term)wikiIdx=state.history.lastIndexOf(view.term)
  render()
  for(const [k,value] of Object.entries(fields))if($(k))$(k).value=value
  if(page==='Calculators')compute()
  if($('gradePanel'))refreshGrades()
  if($('catalogList'))$('catalogList').scrollTop=listY
+ if($('placeList'))$('placeList').scrollTop=view.placeY
  window.scrollTo(0,top)
 }
 function act(action){
@@ -63,7 +66,7 @@ function act(action){
 
 // Only known destinations live beyond the session. The Back stack, search
 // terms, draft form values and clipboard text never enter this record.
-const lastPageKey='project065-last-page'
+const lastPageKey='project065-last-page'+profileSuffix
 const profileTabs=['Builds','Matchups','Moves','Locations','Training','EV & IV grades','Evaluate']
 const guideTabs=['Items','Unobtainable items','Natures','EV routes','Farming','Berries','Locations']
 const wikiTabs=['Items','Lookup','Alphapedia']
@@ -84,6 +87,7 @@ function changeResume(enabled){
 function rememberPage(){
  if(state.resumePage===false||!canSave)return
  const dest={page,id,tab,role}
+ if(page==='Locations')Object.assign(dest,{placeId:Places.state.chosen,placePane:Places.state.pane})
  if(page==='BattleLens')dest.battleTab=BL.tab
  if(page==='Field guide')Object.assign(dest,{guide,evPick})
  if(page==='Calculators')Object.assign(dest,{toolsTab,trained,berryName})
@@ -102,6 +106,7 @@ function restorePage(){
   if(!Number.isInteger(d.id)||!D[d.id])return
   id=d.id
   page=d.page
+  if(page==='Locations')Places.restore(d.placeId,d.placePane)
   if(page==='BattleLens')BL.restoreTab(d.battleTab)
   if(profileTabs.includes(d.tab))tab=d.tab
   role=Number.isInteger(d.role)&&d.role>=0&&d.role<builds(D[id]).length?d.role:0

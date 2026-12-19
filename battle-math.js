@@ -110,13 +110,16 @@ const BMath=(()=>{
   let damage=0,status='';
   if(item!=='heavydutyboots'){
    if(ability!=='magicguard'){
-    if(side.rocks)damage+=Math.max(1,Math.floor(maxHP*eff('Rock',dex.t)/8));
+    const rockEffect=side.rocks?eff('Rock',dex.t):0;
+    if(rockEffect>0)damage+=Math.max(1,Math.floor(maxHP*rockEffect/8));
     if(onGround&&spikes)damage+=Math.max(1,Math.floor(maxHP/[0,8,6,4][spikes]));
    }
    if(onGround&&toxic&&!absorbToxicSpikes&&!dex.t.includes('Steel')&&!afflicted(majorStatus(mon))&&ability!=='immunity'&&ability!=='pastelveil')status=toxic===2?'toxic':'poison';
   }else if(side.rocks||spikes||toxic)notes.push('Heavy-Duty Boots prevents entry damage and status.');
   if(absorbToxicSpikes)notes.push('A grounded Poison type removes Toxic Spikes from its side.');
-  return {damage,status,grounded:onGround,absorbToxicSpikes,notes};
+  const web=Boolean(onGround&&side.stickyWeb&&item!=='heavydutyboots'&&
+   !['clearbody','whitesmoke','fullmetalbody','mirrorarmor'].includes(ability));
+  return {damage,status,grounded:onGround,absorbToxicSpikes,speedStage:web?(ability==='contrary'?1:-1):0,notes};
  }
 
  const pairs=ids=>new Set(ids);

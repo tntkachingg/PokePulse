@@ -17,7 +17,7 @@ const BThreat=(()=>{
    const current=Math.max(1,BMath.currentHP(mon,maxHP))
    const entry=onField?{damage:0}:BMath.entry(mon,battle.field)
    const hp=Math.max(0,current-entry.damage)
-   const projected={...mon,hp:hp/maxHP*100,hpValue:hp,status:entry.status||mon.status,boosts:onField?mon.boosts:[0,0,0,0,0,0]}
+   const projected={...mon,hp:hp/maxHP*100,hpValue:hp,status:entry.status||mon.status,boosts:onField?mon.boosts:[0,0,0,0,0,entry.speedStage||0]}
    const moves=(mon.transformedMoves||mon.moves).filter(m=>V[m.id]),available=moves.filter(m=>m.pp>0)
    const attacks=available.filter(m=>V[m.id].c!=='Status')
    const scouted=moves.filter(observed).length
@@ -264,5 +264,5 @@ const BThreat=(()=>{
   </section>`
  }
 
- return {analyze,view,plan,summary}
+ return {analyze,view,plan,summary,combatants,pairing,hitters,firstTurn}
 })()

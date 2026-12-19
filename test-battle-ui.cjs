@@ -52,11 +52,19 @@ const check=async()=>{
  assert.equal(BHistory.store(b,'win'),false)
  for(const lang of ['en','es']){
   state.language=lang
-  for(const k of ['live','threats','damage','sim','history','settings']){
+  for(const k of ['live','threats','strategy','damage','sim','history','settings']){
    act('blTab:'+k)
    assert.equal(BL.tab,k)
-   assert.doesNotMatch(fields.view.innerHTML,/undefined|NaN|\[object Object\]/)
+   assert.doesNotMatch(fields.view.innerHTML.replace(/data:image\/[^" ]+/g,''),/undefined|NaN|\[object Object\]/)
   }
+  act('blStrategy:evidence')
+  assert.match(fields.view.innerHTML,lang==='es'?/Movimientos probables del rival/:/Likely opponent moves/)
+  act('blStratPane:sweep')
+  act('blStratBoost:dragon')
+  assert.match(fields.view.innerHTML,lang==='es'?/Velocidad efectiva/:/Effective Speed/)
+  act('blStratPane:boss')
+  act('blStratProfile:raid')
+  assert.match(fields.view.innerHTML,lang==='es'?/Notas oficiales de incursiones/:/Official raid notes/)
  }
  state.language='en'
  act('blTab:threats')
@@ -123,6 +131,11 @@ const check=async()=>{
  assert.equal(record.outcome,'win')
  assert(record.events.some(e=>e[3]==='move'&&e[4]===349))
  assert(!JSON.stringify(record).includes('private chat'))
+ act('blHistView:'+record.started)
+ act('blHistReplay:2')
+ assert.match(fields.view.innerHTML,/Battle replay/)
+ assert.match(fields.view.innerHTML,/Post-battle coaching/)
+ assert.match(fields.view.innerHTML,/value="2" selected/)
  act('blCreate')
  BL.ingest(['Go! Garchomp!','The opposing Gyarados used Dragon Dance!'].flatMap(BRead.parse))
  fields.blHitUnit={value:'hp'}

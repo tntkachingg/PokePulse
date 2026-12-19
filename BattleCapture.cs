@@ -27,10 +27,12 @@ internal sealed class BattleCapture {
     const int ExtendedFrameBounds = 9, Cloaked = 14;
     readonly object gate = new object();
     bool capturing;
+    readonly Stopwatch lastVisionRead = new Stopwatch();
 
     internal sealed class Request {
         public string Language;
         public Rectangle[] Regions;
+        public bool Vision;
     }
 
     sealed class Result {
@@ -38,7 +40,7 @@ internal sealed class BattleCapture {
         public string[] texts { get; set; }
     }
 
-    sealed class Target {
+    internal sealed class Target {
         public IntPtr Window;
         public uint Process;
         public long Created;
@@ -86,6 +88,9 @@ internal sealed class BattleCapture {
         if (String.IsNullOrEmpty(value) || value.Length > 101) return false;
         var parts = value.Split('|');
         string language = parts[0];
+        bool vision = language.StartsWith("vision-", StringComparison.Ordinal);
+        if (vision) language = language.Substring(7);
+        if (vision && parts.Length != 2) return false;
         if (parts.Length < 2 || parts.Length > 5 || (language != "en" && language != "es" && language != "auto")) return false;
         var regions = new Rectangle[parts.Length - 1];
         long area = 0;
@@ -101,8 +106,8 @@ internal sealed class BattleCapture {
             area += (long)region.Width * region.Height;
             regions[i - 1] = region;
         }
-        if (area >= Units * Units) return false;
-        request = new Request { Language = language, Regions = regions };
+        if (area >= Units * Units || (vision && area > (long)Units * Units * 3 / 4)) return false;
+        request = new Request { Language = language, Regions = regions, Vision = vision };
         return true;
     }
 
@@ -110,7 +115,9 @@ internal sealed class BattleCapture {
         // PrintWindow can block in the game's window procedure. Keep its work off
         // the loopback listener and allow at most one capture in progress.
         lock (gate) {
-            if (capturing) return Encode(Failure("busy"));
+            if (capturing || (request.Vision && lastVisionRead.IsRunning && lastVisionRead.ElapsedMilliseconds < 1000))
+                return Encode(Failure("busy"));
+            if (request.Vision) lastVisionRead.Restart();
             capturing = true;
         }
         var capture = Task.Run(() => {
@@ -135,13 +142,8 @@ internal sealed class BattleCapture {
     }
 
     static Result CaptureWindow(Request request) {
-        var selection = new List<Target>();
-        bool enumerated = EnumWindows((window, state) => {
-            Target target = Inspect(window);
-            if (target != null) selection.Add(target);
-            return true;
-        }, IntPtr.Zero);
-        if (!enumerated) return Failure("capture-unavailable");
+        var selection = FindGameWindows();
+        if (selection == null) return Failure("capture-unavailable");
         if (selection.Count == 0) return Failure("no-window");
         if (selection.Count > 1) return Failure("ambiguous");
         Target game = selection[0];
@@ -382,6 +384,38 @@ internal sealed class BattleCapture {
             !GameWindow(title.ToString(), name.ToString())) return null;
         int cloaked;
         if (DwmGetWindowAttribute(window, Cloaked, out cloaked, sizeof(int)) != 0 || cloaked != 0) return null;
+        var target = WindowProcess(window);
+        return target != null && GameImage(target.Image, File.Exists) ? target : null;
+    }
+
+    static List<Target> FindGameWindows() {
+        var games = new List<Target>();
+        bool enumerated = EnumWindows((window, state) => {
+            var target = Inspect(window);
+            if (target != null) games.Add(target);
+            return true;
+        }, IntPtr.Zero);
+        return enumerated ? games : null;
+    }
+
+    internal static Target FindStartupGame() {
+        var games = FindGameWindows();
+        return games != null && games.Count == 1 ? games[0] : null;
+    }
+
+    internal static bool IsGameRunning(Target game) {
+        const uint synchronize = 0x100000, queryLimitedInformation = 0x1000;
+        var process = OpenProcess(synchronize | queryLimitedInformation, false, game.Process);
+        if (process == IntPtr.Zero) return Marshal.GetLastWin32Error() != 87;
+        try {
+            long created, exited, kernel, user;
+            if (GetProcessTimes(process, out created, out exited, out kernel, out user) && created != game.Created)
+                return false;
+            return WaitForSingleObject(process, 0) != 0;
+        } finally { CloseHandle(process); }
+    }
+
+    internal static Target WindowProcess(IntPtr window) {
         uint pid;
         if (GetWindowThreadProcessId(window, out pid) == 0 || pid == 0) return null;
         var process = OpenProcess(0x1000, false, pid);
@@ -392,9 +426,7 @@ internal sealed class BattleCapture {
             int pathLength = image.Capacity;
             if (!GetProcessTimes(process, out created, out exited, out kernel, out user) ||
                 !QueryFullProcessImageName(process, 0, image, ref pathLength)) return null;
-            string path = image.ToString();
-            if (!GameImage(path, File.Exists)) return null;
-            return new Target { Window = window, Process = pid, Created = created, Image = path };
+            return new Target { Window = window, Process = pid, Created = created, Image = image.ToString() };
         } finally { CloseHandle(process); }
     }
 
@@ -423,6 +455,16 @@ internal sealed class BattleCapture {
                 Request rejected;
                 if (Authorized(host, route, bad, out rejected)) return 71;
             }
+            string vision = header.Replace(regionHeader, "X-PokePulse-Battle: vision-es|100,200,5000,5000");
+            if (!Authorized(host, route, vision, out request) || !request.Vision || request.Language != "es" ||
+                request.Regions.Length != 1) return 79;
+            foreach (string bad in new[] { vision.Replace("5000,5000", "9900,9800"),
+                vision.Replace("5000,5000", "5000,5000|1,1,200,200"),
+                vision.Replace("vision-es", "vision-fr"), vision.Replace("vision-es", "VISION-es") }) {
+                Request rejected;
+                if (Authorized(host, route, bad, out rejected)) return 80;
+            }
+            if (!Authorized(host, route, header, out request) || request.Vision) return 81;
             if (!GameWindow("PokeMMO", "GLFW30") || !GameWindow("PokeMMO - Player", "GLFW30") ||
                 GameWindow("PokeMMO browser", "GLFW30") || GameWindow("PokeMMO", "Chrome_WidgetWin_1")) return 72;
             const string game = @"C:\Games\PokeMMO\PokeMMO.exe", java = @"C:\Games\PokeMMO\jre\bin\javaw.exe";
@@ -502,7 +544,8 @@ internal sealed class BattleCapture {
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
     [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] static extern int GetFrameBounds(IntPtr window, int attribute, out NativeRect bounds, int size);
-    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint process);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint process);
+    [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr objectHandle);
     [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr process, out long created, out long exited, out long kernel, out long user);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref int length);

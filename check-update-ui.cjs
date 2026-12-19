@@ -158,10 +158,19 @@ async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,
  return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
 }
 async function checkChangelog(){
+ const v2=await changelog({version:'V2.0',previous:'V1.3',launcherVersion:'V2.0.0'})
+ assert.match(v2.html,/PulseVision/)
+ v2.translate()
+ assert.match(v2.html,/Novedades de/)
+ v2.dismiss()
+ assert.equal(v2.html,'')
  const release=await changelog({version:'V1.3',attempt:'V1.3',launcherVersion:'V1.3.0'})
  assert.match(release.html,/What’s new in PokePulse V1\.3/)
  assert.match(release.html,/StratDex/)
  assert.equal((await changelog({version:'V1.4',previous:'V1.3'})).html,'')
+ const places=await changelog({version:'V1.3.1',previous:'V1.3',attempt:'V1.3.1'})
+ assert.match(places.html,/Search Locations/)
+ assert.doesNotMatch(places.html,/ThreatLens/)
  const fresh=await changelog()
  assert.equal(fresh.html,'');assert.equal(fresh.packageReads,0);assert.equal(fresh.saved.get(versionKey),'V1.3.0')
  const available=await changelog({tag:'V1.3.0'})

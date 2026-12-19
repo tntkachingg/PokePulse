@@ -1,6 +1,6 @@
 // The local launcher accepts only these section codes. Discord opt-in is
 // device-specific and cannot be enabled by restoring a backup.
-const discordSections={BattleLens:'battle','Pokémon builds':'builds','Pokédex':'dex','Pokémon finder':'find','Team planner':'team','Field guide':'guide','Type chart':'types',Wiki:'wiki',Calculators:'calc',Timers:'timers','Mod studio':'studio',Settings:'settings'}
+const discordSections={Dashboard:'home',Journey:'journey',PulseVision:'vision',MarketLens:'market',ShinyLens:'shiny',BoxLens:'box',BreedingLens:'breeding',BattleLens:'battle','Pokémon builds':'builds','Pokédex':'dex','Pokémon finder':'find','Team planner':'team','Field guide':'guide','Type chart':'types',Wiki:'wiki',Locations:'places',Calculators:'calc',Timers:'timers','Mod studio':'studio',Settings:'settings'}
 const discordPref='project065-discord'
 let discordSession='',discordEnabled=false,discordStatus='unsupported',discordSection='',discordTicket=0,discordClosed=false
 function discordMessage(){
@@ -23,6 +23,7 @@ function discordCard(){
  const t=helpText
  return card(`<div class="between"><h2>Discord Rich Presence</h2></div>
   <label class="helpSwitch"><input type="checkbox" id="discordEnabled" ${discordEnabled&&canShare()?'checked':''} ${canShare()?'':'disabled'}>${t('Show PokePulse on Discord','Mostrar PokePulse en Discord')}</label>
+  <label class="helpSwitch"><input type="checkbox" id="privatePresence" ${state.v2?.privatePresence?'checked':''}>${t('Hide my current section on Discord','Ocultar mi sección actual en Discord')}</label>
   <div class="presenceStatus"><img src="data:image/png;base64,@@PROGRAM_ICON@@" alt=""><div class="stack tight"><b>PokePulse</b><small id="discordStatus" role="status">${discordMessage()}</small></div></div>
   <p>${t('Shares the app icon, section and elapsed time with Discord desktop. Your searches, Pokémon, stats, notes and team stay private.','Comparte el icono, la sección y el tiempo transcurrido con Discord de escritorio. Tus búsquedas, Pokémon, estadísticas, notas y equipo siguen siendo privados.')}</p>
   <div id="discordDownload" ${discordStatus==='unsupported'?'':'hidden'}>${ext(releasesURL+'latest/download/PokePulse-Portable.zip',t('Download for Windows','Descargar para Windows'))}</div>`,'stack tight')
@@ -40,7 +41,7 @@ function discordRequest(code){
 }
 async function syncDiscord(force=false,command=''){
  if(!discordSession||discordClosed)return
- const section=discordEnabled&&Object.hasOwn(discordSections,page)?discordSections[page]:'status'
+ const section=discordEnabled&&Object.hasOwn(discordSections,page)?state.v2?.privatePresence?'general':discordSections[page]:'status'
  if(!force&&section===discordSection)return
  discordSection=section
  const ticket=++discordTicket

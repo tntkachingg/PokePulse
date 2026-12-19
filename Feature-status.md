@@ -1,8 +1,12 @@
-# PokePulse V1.3 • Feature coverage
+# PokePulse V2.0 • Feature coverage
 
 Companion features run in PokePulse. An experimental export is a file for testing, with no promise of client compatibility. An entry marked partial covers only the named subset. This release does not implement the entire list.
 
-V1.3 adds BattleLens, a practice battle, ThreatLens and damage estimates, optional Windows game-window reading and StratDex teammate suggestions. Window reading is experimental. See [README.md](README.md) for supported inputs and limitations.
+V2.0 adds Dashboard, character profiles, Journey, ShinyLens, BoxLens, BreedingLens, MarketLens, PulseVision and BattleLens strategy tools. See [README.md](README.md) for workflows and limits. The numbered table below retains the original feature list.
+
+V2.0 also adds a regional location directory, nearby landmarks for Wiki items and optional Windows startup with PokeMMO. The watcher and the game-window reader have separate controls.
+
+V1.3 added BattleLens, a practice battle, ThreatLens and damage estimates, optional Windows game-window reading and StratDex teammate suggestions. Window reading is experimental. See [README.md](README.md) for supported inputs and limitations.
 
 V1.2.1 introduced the PokePulse name and an icon of N from Pokémon Black and White. With update alerts on, the app checks at every launch and daily while open. Its first check waits for the tutorial to finish or close. The Furret notice above **Check for updates** stays visible until the update is installed.
 

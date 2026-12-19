@@ -1,6 +1,19 @@
-PokePulse V1.3  |  Windows portable edition
+PokePulse V2.0  |  Windows portable edition
 
-New in V1.3: BattleLens, ThreatLens and StratDex teammate suggestions.
+Start in Dashboard to arrange shortcuts and track daily goals. Use Settings
+to switch characters and back up your progress. Open Journey to plan a route.
+ShinyLens tracks hunts and PP. BoxLens helps review your party. BreedingLens
+plans breeding steps and MarketLens uses prices you enter. Paste text into
+PulseVision to review it before use. Verify any OCR results in game.
+
+Choose Locations or use Ctrl + K to search for a town, cave or route.
+Select a place in the Wiki for landmarks, encounters and item sources.
+
+Settings > Start with PokeMMO is off by default. Enable it to run a local
+watcher at Windows sign-in. It follows this copy of PokePulse.exe. Turn it
+off before moving or deleting the folder. It never enables screen reading.
+Automatic minimize and close options require Microsoft Edge.
+
 Choose BattleLens below Team planner and select Load practice battle.
 Use BattleLens tutorial for help. Game-window OCR is experimental and off
 by default. See README.md for calibration, privacy and calculation limits.

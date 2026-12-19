@@ -1,8 +1,34 @@
+// A single session owns the launcher reader, whether it reads battle logs or a PulseVision crop.
+const PokeWindowReader=(()=>{
+ const allowed=['ok','no-window','minimized','ambiguous','capture-unavailable','ocr-unavailable','busy']
+ let owner=null
+ function acquire(name){
+  if(owner!==null)return false
+  owner=name
+  return true
+ }
+ function release(name){if(owner===name)owner=null}
+ const validBox=r=>Array.isArray(r)&&r.length===4&&r.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&r[2]>=2&&r[3]>=2&&r[0]+r[2]<=100&&r[1]+r[3]<=100
+ async function read(name,language,regions,signal){
+  if(owner!==name||!viaLauncher)throw Error('reader')
+  const prefix=name==='vision'?'vision-':''
+  const gameLanguage=language==='auto'?(state.language==='es'?'es':'en'):language
+  const header=[prefix+gameLanguage,...regions.map(r=>r.map(x=>x*100).join(','))].join('|')
+  const res=await fetch('./battle/poll',{method:'POST',headers:{'X-PokePulse-Battle':header},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal})
+  if(!res.ok)throw Error('launcher')
+  const data=await res.json()
+  if(!allowed.includes(data?.status))throw Error('capture status')
+  if(data.status==='ok'&&(!Array.isArray(data.texts)||data.texts.length!==regions.length||!data.texts.every(x=>typeof x==='string')))throw Error('capture text')
+  return data
+ }
+ return {acquire,release,validBox,read}
+})()
+
 // Tracking is per-session opt-in. Only geometry, language and interval persist.
 const BCapture=(()=>{
- const t=helpText,pref='pokepulse-battle-regions-1',presets=[[2,69,42,26],[50,60,36,13],[10,12,34,13]]
+ const t=helpText,pref='pokepulse-battle-regions-1'+(typeof profileSuffix==='string'?profileSuffix:''),presets=[[2,69,42,26],[50,60,36,13],[10,12,34,13]]
  let config={regions:presets.slice(0,1),period:1000,language:'auto'},status='off',running=false,revision=0,timer,controller,previous='',lastBars=[],count=0,frameNumber=0
- const valid=r=>Array.isArray(r)&&r.length===4&&r.every(x=>Number.isInteger(x)&&x>=0&&x<=100)&&r[2]>=2&&r[3]>=2&&r[0]+r[2]<=100&&r[1]+r[3]<=100
+ const valid=PokeWindowReader.validBox
  function validate(c){
   return [500,1000,2000,4000].includes(c?.period)&&['auto','en','es'].includes(c.language)&&Array.isArray(c.regions)&&[1,3].includes(c.regions.length)&&c.regions.every(valid)&&sum(c.regions.map(r=>r[2]*r[3]))<10000
  }
@@ -19,10 +45,13 @@ const BCapture=(()=>{
  const mood=()=>!running&&status==='off'?'off':status==='ok'?'on':['empty','waiting','no-window','minimized','busy'].includes(status)?'wait':'error'
  function stop(next='off'){
   running=false;revision++;frameNumber++;clearTimeout(timer);controller?.abort();previous='';lastBars=[];status=next
+  PokeWindowReader.release('battle')
  }
  function start(){
   if(!viaLauncher)return
-  stop('waiting');running=true;count=0
+  stop()
+  if(!PokeWindowReader.acquire('battle'))return toast(t('Stop PulseVision before tracking a battle.','Detén PulseVision antes de seguir un combate.'))
+  status='waiting';running=true;count=0
   poll(revision)
  }
  function readFrame(texts,doubles=false){
@@ -62,14 +91,10 @@ const BCapture=(()=>{
   controller=request
   const timeout=setTimeout(()=>request.abort(),6000)
   try{
-   const header=[config.language==='auto'?state.language:config.language,...config.regions.map(r=>r.map(x=>x*100).join(','))].join('|')
-   const res=await fetch('./battle/poll',{method:'POST',headers:{'X-PokePulse-Battle':header},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:request.signal})
-   if(!res.ok)throw Error('launcher')
-   const data=await res.json()
+   const data=await PokeWindowReader.read('battle',config.language,config.regions,request.signal)
    if(token!==revision)return
    status=data.status
    if(status==='ok'){
-    if(!Array.isArray(data.texts)||!data.texts.length||!data.texts.every(x=>typeof x==='string'))throw Error('capture')
     const events=readFrame(data.texts,BL.current.doubles)
     if(!data.texts[0].trim()||!events.length&&!BRead.frameText(data.texts[0]))status='empty'
     if(events.length){count+=events.length;BL.ingest(events)}

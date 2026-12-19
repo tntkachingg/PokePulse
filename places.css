@@ -1,0 +1,45 @@
+/* Region-aware location directory */
+.placeTools{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,24%);gap:12px}
+.placeTools input,.placeTools select,.placeBody input{width:100%;min-width:0}
+.placeTools .field{min-width:0}
+.placeCatalog .catalogList{max-height:clamp(280px,calc(100vh - 340px),755px)}
+.placeRow{min-height:58px;gap:10px}
+.placeRow .grow{min-width:0;overflow-wrap:anywhere}
+.placeRow small{display:block;margin-top:3px}
+.placeRow.current small,.placeRow.current b{color:var(--accent)}
+.placeJump{display:inline-flex;align-items:center;gap:5px;color:var(--accent);max-width:100%;text-align:left;vertical-align:middle;padding:2px 0;font-weight:600}
+.placeJump:hover{text-decoration:underline;text-underline-offset:3px}
+.placeJump svg{flex:none}
+.placeNear{display:block;line-height:1.55;margin:3px 0 1px}
+.placeSheet.card{overflow:hidden;padding:0}
+.placeBanner{padding:21px var(--pad);background:radial-gradient(ellipse at 100% -80%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 72%),var(--panel);border-bottom:1px solid var(--line)}
+.placeBanner .eyebrow{display:flex;gap:6px;align-items:center}
+.placeBanner h2{font-size:clamp(23px,2.6vw,32px);letter-spacing:-.7px;line-height:1.2;margin:6px 0 15px;overflow-wrap:anywhere}
+.placeLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.placeLinks small{margin-right:4px}
+.placeLinks .chip,.placeLinks .tag{font-size:12px;white-space:normal;max-width:100%;height:auto;min-height:30px}
+.placeLinks .chip{color:var(--accent);border-color:var(--focus);background:var(--wash)}
+.placeLinks .chip:hover{border-color:var(--accent)}
+.placeBody{padding:16px var(--pad) var(--pad);min-width:0}
+.placeBody>small{display:block;padding-top:16px}
+.placeTabs{display:flex;gap:19px;margin:0 0 15px;border-bottom:1px solid var(--line)}
+.placeTabs button{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:14px;font-weight:600;padding:2px 1px 12px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.placeTabs button.chosen{color:var(--accent);border-color:currentColor}
+.placeTabs button span{border-radius:7px;background:var(--soft);font-size:12px;padding:1px 6px}
+.placeRecord{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere;content-visibility:auto;contain-intrinsic-size:auto 80px}
+.placeRecord .placeJump{color:var(--fg);gap:9px}
+.placeRecord .placeJump svg{color:var(--accent)}
+.placeRecord .itm,.placeRecord .placeJump>svg:first-child{flex:none;width:28px;height:28px;object-fit:contain}
+.placeRecord p{font-size:13px;line-height:1.5;padding:2px 0 0 37px}
+#placeDetail{scroll-margin-top:80px;min-width:0}
+@media(max-width:760px){
+ .placeCatalog .catalogList{max-height:205px}
+ .placeTools{grid-template-columns:minmax(0,1fr) minmax(105px,33%);gap:8px}
+ .placeTools input,.placeTools select{padding-inline:9px}
+ .placeTabs{gap:14px}
+}
+@media(max-width:430px){
+ .placeTabs button{font-size:13px;gap:5px}
+ .placeTabs button svg{display:none}
+ .placeBody,.placeBanner{padding:15px}
+}
