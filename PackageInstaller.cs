@@ -1,17 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 
 // Package names are looked up, never extracted as paths. Existing installations
 // may contain user files or even the game itself; never replace a directory.
 internal static class PackageInstaller {
  const int Limit=128*1024*1024;
+ const int ReplaceExisting=1;
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+ [return: MarshalAs(UnmanagedType.Bool)]
+ static extern bool MoveFileEx(string source,string destination,int flags);
  sealed class Change {
   internal string Target,Temp,Backup,Hash;
+ }
+ internal sealed class RollbackException : IOException {
+  internal RollbackException(Exception cause):base("Could not restore a package file.",cause){}
  }
  static void Require(bool valid){if(!valid)throw new InvalidDataException();}
  static void SafeFile(string path){
@@ -54,11 +63,38 @@ internal static class PackageInstaller {
   }
   return result;
  }
- static void VerifyExe(string file,Version version){
+ static void VerifyPage(Stream page,string tag){
+  Require(page!=null);
+  using(var reader=new StreamReader(page,new UTF8Encoding(false,true),false,4096,true)){
+   var prefix=new char[4096];
+   string head=new string(prefix,0,reader.ReadBlock(prefix,0,prefix.Length));
+   Require(head.StartsWith("<!doctype html>",StringComparison.OrdinalIgnoreCase)&&
+     head.Contains("<title>PokePulse V"+tag.TrimStart('v','V')+" · PokeMMO companion</title>"));
+  }
+ }
+ // Each file needs its own reflection-only context because the full and
+ // portable launchers share an assembly identity.
+ public sealed class InspectLauncher : MarshalByRefObject {
+  public void Verify(string file,string tag,bool portable){
+   var assembly=Assembly.ReflectionOnlyLoadFrom(file);
+   using(var page=assembly.GetManifestResourceStream("PokePulse.html")){
+    if(portable)VerifyPage(page,tag);
+    else Require(page==null);
+   }
+  }
+ }
+ static void VerifyExe(string file,string tag,bool portable){
+  var version=AppUpdates.Parse(tag);
   var v=FileVersionInfo.GetVersionInfo(file);
   Require(v.ProductName=="PokePulse"&&v.FileMajorPart==version.Major&&v.FileMinorPart==version.Minor&&
           v.FileBuildPart==version.Build&&v.FilePrivatePart==0);
-  Require(AssemblyName.GetAssemblyName(file).Name=="PokePulse");
+  var identity=AssemblyName.GetAssemblyName(file);
+  Require(identity.Name=="PokePulse"&&identity.Version==new Version(version.Major,version.Minor,version.Build,0));
+  var domain=AppDomain.CreateDomain("PokePulse package verification");
+  try{
+   var inspector=(InspectLauncher)domain.CreateInstanceFromAndUnwrap(typeof(PackageInstaller).Assembly.Location,typeof(InspectLauncher).FullName);
+   inspector.Verify(file,tag,portable);
+  }finally{AppDomain.Unload(domain);}
  }
  static string FileHash(string file){
   using(var input=File.OpenRead(file))
@@ -94,9 +130,7 @@ internal static class PackageInstaller {
   Require(member!=null);
   byte[] bytes=Read(member);
   if(name=="PokePulse.html"){
-   var head=Encoding.UTF8.GetString(bytes,0,Math.Min(bytes.Length,4096));
-   Require(head.StartsWith("<!doctype html>",StringComparison.OrdinalIgnoreCase)&&
-     head.Contains("<title>PokePulse V"+tag.TrimStart('v','V')+" · PokeMMO companion</title>"));
+   using(var page=new MemoryStream(bytes))VerifyPage(page,tag);
   }else if(name.EndsWith(".zip",StringComparison.Ordinal)){
    using(var labels=new MemoryStream(bytes))Require(StarterLabels(labels));
   }else if(!exe){
@@ -111,7 +145,13 @@ internal static class PackageInstaller {
    file.Write(bytes,0,bytes.Length);file.Flush(true);
   }
   Require(FileHash(item.Temp)==hash);
-  if(name.EndsWith(".exe",StringComparison.Ordinal))VerifyExe(item.Temp,AppUpdates.Parse(tag));
+  if(name.EndsWith(".exe",StringComparison.Ordinal)){
+#if PORTABLE
+   VerifyExe(item.Temp,tag,exe);
+#else
+   VerifyExe(item.Temp,tag,false);
+#endif
+  }
  }
  internal static string Apply(byte[] package,string tag,string digest,bool simulateFailure){
   Require(package.Length>0&&package.Length<=Limit&&AppUpdates.Parse(tag)>AppUpdates.Bundled);
@@ -119,9 +159,9 @@ internal static class PackageInstaller {
   string launcher=typeof(PackageInstaller).Assembly.Location;
   Require(String.Equals(Path.GetFileName(launcher),"PokePulse.exe",StringComparison.OrdinalIgnoreCase));
   string root=Path.GetDirectoryName(launcher);
+  if((File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0)throw new UnauthorizedAccessException();
   var changes=new List<Change>();
   string originalHash=FileHash(launcher);
-  bool committed=false;
   try{
    using(var zip=new ZipArchive(new MemoryStream(package),ZipArchiveMode.Read)){
     var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -150,29 +190,30 @@ internal static class PackageInstaller {
     SafeFile(item.Target);
     File.Replace(item.Temp,item.Target,item.Backup);
     Require(FileHash(item.Target)==item.Hash);
-#if UPDATE_TEST
-    if(simulateFailure)throw new IOException("Test rollback");
-#endif
    }
-   committed=true;
-   return changes[changes.Count-1].Hash;
-  }finally{
+#if UPDATE_TEST
+   if(simulateFailure)throw new IOException("Test rollback");
+#endif
+  }catch{
+   Exception rollbackError=null;
    for(int i=changes.Count-1;i>=0;i--){
     var item=changes[i];
-    if(committed){
-     RemoveTemp(item.Backup);
-     if(File.Exists(item.Backup)&&String.Equals(item.Target,launcher,StringComparison.OrdinalIgnoreCase))
-      Previous=Path.GetFileName(item.Backup).Substring(".pokepulse-".Length,32)+"|"+originalHash;
-    }
-    else if(File.Exists(item.Backup)){
-     // Keep the recovery copy if Windows also denies rollback.
-     try{
-      if(File.Exists(item.Target))File.Replace(item.Backup,item.Target,null);
-      else File.Move(item.Backup,item.Target);
-     }catch(IOException){}catch(UnauthorizedAccessException){}
-    }
-    RemoveTemp(item.Temp);
+    if(!File.Exists(item.Backup))continue;
+    // The old launcher can still be mapped. Rename its backup without
+    // requesting the write access that File.Replace needs on the source.
+    if(!MoveFileEx(item.Backup,item.Target,ReplaceExisting))
+     rollbackError=new Win32Exception(Marshal.GetLastWin32Error());
    }
+   if(rollbackError!=null)throw new RollbackException(rollbackError);
+   throw;
+  }finally{
+   foreach(var item in changes)RemoveTemp(item.Temp);
   }
+  foreach(var item in changes){
+   RemoveTemp(item.Backup);
+   if(File.Exists(item.Backup)&&String.Equals(item.Target,launcher,StringComparison.OrdinalIgnoreCase))
+    Previous=Path.GetFileName(item.Backup).Substring(".pokepulse-".Length,32)+"|"+originalHash;
+  }
+  return changes[changes.Count-1].Hash;
  }
 }

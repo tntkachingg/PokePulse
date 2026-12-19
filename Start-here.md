@@ -1,6 +1,10 @@
-# PokePulse V2.2 • PokeMMO companion for Windows
+# PokePulse V2.2.1 • PokeMMO companion for Windows
 
 **PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
+
+## Reporting problems
+
+Choose **Report a bug** below **Settings**. Confirm the affected section and continue to [GitHub Issues](https://github.com/tntkachingg/PokePulse/issues). Describe how to reproduce the problem. Sign in and select **Create** to publish a public thread. No logs, screenshots or profiles are attached automatically. Leave out personal information.
 
 ## Windows desktop and first launch
 

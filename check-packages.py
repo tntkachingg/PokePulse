@@ -226,6 +226,10 @@ def check_packages(work):
         mismatched = write_package(packages / f'{edition} version mismatch.zip', future | {EXE: current[EXE]})
         check_transaction(work / f'{edition} mismatched launcher version', mismatched, before, None)
 
+        other = 'windows' if edition == 'portable' else 'portable'
+        mixed = write_package(packages / f'{edition} wrong edition.zip', future | {EXE: binaries[NEXT_TAG, other]})
+        check_transaction(work / f'{edition} wrong launcher edition', mixed, before, None)
+
         # Two different spellings cannot identify distinct Windows destination files.
         ambiguous = write_package(packages / f'{edition} ambiguous.zip', future | {'POKEPULSE.EXE': current[EXE]})
         check_transaction(work / f'{edition} ambiguous managed filename', ambiguous, before, None)

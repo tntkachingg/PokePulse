@@ -1,6 +1,6 @@
 // Session navigation restores views, never saved teams, settings, notes or timers.
 const trail=[]
-const routesWithHistory=new Set(['go','jump','mapFocus','boxPlan','place','placeItem','placeMon','placeSearch','pk','loc','tab','role','saved','wiki','lookup','find',
+const routesWithHistory=new Set(['go','jump','mapFocus','boxPlan','place','placePane','placeItem','placeMon','placeSearch','pk','loc','tab','role','saved','wiki','lookup','find',
  'blTab','blPair','guideWild','guide','routes','calc','berry','startBerry','wikiTab','readItem','fullItem'])
 function backControl(){
  const label=helpText('Back','Atrás')
@@ -13,7 +13,7 @@ function currentRoute(){
   'Pokémon finder':[query,chosenJob],
   'Field guide':[guide,guide==='Locations'?routeQ:guide==='Items'?itemCat:''],
   'Calculators':[toolsTab,berryName,trained],
-  'Locations':[Places.state.chosen],
+  'Locations':[Places.state.chosen,Places.state.pane],
   'Wiki':[wikiTab,wikiTab==='Items'?[atlas.chosen,atlas.placeId]:wikiTab==='Lookup'?state.history[wikiIdx]:feedFilter]
  }
  return JSON.stringify([page,sub[page]])

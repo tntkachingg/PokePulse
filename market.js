@@ -25,7 +25,8 @@ const MarketLens = (() => {
  }
  let pane = 'prices'
  let draft = []
- let draftOwner
+ let viewOwner
+ const checkedMarkets = new WeakSet()
  let priceQuery = ''
  let historyFilter = ''
  let routeChoice = 'kanto'
@@ -153,14 +154,22 @@ const MarketLens = (() => {
 
  function model() {
   if (!record(state.v2)) state.v2 = {}
-  if (draftOwner===state.v2.market && draftOwner) return draftOwner
-  const data = state.v2.market = sanitize(state.v2.market)
-  draftOwner = data
+  if (!checkedMarkets.has(state.v2.market)) {
+   state.v2.market = sanitize(state.v2.market)
+   checkedMarkets.add(state.v2.market)
+  }
+  return state.v2.market
+ }
+
+ function activeModel() {
+  const data = model()
+  if (viewOwner===data) return data
+  viewOwner = data
   draft = []
   profit = null
   historyFilter = ''
   priceQuery = ''
-  routeChoice = 'kanto'
+  routeChoice = availableRoutes(data).find(route=>route.id===data.run?.route)?.id ?? 'kanto'
   berryChoice = 'Leppa Berry'
   pickupChoice = ''
   return data
@@ -451,7 +460,7 @@ const MarketLens = (() => {
       ${button(t('Discard stopwatch','Descartar cronómetro'),'cancel-run')}`
       : `<div class="mlActions">${button(t('Start route timer','Iniciar cronómetro'),'start-run',route.id,'btn primary')}</div>`)}
     ${panel(t('Plan your own route','Planificar tu propia ruta'),form('route',
-      fieldInput(t('Route name','Nombre de ruta'),'name',route.id===routeChoice&&route.team?route.name:'','maxlength="100" required')+
+      fieldInput(t('Route name','Nombre de ruta'),'name',presets.includes(route)?'':route.name,'maxlength="100" required')+
       textarea(t('Gym names in order · one per line','Gimnasios en orden · uno por línea'),'gyms',route.gyms.join('\n'),'required maxlength="1800"')+
       textarea(t('Team, moves or travel notes','Equipo, movimientos o notas de viaje'),'team',route.team??'','maxlength="500"')+
       group(number(t('Budgeted minutes','Minutos previstos'),'minutes',route.minutes??60,1,1440,1,true),
@@ -618,7 +627,7 @@ const MarketLens = (() => {
  }
 
  function view() {
-  const data = model()
+  const data = activeModel()
   const counts = summary()
   const itemNames = [...new Set([
    ...data.prices.map(row=>row.name),...data.trades.map(row=>row.name),
@@ -661,7 +670,7 @@ const MarketLens = (() => {
  function stage(source, origin) {
   const rows = parseListings(source)
   if (!rows.length) return false
-  model()
+  activeModel()
   draft = rows.map(row=>({...row,source:origin}))
   pane = 'prices'
   redraw()
@@ -673,8 +682,9 @@ const MarketLens = (() => {
  }
 
  function submitAction(action, fields, source) {
-  const data = model()
+  const data = activeModel()
   const val = key => fields.get(key)
+  const blank = key => !String(val(key)??'').trim()
   const int = (key,min=0,max=maxMoney) => integer(val(key),min,max)
   const dec = (key,min=0,max=maxMoney) => validNumber(val(key),min,max)
   const name = text(val('name'))
@@ -707,13 +717,13 @@ const MarketLens = (() => {
     redraw()
     return
    case 'profit': {
-    const sale = int('sale') ?? quote(data,name)
+    const sale = blank('sale') ? quote(data,name) : int('sale')
     const buy = int('buy')
     const extra = int('extra')
-    const rate = dec('rate',0,100) ?? 0
-    const minimum = int('minimum') ?? 0
-    const cap = int('cap') ?? 25000
-    if ([qty,sale,buy,extra].includes(null)||cap<minimum) return fail()
+    const rate = blank('rate') ? 0 : dec('rate',0,100)
+    const minimum = blank('minimum') ? 0 : int('minimum')
+    const cap = blank('cap') ? 25000 : int('cap')
+    if ([qty,sale,buy,extra,rate,minimum,cap].includes(null)||(!blank('fee')&&fee==null)||cap<minimum) return fail()
     profit = {name,qty,sale,buy,extra,fee,rate,minimum,cap}
     redraw()
     return
@@ -729,7 +739,7 @@ const MarketLens = (() => {
     break
    }
    case 'valuation':
-    if (!name||!nameKey(name)) return fail()
+    if (!nameKey(name)||(!blank('price')&&price==null)) return fail()
     if (price==null) delete data.values[nameKey(name)]
     else Object.defineProperty(data.values,nameKey(name),{value:{name,price},writable:true,configurable:true,enumerable:true})
     break
@@ -817,7 +827,7 @@ const MarketLens = (() => {
  }
 
  function clickAction(action,value) {
-  const data = model()
+  const data = activeModel()
   switch (action) {
    case 'pane':
     if (!views.some(row=>row[0]===value)) return
@@ -843,10 +853,12 @@ const MarketLens = (() => {
     if (data.run?.route===route.id&&!data.run.wins.includes(value)) data.run.wins.push(value)
     break
    }
-   case 'start-run':
-    if (data.run) return
-    data.run = {route:value,name:routeFor(data).name,start:Date.now(),wins:[]}
+   case 'start-run': {
+    const route = availableRoutes(data).find(route=>route.id===value)
+    if (data.run||!route) return
+    data.run = {route:route.id,name:route.name,start:Date.now(),wins:[]}
     break
+   }
    case 'cancel-run':
     delete data.run
     break
@@ -930,6 +942,7 @@ const MarketLens = (() => {
  document.addEventListener('change',event=>{
   const control = event.target.closest?.('#marketLens select')
   if (!control) return
+  activeModel()
   if (control.name==='routeChoice') routeChoice = control.value
   else if (control.name==='berryChoice') berryChoice = control.value
   else if (control.name==='pickupChoice') pickupChoice = control.value
@@ -946,7 +959,7 @@ const MarketLens = (() => {
   redraw()
  })
 
- return {view,ingest,summary,tick,openSection(k,q=''){if(views.some(([id])=>k===id)){model();pane=k;historyFilter=q}}}
+ return {view,ingest,summary,tick,openSection(k,q=''){if(views.some(([id])=>k===id)){activeModel();pane=k;historyFilter=q}}}
 })()
 
 

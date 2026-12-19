@@ -1,6 +1,8 @@
-# PokePulse V2.2 • Feature coverage
+# PokePulse V2.2.1 • Feature coverage
 
 Companion features run in PokePulse. An experimental export is a file for testing, with no promise of client compatibility. An entry marked partial covers only the named subset. This release does not implement the entire list.
+
+V2.2.1 adds public GitHub reporting from the sidebar and local developer shortcuts in Settings. A report becomes public when its author submits it on GitHub. GitHub permissions control issue management.
 
 V2.2 adds the x64 Windows WebView2 window, profile transfers, seven display languages, 61 tutorial chapters, 16 sound event controls and verified installer retries. See [README.md](README.md) for the one-time transfer from an older browser profile.
 

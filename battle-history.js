@@ -20,7 +20,7 @@ const BHistory=(()=>{
   if(!Array.isArray(mons))return []
   return mons.slice(0,6).filter(mon=>bounded(mon?.id,1,99999)).map(mon=>{
    const knownHP=(!mon.assumed||mon.hpKnown===true)&&Number.isFinite(mon.hp)&&mon.hp>=0&&mon.hp<=100
-   return {id:mon.id,side,hp:knownHP?Math.round(mon.hp):null,moves:moves(mon.moves)}
+   return {id:mon.id,side,hp:knownHP?mon.hp:null,moves:moves(mon.moves)}
   })
  }
  // Save typed IDs only. Never serialize OCR strings, player names or freeform text.
@@ -30,7 +30,7 @@ const BHistory=(()=>{
   return rows.slice(-logLimit).filter(a=>Array.isArray(a)&&bounded(a[0],1,turns)&&bounded(a[1],0,1)&&bounded(a[2],1,99999)&&kinds.includes(a[3]))
    .map(([turn,side,species,kind,move,detail])=>{
     const row=[turn,side,species,kind,bounded(move,1,99999)?move:0]
-    if(kind==='hp'&&Number.isFinite(detail)&&detail>=0&&detail<=100)row.push(Math.round(detail*100)/100)
+    if(kind==='hp'&&Number.isFinite(detail)&&detail>=0&&detail<=100)row.push(detail)
     if(kind==='boost'&&Array.isArray(detail)&&bounded(detail[0],1,5)&&bounded(detail[1],-6,6))row.push([detail[0],detail[1]])
     return row
    })
@@ -149,7 +149,11 @@ const BHistory=(()=>{
   const scout=[...reveals.entries()].sort((a,b)=>b[1].size-a[1].size)[0]
   const boosts=events.filter(row=>row[1]===1&&row[3]==='boost'&&row[5]?.[1]>0)
   const firstBoost=boosts[0]
-  const attackAfter=firstBoost?events.slice(events.indexOf(firstBoost)+1).find(row=>row[1]===1&&row[2]===firstBoost[2]&&row[3]==='move'):null
+  const following=firstBoost?events.slice(events.indexOf(firstBoost)+1).find(([,side,id,kind,,hp])=>
+   side===1&&(!entry.doubles&&kind==='switch'||id===firstBoost[2]&&
+    (['move','switchOut','faint','transform'].includes(kind)||kind==='hp'&&hp===0))
+  ):null
+  const attackAfter=following?.[3]==='move'?following:null
   return {firstLoss,priorMove,scout,firstBoost,attackAfter}
  }
 

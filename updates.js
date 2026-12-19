@@ -1,5 +1,5 @@
 // A release can only come from the public PokePulse repository.
-const appVersion='V2.2'
+const appVersion='V2.2.1'
 const channel='tntkachingg/PokePulse'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'
@@ -9,6 +9,11 @@ const launcherRoute=typeof location!=='undefined'&&location.origin==='http://127
 const viaLauncher=!!launcherRoute
 const windowsZIPs={portable:'PokePulse-Portable.zip',windows:'PokePulse-Windows.zip'}
 const releaseNotes={
+ 'V2.2.1':[
+  ['Use Report a bug below Settings to open a public thread on GitHub.','Usa Informar de un error debajo de Ajustes para abrir un hilo público en GitHub.'],
+  ['Improved update recovery, character backups and sound preferences.','Mejoramos la recuperación de actualizaciones, las copias de personajes y las preferencias de sonido.'],
+  ['Fixed battle estimates, encounter tracking, item valuations and navigation.','Corregimos las estimaciones de combate, el conteo de encuentros, las valoraciones y la navegación.']
+ ],
  'V2.2':[
   ["PokePulse now runs in its own Windows window. Use Settings → Sounds to customize audio.","PokePulse ahora tiene su propia ventana de Windows. Personaliza el audio en Ajustes → Sonidos."],
   ['Reload the installed update without downloading the same files again.','Vuelve a cargar la actualización instalada sin descargar de nuevo los mismos archivos.'],
@@ -122,7 +127,7 @@ async function requestPackage(){
   const info=await response.json()
   if(!info||!['windows','portable'].includes(info.edition)||!versionParts(info.version))throw Error('launcher')
   const status=info.status??'idle'
-  if(!['idle','installing','failed','locked','updated'].includes(status))throw Error('launcher')
+  if(!['idle','installing','failed','locked','updated','recovery'].includes(status))throw Error('launcher')
   return {edition:info.edition,version:info.version,status}
  }finally{clearTimeout(timeout)}
 }
@@ -197,6 +202,9 @@ async function probeLauncher(first){
 }
 function installFailureText(){
  const t=helpText
+ if(packageInfo?.status==='recovery')return t(
+  'PokePulse could not restore every package file. Close the launcher and restore the previous installation from the retained .previous files or its Windows ZIP.',
+  'PokePulse no pudo restaurar todos los archivos del paquete. Cierra el iniciador y restaura la instalación anterior desde los archivos .previous conservados o desde su ZIP de Windows.')
  return installError==='locked'?
   t('Windows is holding a package file open or the folder is read-only. Close WikiLens or other copies, check folder permissions, then retry. A verified download can be reused while this launcher stays open.','Windows mantiene abierto un archivo o la carpeta es de solo lectura. Cierra WikiLens u otras copias, revisa los permisos y vuelve a intentarlo. El iniciador abierto puede reutilizar la descarga verificada.'):
   t('Could not confirm installation. Check again to verify the running version before retrying.','No se pudo confirmar la instalación. Vuelve a comprobar la versión en uso antes de reintentar.')
@@ -218,6 +226,8 @@ function updateContent(){
  }
  if(updateBusy)return '<p role="status">'+t('Checking for a stable release.','Buscando una versión estable.')+'</p>'
  if(viaLauncher&&!packageInfo)return '<p role="alert">'+t('Cannot reach the Windows launcher. Reopen PokePulse.exe from your installation folder, then try again.','No se pudo conectar al iniciador de Windows. Abre PokePulse.exe desde tu carpeta de instalación y vuelve a intentarlo.')+'</p>'+btn(t('Try again','Reintentar'),'checkUpdates','update','btn')
+ if(packageInfo?.status==='recovery')return '<p role="alert">'+installFailureText()+'</p>'+
+  btn(t('Export local backup','Exportar copia local'),'backup','down','chip')
  if(updateError&&!updateResult){
   const message=updateError==='limit'?t('GitHub is limiting requests. Try again later.','GitHub está limitando las solicitudes. Inténtalo más tarde.'):
    updateError==='incomplete'?t('A release is still being uploaded. Please check again later.','Todavía se está publicando la versión. Inténtalo más tarde.'):
@@ -288,9 +298,9 @@ function dueForCheck(now){
 function canAutoInstall(tag){
  try{
   const latest=JSON.parse(localStorage.getItem(typeof profileKey==='string'?profileKey:'project065-v1')||'null')
-  if(latest&&(latest.updateAlerts===false||latest.autoInstall===false||latest.autoInstallAttempt===tag))return false
+  if(latest&&(latest.updateAlerts===false||latest.autoInstall===false||sameVersion(latest.autoInstallAttempt,tag)))return false
  }catch{return false}
- return state.updateAlerts!==false&&state.autoInstall!==false&&tag!==state.autoInstallAttempt
+ return state.updateAlerts!==false&&state.autoInstall!==false&&!sameVersion(tag,state.autoInstallAttempt)
 }
 async function checkUpdates(manual=false,startupPackage){
  if(updateBusy||installing||pendingReload()){if(manual)updateDialog();return}
@@ -366,7 +376,7 @@ async function waitForPackage(tag,edition,baseline){
   if(info?.edition!==edition){waiting++;continue}
   packageInfo=info
   if(tag?!newerVersion(tag,info.version):newerVersion(info.version,baseline))return info
-  if(info.status==='failed'||info.status==='locked')throw Error(info.status)
+  if(['failed','locked','recovery'].includes(info.status))throw Error(info.status)
   waiting=info.status==='installing'?0:waiting+1
  }
  throw Error('install')
@@ -381,7 +391,7 @@ async function requestInstall(tag,file){
 }
 async function installUpdate(automatic=false,attach=false){
  const tag=updateResult?.tag,file=packageUpdateFile()
- if(!viaLauncher||!packageInfo||installing||updateBusy||pendingReload())return
+ if(!viaLauncher||!packageInfo||packageInfo.status==='recovery'||installing||updateBusy||pendingReload())return
  if(!attach&&(!file||!newerVersion(tag,installedVersion())||(automatic&&!canAutoInstall(tag))))return
  const {edition,version}=packageInfo
  installing=true;installError=''
@@ -392,9 +402,11 @@ async function installUpdate(automatic=false,attach=false){
   const live=attach?packageInfo:await probeLauncher()
   if(live.edition!==edition)throw Error('launcher')
   packageInfo=live
+  if(live.status==='recovery')throw Error('recovery')
   if(!newerVersion(live.version,version)){
    const watching=attach||live.status==='installing'||live.status==='updated'
    if(!watching){
+    if(automatic&&!canAutoInstall(tag))return
     state.autoInstallAttempt=tag
     saveUpdateFields('autoInstallAttempt')
     try{await requestInstall(tag,file)}

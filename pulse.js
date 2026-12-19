@@ -24,10 +24,13 @@ const Pulse=(()=>{
   }
   go(target)
  }
- let overlay=null,drag='',editing=false,started=Date.now(),playStart=0,backupDue=0,saving=false,lastAuto=0,ready=false,focusDay=''
+ let overlay=null,drag='',editing=false,started=Date.now(),playStart=0,backupDue=0,lastAuto=0,ready=false,focusDay=''
  function profileName(id){
   if(id===profileId)return state.name
-  try{return JSON.parse(localStorage.getItem('project065-v1'+(id?'-'+id:'')))?.name||'Trainer'}catch{return 'Trainer'}
+  try{
+   const saved=localStorage.getItem('project065-v1'+(id?'-'+id:''))||(!id&&localStorage.getItem(oldKey+'-v1'))
+   return JSON.parse(saved)?.name||'Trainer'
+  }catch{return 'Trainer'}
  }
  function cleanV2(input){
   if(input===undefined)return {}
@@ -72,8 +75,8 @@ const Pulse=(()=>{
   ready=true
   if(typeof indexedDB!=='undefined'){
    SoundDesk.load().catch(()=>{})
-   const old=localStorageSafe(profileKey)
-   if(old&&returningTrainer)snapshot(state,'startup').catch(()=>{})
+   const old=localStorageSafe(profileKey)||(!profileId&&localStorageSafe(oldKey+'-v1'))
+   if(old&&returningTrainer)snapshot(backup().data,'startup').catch(()=>{})
   }
  }
  function localStorageSafe(key){try{return localStorage.getItem(key)}catch{return null}}
@@ -102,16 +105,27 @@ const Pulse=(()=>{
   }finally{db.close()}
  }
  const loadKey=k=>store('readonly',s=>s.get(profileKey+k))
- const setKey=(k,v)=>store('readwrite',s=>v===null?s.delete(profileKey+k):s.put(v,profileKey+k))
+ async function updateKey(k,change){
+  let value
+  await store('readwrite',s=>{
+   const key=profileKey+k,req=s.get(key)
+   req.onsuccess=()=>{
+    const next=change(req.result)
+    value=next===undefined?req.result:next
+    if(next!==undefined)s.put(next,key)
+   }
+   return req
+  })
+  return value
+ }
  async function snapshot(data,reason){
-  if(typeof indexedDB==='undefined'||saving)return
-  saving=true
-  try{
-   const doc=JSON.stringify({pokepulse:1,data:{...data,desktopAlerts:false}})
-   const prev=await loadKey(':history')||[]
-   if(prev[0]?.doc!==doc)await setKey(':history',[{at:Date.now(),doc,reason},...prev].slice(0,5))
-   lastAuto=Date.now()
-  }finally{saving=false}
+  if(typeof indexedDB==='undefined')return
+  const entry={at:Date.now(),doc:JSON.stringify({pokepulse:1,data:{...data,desktopAlerts:false}}),reason}
+  await updateKey(':history',saved=>{
+   const prev=Array.isArray(saved)?saved:[]
+   if(prev[0]?.doc!==entry.doc)return [entry,...prev].slice(0,5)
+  })
+  lastAuto=Date.now()
  }
  function scheduleBackup(){
   if(!ready||typeof indexedDB==='undefined'||backupDue)return
@@ -119,9 +133,11 @@ const Pulse=(()=>{
  }
  function beforeRestore(){
   if(PulseVision.running)PulseVision.stop()
+  if(state.v2?.shiny)ShinyLens.checkpoint()
   snapshot(backup().data,'restore').catch(()=>{})
   playStart=0
   ShinyLens.reset()
+  SoundDesk.silence()
  }
  async function snapshots(){
   try{
@@ -141,19 +157,28 @@ const Pulse=(()=>{
  function switchTo(newId){
   try{
    const index=readCharacters()
+   let name
    if(newId==='new'){
-    const name=$('ppName')?.value.trim().slice(0,32)
+    name=$('ppName')?.value.trim().slice(0,32)
     if(!name)return toast(t('Enter a character name.','Escribe un nombre.'))
     if(index.ids.some(i=>norm(name)===norm(profileName(i))))return toast(t('Choose a unique name.','Elige otro nombre.'))
-    newId=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')
-    if(index.ids.includes(newId))return
     if(!confirm(t('Create this character and reload? Finish any unsaved battle first.','¿Crear el personaje y recargar? Guarda primero los combates.')))return
-    localStorage.setItem('project065-v1-'+newId,JSON.stringify({...JSON.parse(newCharacterDefaults),name,language:state.language,theme:state.theme,accent:state.accent,tutorialSeen:true,ignoreHelp:state.ignoreHelp}))
-    index.ids.push(newId)
    }else if(!index.ids.includes(newId)||newId===profileId||!confirm(t('Switch character and reload? Finish any unsaved battle first.','¿Cambiar de personaje y recargar? Guarda primero los combates.')))return
    stopPlay()
    if(!canSave)throw Error()
-   localStorage.setItem(profileIndex,JSON.stringify({...index,active:newId}))
+   const latest=readCharacters()
+   let created
+   if(name){
+    if(latest.ids.some(i=>norm(name)===norm(profileName(i))))return toast(t('Choose a unique name.','Elige otro nombre.'))
+    newId=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')
+    const key='project065-v1-'+newId
+    if(latest.ids.includes(newId)||localStorage.getItem(key)!==null)throw Error()
+    localStorage.setItem(key,JSON.stringify({...JSON.parse(newCharacterDefaults),name,language:state.language,theme:state.theme,accent:state.accent,tutorialSeen:true,ignoreHelp:state.ignoreHelp}))
+    created=key
+    latest.ids.push(newId)
+   }else if(!latest.ids.includes(newId))throw Error()
+   try{localStorage.setItem(profileIndex,JSON.stringify({...latest,active:newId}))}
+   catch(e){if(created)try{localStorage.removeItem(created)}catch{}throw e}
    location.reload()
   }catch{toast(t('Could not switch. Check browser storage.','No se pudo cambiar. Revisa el almacenamiento.'))}
  }
@@ -248,7 +273,7 @@ const Pulse=(()=>{
   return `<div class="stack ppDashboard" translate="no">
   <div class="between">${title(label('Dashboard'))}<div class="wrap">${btn(t('Characters','Personajes'),'go:Settings','team','chip')}${btn(editing?t('Done','Listo'):t('Customize','Personalizar'),'pulse:edit','settings','chip')}</div></div>
   <div class="pulseSplit ppFirst">
-   <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse V2.2</span><h2>${t('Your session','Tu sesión')}</h2>
+   <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse ${appVersion}</span><h2>${t('Your session','Tu sesión')}</h2>
     <div id="ppSession" class="ppTime">${time(playSeconds())}</div>
     <div class="wrap">${btn(playStart?t('End session','Finalizar sesión'):t('Start play timer','Iniciar cronómetro'),'pulse:play','clock','btn primary')}${btn(t('Overlay','Ventana'),'pulse:overlay','window','chip')}</div>
     <small>${t('Logged play','Tiempo jugado')} · ${time(h.seconds)} · ${btn(t('History','Historial'),'pulse:stats','','accent')}</small></div>
@@ -348,5 +373,5 @@ const Pulse=(()=>{
   if(state.v2?.shiny&&ShinyLens.summary().active&&ShinyLens.checkpoint())save()
   if(playStart)stopPlay()
  })
- return {init,view,settings,action,search,jump,shortcut,tick,mounted,loadKey,setKey,sound:(id)=>SoundDesk.play(id),backup,checkImport,restoreData:cleanV2,scheduleBackup,beforeRestore}
+ return {init,view,settings,action,search,jump,shortcut,tick,mounted,loadKey,updateKey,sound:(id)=>SoundDesk.play(id),backup,checkImport,restoreData:cleanV2,scheduleBackup,beforeRestore}
 })()

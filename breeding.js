@@ -69,7 +69,7 @@ const BreedingLens=(()=>{
  const sexChoices=p=>({0:['M'],254:['F'],255:['X']})[p.g]||['F','M'];
  const sexText=g=>({M:txt('Male','Macho'),F:txt('Female','Hembra'),X:txt('Genderless','Sin género'),D:'Ditto'})[g]||txt('Any','Cualquiera');
  const sexFee=(p,g)=>!g||sexChoices(p).length===1?0:({31:{F:21000,M:5000},63:{F:9000,M:5000},127:{F:5000,M:5000},191:{F:5000,M:9000}})[p.g]?.[g]||0;
- const splitMoves=s=>String(s||'').split(/[,;]+/).map(x=>x.trim()).filter(Boolean).slice(0,4);
+ const splitMoves=s=>String(s||'').split(/[,;]+/).map(x=>x.trim()).filter(Boolean);
  const movesFor=p=>Object.entries(p?.m||{}).filter(([,sources])=>sources.includes('Egg')).map(([i])=>V[i]?.n).filter(Boolean);
  function chooseLine(p){
   if(!p||!p.ob||p.base===132)return null;
@@ -104,14 +104,18 @@ const BreedingLens=(()=>{
  const ivLine=/^([?\d]{1,2})\s*[/,]\s*([?\d]{1,2})\s*[/,]\s*([?\d]{1,2})\s*[/,]\s*([?\d]{1,2})\s*[/,]\s*([?\d]{1,2})\s*[/,]\s*([?\d]{1,2})$/;
  const validIVText=s=>s==='?'||ivNumber(s)!==null;
  function parseLine(line){
-  const [s,g,n,v,ha='',moves='',cost='']=line.split('|').map(x=>x.trim());
+  const fields=line.split('|').map(x=>x.trim());
+  if(fields.length>7)return null;
+  const [s,g,n,v,ha='',moves='',cost='']=fields;
   const p=speciesBy(s),gender=parseGender(g),ivs=String(v||'').match(ivLine)?.slice(1);
   if(!p||!canBreed(p)||!sexChoices(p).includes(gender)||!ivs?.every(validIVText))return null;
   const nature=readNature(n);
   if(n&&n!=='?'&&!nature)return null;
   if(ha&&!/^(?:ha|ho|yes|no|si|sí|true|false)$/i.test(ha))return null;
   if(cost&&(!/^\d+$/.test(cost)||Number(cost)>1e9))return null;
-  return {species:p.id,gender,nature,ivs:ivs.map(ivNumber),ha:/^(?:ha|ho|yes|si|sí|true)$/i.test(ha),moves:splitMoves(moves),cost:price(cost)};
+  const knownMoves=splitMoves(moves);
+  if(knownMoves.length>4)return null;
+  return {species:p.id,gender,nature,ivs:ivs.map(ivNumber),ha:/^(?:ha|ho|yes|si|sí|true)$/i.test(ha),moves:knownMoves,cost:price(cost)};
  }
  function importLine(row){
   return [name(D[row.species]),row.gender,row.nature||'?',row.ivs.map(x=>x??'?').join('/'),
@@ -556,14 +560,13 @@ const BreedingLens=(()=>{
    notice(txt('Choose a species from the Pokédex.','Elige una especie de la Pokédex.'));
    return;
   }
-  const moveText=data.get('moves');
-  const rawMoves=String(moveText||'').split(/[,;]+/).map(move=>move.trim()).filter(Boolean);
+  const rawMoves=splitMoves(data.get('moves'));
   if(rawMoves.length>4){
    notice(txt('Enter up to four egg moves.','Introduce hasta cuatro movimientos huevo.'));
    return;
   }
   const available=movesFor(chooseLine(p)?.egg);
-  const moves=splitMoves(moveText).map(move=>available.find(candidate=>key(candidate)===key(move))||move);
+  const moves=rawMoves.map(move=>available.find(candidate=>key(candidate)===key(move))||move);
   const q=settings();
   b.config={species:p.id,nature:String(data.get('nature')||''),gender:String(data.get('gender')||''),
    ivs:stats.map((_,i)=>String(data.get('iv'+i)||'')),ha:data.has('ha'),moves,
@@ -581,7 +584,7 @@ const BreedingLens=(()=>{
   const rows=lines.map(parseLine);
   const invalid=rows.findIndex(row=>!row);
   if(invalid>=0){
-   notice(txt('Check the species, gender, nature, and six IVs on line ','Revisa la especie, el sexo, la naturaleza y los seis IV de la línea ')+(invalid+1)+'.');
+   notice(txt('Check the breeder fields and use up to four moves on line ','Revisa los datos del criador y usa hasta cuatro movimientos en la línea ')+(invalid+1)+'.');
    return;
   }
   if(rows.length+b.inventory.length>300){

@@ -844,10 +844,14 @@ const Journey = (() => {
       if (!item) return
       item.done = checked
     } else if (control.dataset.journeyField === 'journey-current') {
-      if (Places.get(value)) setCurrent(Places.get(value))
-      else delete data.current
+      const place = Places.get(value)
+      if (place) {
+        setCurrent(place)
+        return redraw(control)
+      }
+      delete data.current
     } else if (control.dataset.journeyField === 'journey-destination') {
-      if (Places.get(value)) return focus(value)
+      if (Places.get(value)) return focus(value, control)
       delete data.destination
     } else return
     save()

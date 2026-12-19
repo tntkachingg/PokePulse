@@ -98,8 +98,16 @@ assert(BMath.damage({...a,item:'Choice Band'},d,89,plain).max>normal.max);
 assert(BMath.damage({...a,item:'Life Orb'},d,89,plain).max>normal.max);
 assert(BMath.damage(a,{...d,item:'Shuca Berry'},89,plain).max<normal.max);
 assert.equal(BMath.damage(a,{...d,item:'Focus Sash'},89,plain).ko,0);
+assert.equal(BMath.currentHP({...d,hp:99.99}),BMath.stats(d)[0]-1);
+assert.equal(BMath.currentHP({...d,hp:99.99,hpValue:BMath.stats(d)[0]}),BMath.stats(d)[0]);
+assert.equal(BMath.currentHP(mon(292,{hp:99.99})),1);
+assert.equal(BMath.damage(a,{...d,item:'Focus Sash',hp:99.99},89,plain).ko,1);
 
 const blastoise=mon(9), charizard=mon(6,{side:1});
+const trumpUser={...blastoise,moves:[{id:376,pp:5}],transformedMoves:[{id:376,pp:1}]};
+const trump=BMath.damage(trumpUser,charizard,376,plain);
+eq(trump.rolls,BMath.damage({...trumpUser,transformedMoves:undefined,moves:[{id:376,pp:1}]},charizard,376,plain).rolls);
+assert(trump.max>BMath.damage({...trumpUser,transformedMoves:undefined},charizard,376,plain).max);
 const surf=BMath.damage(blastoise,charizard,57,plain);
 assert(BMath.damage(blastoise,charizard,57,field({weather:'Rain'})).max>surf.max);
 assert(BMath.damage(blastoise,charizard,57,field({weather:'Sun'})).max<surf.max);
@@ -145,6 +153,8 @@ const pair=[0,0], battle={teams:[[{...a,moves:[{id:89}]}],[{...d,moves:[{id:396}
 let view=BCalcs.view(battle,pair);
 assert(view.includes('Earthquake')&&view.includes('228–270')&&view.includes('KO at current HP'));
 assert(view.includes('Aura Sphere')&&view.includes('Infer EVs and IVs'));
+const copied={teams:[[{...a,moves:[{id:89,pp:10}],transformedMoves:[{id:85,pp:1}]}],[{...d,moves:[{id:396}]}]],field:plain};
+assert.doesNotMatch(BCalcs.view(copied,pair).split('Infer EVs and IVs')[0],/KO by hit/);
 BCalcs.action('blCalcCrit','0',battle,pair);
 assert(BCalcs.view(battle,pair).includes('aria-pressed="true"'));
 assert(BCalcs.view(battle,pair,true).includes('228–270'));

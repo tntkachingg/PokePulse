@@ -152,7 +152,7 @@ const BCalcs=(()=>{
  // the damage distribution or prevent a second use.
  function repeated(atk,def,move,field,hit,hp){
   if(!(hp>0&&hit?.ko!=null&&hit.max>0&&hit.ko<1&&hit.rolls.length<=180))return ''
-  const slot=atk.moves?.find(x=>x.id===move)
+  const slot=(atk.transformedMoves??atk.moves)?.find(x=>x.id===move)
   if(slot?.pp<2||[12,32,49,68,69,82,90,101,117,120,149,153,162,165,175,179,205,206,210,214,248,252,264,283,284,323,329,343,353,362,374,376,378,387,389,449,459,462,486,515].includes(+move))return ''
   if(['sturdy','multiscale','shadowshield'].includes(key(def.ability))||key(def.item)==='focussash'||key(def.item).endsWith('berry')||key(atk.item).endsWith('gem'))return ''
   const held=field.magicRoom||key(def.ability)==='klutz'?'':key(def.item)

@@ -178,10 +178,13 @@ internal sealed class BattleCapture {
             bool copied = modern ? CaptureGraphics(game, size, regions, crops)
                                  : CapturePrint(game, size, regions, crops);
             if (!copied || Array.TrueForAll(crops, crop => !HasDetail(crop))) return Failure("capture-unavailable");
+            string invalid = CheckSelection(game, size);
+            if (invalid != null) return Failure(invalid);
             string[] texts;
             try { texts = ReadCrops(crops, engine); }
             catch (Exception) { return Failure("ocr-unavailable"); }
-            return IsSame(game, size) ? new Result { status = "ok", texts = texts } : Failure("capture-unavailable");
+            invalid = CheckSelection(game, size);
+            return invalid == null ? new Result { status = "ok", texts = texts } : Failure(invalid);
         } finally {
             foreach (var crop in crops) if (crop != null) crop.Dispose();
         }
@@ -430,13 +433,28 @@ internal sealed class BattleCapture {
         } finally { CloseHandle(process); }
     }
 
-    static bool IsSame(Target game, Size expected) {
+    static bool SameTarget(Target game, Target current) {
+        return current != null && current.Window == game.Window && current.Process == game.Process &&
+            current.Created == game.Created && String.Equals(current.Image, game.Image, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool HasClientSize(IntPtr window, Size expected) {
         NativeRect actual;
-        var current = Inspect(game.Window);
-        return current != null && current.Process == game.Process && current.Created == game.Created &&
-            String.Equals(current.Image, game.Image, StringComparison.OrdinalIgnoreCase) && !IsIconic(game.Window) &&
-            GetClientRect(game.Window, out actual) && actual.Left == 0 && actual.Top == 0 &&
+        return !IsIconic(window) && GetClientRect(window, out actual) && actual.Left == 0 && actual.Top == 0 &&
             actual.Right == expected.Width && actual.Bottom == expected.Height;
+    }
+
+    static bool IsSame(Target game, Size expected) {
+        return SameTarget(game, Inspect(game.Window)) && HasClientSize(game.Window, expected);
+    }
+
+    static string CaptureSelectionStatus(Target game, List<Target> selection) {
+        if (selection != null && selection.Count > 1) return "ambiguous";
+        return selection != null && selection.Count == 1 && SameTarget(game, selection[0]) ? null : "capture-unavailable";
+    }
+
+    static string CheckSelection(Target game, Size expected) {
+        return CaptureSelectionStatus(game, FindGameWindows()) ?? (HasClientSize(game.Window, expected) ? null : "capture-unavailable");
     }
 
     // This check uses a synthetic image only and never enumerates or captures windows.
@@ -471,6 +489,11 @@ internal sealed class BattleCapture {
             const string otherJava = @"C:\Java\jre\bin\javaw.exe";
             Func<string, bool> files = path => path == game || path == java || path == otherJava;
             if (!GameImage(game, files) || !GameImage(java, files) || GameImage(otherJava, files) || GameImage(game, path => false)) return 73;
+            var selected = new Target { Window = new IntPtr(1), Process = 1, Created = 1, Image = game };
+            var other = new Target { Window = new IntPtr(2), Process = 1, Created = 1, Image = game };
+            if (CaptureSelectionStatus(selected, new List<Target> { selected }) != null ||
+                CaptureSelectionStatus(selected, new List<Target> { selected, other }) != "ambiguous" ||
+                CaptureSelectionStatus(selected, new List<Target> { other }) != "capture-unavailable") return 82;
             if (Pixels(new Rectangle(1, 1, 9998, 9998), new Size(640, 360)) != Rectangle.FromLTRB(1, 1, 639, 359)) return 74;
             if (!CheckGraphicsCrop()) return 78;
             var engine = Engine(request.Language);

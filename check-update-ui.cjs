@@ -6,7 +6,7 @@ const latest='https://api.github.com/repos/tntkachingg/PokePulse/releases/latest
 const versionKey='pokepulse-last-running-version'
 // Simulate a second window, a retry after a lock, a missed response, and launcher restart.
 async function checkInstallRecovery(){
- for(const mode of ['stale','lost','unavailable','transient','attached','partial','lock','normal','recheck']){
+ for(const mode of ['stale','lost','unavailable','transient','attached','partial','lock','recovery','normal','recheck']){
   const tag='V5.6',current='V2.1',hash='a'.repeat(64)
   let version=mode==='stale'?tag:current,posts=0,probes=0,reads=0,reloads=0
   const fields={updateNotice:{},sidebarUpdate:{},settingsUpdate:{}}
@@ -27,13 +27,14 @@ async function checkInstallRecovery(){
      if(mode==='unavailable'||(mode==='transient'&&probes===1))throw Error('offline')
      if(mode==='recheck'&&probes===2)version=tag
      if(mode==='attached'&&probes>=3)version=tag
-     const status=mode==='attached'&&version!==tag?'installing':mode==='lock'&&posts===1?'locked':'idle'
+     const status=mode==='attached'&&version!==tag?'installing':
+      mode==='lock'&&posts===1?'locked':mode==='recovery'&&posts>0?'recovery':'idle'
      return {ok:true,json:async()=>({edition:'windows',version,status})}
     }
     assert.equal(url,'./install/'+tag)
     assert.equal(opt.headers['X-PokePulse-Update'],hash)
     posts++
-    if(mode==='lock'&&posts===1)return {status:202}
+    if((mode==='lock'||mode==='recovery')&&posts===1)return {status:202}
     version=tag
     if(mode==='lost')throw Error('restart interrupted POST')
     return {status:202}
@@ -52,6 +53,13 @@ async function checkInstallRecovery(){
    assert.match(run('updateContent()'),/Install Windows update/)
    assert.doesNotMatch(run('updateContent()'),/download href/)
    await Promise.all([run('installUpdate()'),run('installUpdate()')])
+   if(mode==='recovery'){
+    assert.match(run('updateContent()'),/could not restore every package file/)
+    assert.doesNotMatch(run('updateContent()'),/Retry installation|Install Windows update/)
+    await run('installUpdate()')
+    assert.equal(posts,1)
+    continue
+   }
    if(mode==='lock'){
     assert.match(run('updateContent()'),/holding a package file/)
     await run('installUpdate()')
@@ -100,6 +108,8 @@ async function scenario(edition,options={}){
    assert.notEqual(edition,'web')
    if(url==='./package'){
     packageReads++
+    if(options.autoDisabledDuringProbe&&packageReads===2)saved.autoInstall=false
+    if(options.alreadyAttemptedDuringProbe&&packageReads===2)saved.autoInstallAttempt=tag.toLowerCase()
     if(edition==='legacy')return {status:404}
     if(!posts.length||options.status===502)return {ok:true,json:async()=>({edition,version:run('appVersion'),status:'idle'})}
     if(options.locked)return {ok:true,json:async()=>({edition,version:run('appVersion'),status:'locked'})}
@@ -165,6 +175,11 @@ async function scenario(edition,options={}){
   assertPrompts(true)
   await run('installUpdate(false)')
  }else assert.equal(dialogs,0)
+ if(options.autoDisabledDuringProbe||options.alreadyAttemptedDuringProbe){
+  assert.equal(posts.length,0)
+  assertPrompts(true)
+  await run('installUpdate(false)')
+ }
  assert.deepEqual(posts,[(edition==='windows'?'3':'2').repeat(64)])
  assert.deepEqual(saved.team,[286])
  assert.equal(saved.notes.p,'private')
@@ -224,6 +239,12 @@ async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,
  return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
 }
 async function checkChangelog(){
+ const patch=await changelog({version:'V2.2.1',previous:'V2.2',launcherVersion:'V2.2.1'})
+ assert.match(patch.html,/Report a bug/)
+ patch.translate()
+ assert.match(patch.html,/Informar de un error/)
+ patch.dismiss()
+ assert.equal(patch.html,'')
  const v22=await changelog({version:'V2.2',previous:'V2.1',launcherVersion:'V2.2.0'})
  assert.match(v22.html,/Five new interface languages/)
  v22.translate()
@@ -288,6 +309,8 @@ async function checkChangelog(){
  await scenario('windows',{alerts:false})
  await scenario('windows',{offline:true})
  await scenario('windows',{auto:false})
+ await scenario('windows',{autoDisabledDuringProbe:true})
+ await scenario('windows',{alreadyAttemptedDuringProbe:true})
  await scenario('portable',{locked:true})
  await scenario('portable',{status:409})
  await scenario('windows',{status:502})

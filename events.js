@@ -15,6 +15,8 @@ for(const p of P){
 }
 b.notes={}
 for(let [k,v] of Object.entries(a.notes||{}))if(Object.hasOwn(byItem,k)&&typeof v==='string'&&v.length<=600)b.notes[k]=v
+b.battleTourSeen=a.battleTourSeen===true
+b.ev=sixValid(a.ev,n=>Number.isInteger(n)&&n>=0&&n<=252)?a.ev.slice():[0,0,0,0,0,0]
 b.v2=Pulse.restoreData(a.v2);b.resumePage=a.resumePage!==false;Pulse.checkImport(b);return b}
 async function restore(f,all){try{if(!f||f.size>12000000)throw Error();let c=JSON.parse(await f.text());const previous={...state};if(!all){state.config=validConfig(c)}else{
 const b=validatedCharacter(c)
@@ -35,6 +37,7 @@ if(k.startsWith('bl'))return BL.action(k,v)
 if(k==='tutorial'||k.startsWith('tour'))return tourAction(k)
 if(k!='compareGo'&&k!='paint'&&$('modal').open)$('modal').close();$('suggest').innerHTML=''
 switch(k){
+case 'support':return Support.action(v)
 case 'mapFocus':if(Journey.focus(v))go('Journey');return
 case 'boxPlan':return BoxLens.openPlan(Number(v.split(':')[0]),Number(v.split(':')[1])||0)
 case 'jump':return Pulse.jump(v)
@@ -65,7 +68,7 @@ case 'moduleTour':return showTour(false,v)
 case 'go':if(v==='Wiki')wikiTab='Items';go(v);if(Object.hasOwn(lensChapters,v))showTour(true,v);break
 case 'saveStrings':textExport();break
 case 'navGroup':return toggleNavGroup(v)
-case 'menu':$('side').classList.toggle('open');break
+case 'menu':toggleSidebar(!$('side').classList.contains('open'));break
 case 'pk':openP(n);break
 case 'loc':if(page=='Pokémon finder')zone=findRequest().r;else zone='All regions';openP(n,'Locations');break
 case 'tab':tab=v;if(tab=='Locations')zone='All regions';render();break
@@ -115,7 +118,13 @@ case 'saveConfig':exportJSON('PokePulse-config.json',state.config);break
 case 'sources':sources();break
 default:bookAction(k,v);break
 }}
-document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!e.target.closest('.find'))$('suggest').innerHTML='';if(!e.target.closest('aside')&&b?.dataset.act!='menu')$('side').classList.remove('open');if(b)act(b.dataset.act)})
+function toggleSidebar(open,restore=false){
+ $('side').classList.toggle('open',open)
+ $('sidebarToggle')?.setAttribute('aria-expanded',String(open))
+ if(open)$('side').querySelector('.nav.active:not([hidden] *),.navtitle')?.focus()
+ else if(restore)$('sidebarToggle')?.focus()
+}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!e.target.closest('.find'))$('suggest').innerHTML='';if(!e.target.closest('aside')&&b?.dataset.act!='menu'&&$('side').classList.contains('open'))toggleSidebar(false);if(b)act(b.dataset.act)})
 document.addEventListener('input',e=>{let t=e.target,v=t.value;if(t.closest('#gradePanel'))return refreshGrades();if(t.dataset.bound){bounds[t.dataset.bound][Number(t.dataset.stat)]=v;return updateList()}switch(t.id){
 case 'placeQ':return Places.search(v,Places.state.region)
 case 'placeFilter':return Places.filter(v)
@@ -168,6 +177,11 @@ case 'accent':case 'theme':case 'hotkey':case 'name':state[t.id]=v;break
 case 'compact':state.compact=t.checked;break
 default:return}
 save();render()})
+function nextSuggestion(index,count,key){
+ if(!count)return -1
+ if(index<0||index>=count)return key==='ArrowDown'?0:count-1
+ return (index+(key==='ArrowDown'?1:-1)+count)%count
+}
 document.addEventListener('keydown',e=>{if($('tutorial')?.open){
  if(e.target.tagName!=='SELECT'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault();if(!e.repeat)tourAction(e.key==='ArrowRight'?'tourNext':'tourBack')
@@ -175,10 +189,10 @@ document.addEventListener('keydown',e=>{if($('tutorial')?.open){
  return
 }
 if(!$('search')||$('modal').open)return
-if(Pulse.shortcut(e)||handleFinderKey(e))return;if(e.key=='Escape'){$('side').className='';$('suggest').innerHTML='';$('search').value='';$('search').blur();return}
+if(Pulse.shortcut(e)||handleFinderKey(e))return;if(e.key=='Escape'){if($('side').classList.contains('open')){toggleSidebar(false,true);return}$('suggest').innerHTML='';$('search').value='';$('search').blur();return}
 if((e.ctrlKey&&e.key=='k')||(e.key==state.hotkey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))){e.preventDefault();$('search').focus();$('search').select();return}
 if(e.target.id=='search'){let a=[...$('suggest').children];if(!a.length)return
-if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();searchIdx=(searchIdx+(e.key=='ArrowDown'?1:-1)+a.length)%a.length;a.forEach((b,i)=>b.classList.toggle('marked',i==searchIdx));a[searchIdx].scrollIntoView({block:'nearest'})}
+if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();searchIdx=nextSuggestion(searchIdx,a.length,e.key);a.forEach((b,i)=>b.classList.toggle('marked',i==searchIdx));a[searchIdx].scrollIntoView({block:'nearest'})}
 if(e.key=='Enter')a[Math.max(0,searchIdx)].click()}
 if(e.key=='Enter'&&e.target.id=='catalogQ'&&atlasMatches.length)act('readItem:'+atlasMatches[0].k)
 if(e.key=='Enter'&&e.target.id=='placeQ'&&Places.state.chosen)act('place:'+Places.state.chosen)

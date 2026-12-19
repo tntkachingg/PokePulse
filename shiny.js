@@ -1,33 +1,43 @@
 const ShinyLens=(()=>{
  const t=helpText
- let draft=null,reader={},running=0,shown=false,cache=null
+ let draft=null,reader={},running=null,shown=false,cache=null
  function fresh(target=25){return {target,counts:{},total:0,logP:0,berries:0,cost:0,seconds:0,hordes:0,ppSpent:0,started:Date.now(),undo:[]}}
  function get(){
   state.v2??={}
   return state.v2.shiny??={hunt:fresh(),history:[],collection:[],pp:20,max:20,price:0,charm:0,donor:false,scent:true,alert:false}
  }
  const odds=(s,now=Date.now())=>Math.round(30000*(s.donor ? .9 : 1)*(s.charm>now ? .9 : 1))
- const duration=h=>h.seconds+(running?Math.floor((Date.now()-running)/1000):0)
+ const clock=()=>globalThis.performance?.now()??Date.now()
+ const elapsed=()=>running===null?0:Math.max(0,Math.floor((clock()-running)/1000))
+ const duration=h=>h.seconds+elapsed()
  function time(s){return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')}
  function summary(){
   const s=get(),h=s.hunt,seconds=duration(h)
-  return {target:D[h.target],count:h.total,seconds,rate:seconds?Math.round(h.total*3600/seconds):0,pp:s.pp,probability:-Math.expm1(h.logP)*100,active:!!running}
+  return {target:D[h.target],count:h.total,seconds,rate:seconds?Math.round(h.total*3600/seconds):0,pp:s.pp,probability:-Math.expm1(h.logP)*100,active:running!==null}
  }
- function pause(){const h=get().hunt;h.seconds=duration(h);running=0}
- function checkpoint(){if(running){const h=get().hunt,seconds=Math.floor((Date.now()-running)/1000);h.seconds+=seconds;running+=seconds*1000;return seconds>0}return false}
+ function pause(){const h=get().hunt;h.seconds=duration(h);running=null}
+ function checkpoint(){
+  const seconds=elapsed()
+  if(!seconds)return false
+  get().hunt.seconds+=seconds
+  running+=seconds*1000
+  return true
+ }
  function redraw(){if(page==='ShinyLens')render()}
  function add(ids,manual=false){
   if(!Array.isArray(ids)||!ids.length||ids.length>5||!ids.every(id=>Number.isInteger(id)&&D[id]))return false
   const s=get(),h=s.hunt,n=ids.length,pp=s.scent&&n>1?5:0,delta=n*Math.log1p(-1/odds(s))
-  if(!running)running=Date.now()
+  if(running===null)running=clock()
   checkpoint()
-  h.undo.push({ids:[...ids],delta,spent:Math.min(s.pp,pp)})
+  const spent=Math.min(s.pp,pp)
+  h.undo.push({ids:[...ids],delta,spent})
   if(h.undo.length>100)h.undo.shift()
   for(const id of ids)h.counts[id]=(h.counts[id]||0)+1
   h.total+=n;h.logP+=delta
   if(n>1)h.hordes++
   if(pp>s.pp)toast(t('Check Sweet Scent PP.','Revisa los PP de Dulce Aroma.'))
-  s.pp=Math.max(0,s.pp-pp);h.ppSpent+=pp
+  s.pp-=spent
+  h.ppSpent=(h.ppSpent??0)+spent
   save()
   if(manual)redraw()
   else refreshRecords()
@@ -41,6 +51,7 @@ const ShinyLens=(()=>{
   h.logP=h.total?Math.min(0,h.logP-prev.delta):0
   if(prev.ids.length>1)h.hordes--
   s.pp=Math.min(s.max,s.pp+prev.spent)
+  h.ppSpent=Math.max(0,(h.ppSpent??0)-prev.spent)
  }
  function finish(){
   const s=get(),h=s.hunt
@@ -73,6 +84,7 @@ const ShinyLens=(()=>{
   return {ids,marker,reliable}
  }
  function resetReader(){reader={misses:0,last:'',frames:0,locked:false,alerted:false}}
+ function interruptReader(){reader.frames=0;reader.misses=0}
  function warn(){
   shown=true
   const body=t('Possible shiny! Check the game before continuing.','¡Posible variocolor! Revisa el juego antes de continuar.')
@@ -131,7 +143,7 @@ const ShinyLens=(()=>{
   const z=summary(),s=get()
   $('huntClock').textContent=time(z.seconds)+' · '+fmt(z.rate)+'/h'
   $('huntOdd').textContent='1 / '+fmt(odds(s))+(s.charm>Date.now()?' · '+time(Math.ceil((s.charm-Date.now())/1000)):'')
-  $('huntPause').textContent=running?t('Pause','Pausar'):t('Start clock','Iniciar reloj')
+  $('huntPause').textContent=running!==null?t('Pause','Pausar'):t('Start clock','Iniciar reloj')
  }
  function view(){
   const s=get(),h=s.hunt,p=D[h.target],z=summary()
@@ -160,7 +172,7 @@ const ShinyLens=(()=>{
   const s=get(),h=s.hunt,[op,value]=code.split(':'),n=Number(value)
   if(op==='add'&&[1,3,5].includes(n))return add(Array(n).fill(h.target),true)
   if(op==='target'&&D[n])h.target=n
-  if(op==='pause'){if(running){if(PulseVision.running)PulseVision.stop();pause()}else running=Date.now()}
+  if(op==='pause'){if(running!==null){if(PulseVision.running)PulseVision.stop();pause()}else running=clock()}
   if(op==='review'&&draft){
    const ids=draft.ids.map((_,i)=>byName($('reviewHunt'+i).value.trim())?.id)
    if(!ids.every(id=>D[id]))return toast(t('Check species names','Revisa los nombres'))
@@ -196,10 +208,22 @@ const ShinyLens=(()=>{
   const natural=n=>Number.isSafeInteger(n)&&n>=0
   const valid=id=>natural(id)&&!!D[id]
   const record=h=>h&&valid(h.target)&&natural(h.total)&&natural(h.berries)&&natural(h.hordes)&&natural(h.seconds)&&natural(h.cost)&&Number.isFinite(h.logP)&&h.logP<=0&&h.counts&&Object.entries(h.counts).every(([k,v])=>valid(+k)&&String(+k)===k&&natural(v))&&sum(Object.values(h.counts))===h.total
-  if(!s||!record(s.hunt)||!Array.isArray(s.history)||!s.history.every(record)||!Array.isArray(s.collection)||!s.collection.every(r=>r&&valid(r.id)&&natural(r.at))||![s.pp,s.max,s.price,s.charm].every(natural)||s.pp>s.max||!Array.isArray(s.hunt.undo)||!s.hunt.undo.every(r=>r&&Array.isArray(r.ids)&&r.ids.every(valid)&&natural(r.spent)&&Number.isFinite(r.delta)))throw Error('Invalid hunt data')
+  if(!s||!record(s.hunt)||!Array.isArray(s.history)||!s.history.every(record)||!Array.isArray(s.collection)||!s.collection.every(r=>r&&valid(r.id)&&natural(r.at))||![s.pp,s.max,s.price,s.charm].every(natural)||s.pp>s.max||!Array.isArray(s.hunt.undo))throw Error('Invalid hunt data')
+  const remaining={...s.hunt.counts}
+  let hordes=s.hunt.hordes
+  for(const entry of s.hunt.undo){
+   if(!entry||!Array.isArray(entry.ids)||entry.ids.length<1||entry.ids.length>5||
+      !natural(entry.spent)||entry.spent>(entry.ids.length>1?5:0)||
+      !Number.isFinite(entry.delta)||entry.delta>=0)throw Error('Invalid hunt data')
+   if(entry.ids.length>1&&--hordes<0)throw Error('Invalid hunt data')
+   for(const id of entry.ids){
+    if(!valid(id)||!remaining[id])throw Error('Invalid hunt data')
+    remaining[id]--
+   }
+  }
   return s
  }
- function reset(){running=0;draft=null;shown=false;resetReader()}
- return {view,action,ingest,summary,resetReader,parse,add,undo,finish,checkpoint,tick,odds,validate,reset}
+ function reset(){running=null;draft=null;shown=false;resetReader()}
+ return {view,action,ingest,summary,resetReader,interruptReader,parse,add,undo,finish,checkpoint,tick,odds,validate,reset}
 })()
 

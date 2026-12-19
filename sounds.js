@@ -3,7 +3,7 @@ const SoundDesk=(()=>{
  const t=uiExtra
  const keys=['navigate','button','select','search','join','leave','save','remove','guide','battle','hunt','scan','timer','shiny','update','warning']
  const defaults=[0,3,1,0,2,5,6,4,0,3,2,1,6,2,4,5]
- const clips=new Map(), sources=new Set()
+ const clips=new Map(), sources=new Map(), clipEdits=new Map()
  let context,activeTab='general',lastPlayed=-1,epoch=0
  const volume=(n,fallback)=>Number.isInteger(n)&&n>=0&&n<=100?n:fallback
  function clean(s={}){
@@ -16,26 +16,51 @@ const SoundDesk=(()=>{
  }
  const config=()=>clean(state.v2?.sounds)
  const persist=value=>{state.v2??={};state.v2.sounds=clean(value);save()}
+ function edit(key,value,id){
+  state.v2??={}
+  const prefs={...state.v2.sounds}
+  if(id)prefs.events={...prefs.events,[id]:{...prefs.events?.[id],[key]:value}}
+  else prefs[key]=value
+  state.v2.sounds=prefs
+  save()
+ }
  icons.speaker='M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14'
+ function readClips(saved){
+  clips.clear()
+  for(const id of keys)if(saved?.[id] instanceof Blob)clips.set(id,saved[id])
+ }
  async function load(){
   const begin=epoch
-  const saved=await Pulse.loadKey(':sounds')||{}
-  const legacy=await Pulse.loadKey(':alert')
+  const saved=await Pulse.loadKey(':sounds')
   if(begin!==epoch)return
-  for(const id of keys)if(saved[id] instanceof Blob)clips.set(id,saved[id])
-  if(legacy instanceof Blob&&!state.v2?.sounds&&!saved.migrated&&!clips.size){
-   const cfg=clean()
-   cfg.enabled=true
-   for(const id of keys)cfg.events[id].on=false
-   for(const id of ['timer','shiny']){cfg.events[id]={on:true,effect:7,volume:80};clips.set(id,legacy)}
-   await Pulse.setKey(':sounds',{...Object.fromEntries(clips),migrated:true})
-   persist(cfg)
+  readClips(saved)
+  if(!state.v2?.sounds&&!saved?.migrated&&!clips.size){
+   const legacy=await Pulse.loadKey(':alert')
+   if(begin!==epoch)return
+   if(legacy instanceof Blob&&!state.v2?.sounds){
+    const migrated={timer:legacy,shiny:legacy,migrated:true}
+    const next=await Pulse.updateKey(':sounds',current=>{
+     if(begin===epoch&&!state.v2?.sounds&&!current?.migrated&&!keys.some(id=>current?.[id] instanceof Blob))return migrated
+    })
+    if(begin!==epoch)return
+    readClips(next)
+    if(next===migrated&&!state.v2?.sounds){
+     const cfg=clean()
+     cfg.enabled=true
+     for(const id of keys)cfg.events[id].on=false
+     for(const id of ['timer','shiny'])cfg.events[id]={on:true,effect:7,volume:80}
+     persist(cfg)
+    }
+   }
   }
   if($('audioDesk'))render()
  }
- function stop(){
-  for(const s of sources){try{s.stop()}catch{}}
-  sources.clear()
+ function stop(keepAlerts=false){
+  for(const [source,alert] of sources){
+   if(keepAlerts&&alert)continue
+   try{source.stop()}catch{}
+   sources.delete(source)
+  }
  }
  // A different attack, low-pass envelope and decay for each non-musical effect.
  function sample(index,rate){
@@ -58,9 +83,11 @@ const SoundDesk=(()=>{
  }
  let serial=0
  function silence(){serial++;stop()}
+ const isAlert=id=>keys.indexOf(id)>=12
  function gain(id,preview=false,cfg=config()){
-  const ev=cfg.events[id],alert=keys.indexOf(id)>=12
-  if(!ev||!preview&&(!cfg.enabled||!ev.on||cfg.muted&&document.hidden&&!(alert&&cfg.alerts)))return 0
+  const ev=cfg.events[id]
+  if(!ev||!preview&&(!cfg.enabled||!ev.on))return 0
+  if(cfg.muted&&document.hidden&&(preview||!isAlert(id)||!cfg.alerts))return 0
   return cfg.master*ev.volume/10000
  }
  async function play(id,preview=false){
@@ -83,7 +110,7 @@ const SoundDesk=(()=>{
     buffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate)
     buffer.copyToChannel(pcm,0)
    }
-   if(token!==serial||!preview&&!gain(id))return
+   if(token!==serial||!gain(id,preview))return
    const node=ctx.createBufferSource(),amp=ctx.createGain()
    node.buffer=buffer
    const duration=Math.min(5,buffer.duration)
@@ -91,7 +118,7 @@ const SoundDesk=(()=>{
    amp.gain.setValueAtTime(factor,ctx.currentTime+Math.max(0,duration-.012))
    amp.gain.linearRampToValueAtTime(0,ctx.currentTime+duration)
    node.connect(amp);amp.connect(ctx.destination)
-   sources.add(node)
+   sources.set(node,!preview&&isAlert(id))
    node.onended=()=>{node.disconnect();amp.disconnect();sources.delete(node)}
    node.start(0,0,duration)
   }catch{if(preview)toast(t(40))}
@@ -157,21 +184,28 @@ const SoundDesk=(()=>{
  async function changeClip(id,file){
   if(!keys.includes(id))return
   if(file&&(!/^audio\/(x-wav|wav|mpeg|ogg)$/i.test(file.type)||file.size>2000000||!file.size))return toast(helpText('Select an audio file under 2 MB.','Elige un archivo de audio de menos de 2 MB.'))
+  const revision=Symbol()
+  clipEdits.set(id,revision)
+  const current=()=>clipEdits.get(id)===revision
   try{
-   const revision=++epoch
    if(file){
     const ctx=context??=new AudioContext()
     await ctx.decodeAudioData(await file.arrayBuffer())
-    if(revision!==epoch)return
+    if(!current())return
    }
-   const next=new Map(clips)
-   if(file)next.set(id,file);else next.delete(id)
-   await Pulse.setKey(':sounds',{...Object.fromEntries(next),migrated:true})
-   if(revision!==epoch)return
-   silence();clips.clear();for(const [k,v] of next)clips.set(k,v)
-   const cfg=config();cfg.events[id].effect=file?7:defaults[keys.indexOf(id)]
-   persist(cfg);if($('audioDesk'))render()
-  }catch{toast(file?t(40):helpText('Could not save this sound.','No se pudo guardar el sonido.'))}
+   epoch++
+   const saved=await Pulse.updateKey(':sounds',previous=>{
+    if(!current())return
+    const next={...previous,migrated:true}
+    if(file)next[id]=file;else delete next[id]
+    return next
+   })
+   if(!current())return
+   silence();readClips(saved)
+   edit('effect',file?7:defaults[keys.indexOf(id)],id)
+   if($('audioDesk'))render()
+  }catch{if(current())toast(file?t(40):helpText('Could not save this sound.','No se pudo guardar el sonido.'))}
+  finally{if(current())clipEdits.delete(id)}
  }
  document.addEventListener('input',e=>{
   const el=e.target
@@ -179,20 +213,21 @@ const SoundDesk=(()=>{
  })
  document.addEventListener('change',e=>{
   const el=e.target,d=el.dataset||{}
-  if(d.clip){if(el.files?.[0])void changeClip(d.clip,el.files[0]);return}
+  if(d.clip){const file=el.files?.[0];el.value='';if(file)void changeClip(d.clip,file);return}
   if(!d.level&&!d.effect&&!d.audio){
    if(el.tagName==='SELECT'||['radio','checkbox'].includes(el.type))play('select')
    return
   }
-  const cfg=config()
-  if(d.level==='master')cfg.master=+el.value
-  else if(d.level)cfg.events[d.level].volume=+el.value
-  else if(d.effect)cfg.events[d.effect].effect=+el.value
-  else if(keys.includes(d.audio))cfg.events[d.audio].on=el.checked
-  else if(['enabled','muted','alerts'].includes(d.audio))cfg[d.audio]=el.checked
-  else return
-  silence();persist(cfg)
+  silence()
+  if(d.level==='master')edit('master',+el.value)
+  else if(keys.includes(d.level))edit('volume',+el.value,d.level)
+  else if(keys.includes(d.effect))edit('effect',+el.value,d.effect)
+  else if(keys.includes(d.audio))edit('on',el.checked,d.audio)
+  else if(['enabled','muted','alerts'].includes(d.audio))edit(d.audio,el.checked)
  })
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&config().muted&&!config().alerts)silence()})
+ document.addEventListener('visibilitychange',()=>{
+  const cfg=config()
+  if(document.hidden&&cfg.muted)stop(cfg.alerts)
+ })
  return {load,config,clean,tabs,view,play,silence,sample,gain,keys,classify,get active(){return activeTab==='sounds'}}
 })()

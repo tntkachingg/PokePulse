@@ -11,7 +11,7 @@ function fixtures(launcher=true,saved={}){
  ].map(id=>[id,{id,value:'',textContent:'',hidden:false,disabled:false,innerHTML:''}]))
  Object.assign(fields.pvLanguage,{value:'auto'})
  Object.assign(fields.pvPeriod,{value:'4000'})
- let timer=0,readerResets=0
+ let timer=0,readerResets=0,readerInterrupts=0
  const lens=name=>({ingest(text,kind,automatic=false){
   imports.push({name,text,kind,automatic})
   return text!=='unrecognized'
@@ -36,7 +36,7 @@ function fixtures(launcher=true,saved={}){
   heading:(icon,label)=>`<h2>${label}</h2>`,
   card:content=>`<section>${content}</section>`,
   esc:text=>text.replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x])),
-  ShinyLens:{...lens('ShinyLens'),resetReader(){readerResets++}},
+  ShinyLens:{...lens('ShinyLens'),resetReader(){readerResets++},interruptReader(){readerInterrupts++}},
   MarketLens:lens('MarketLens'),
   BoxLens:lens('BoxLens'),
   Journey:lens('Journey'),
@@ -59,7 +59,7 @@ function fixtures(launcher=true,saved={}){
   timers.delete(next[0])
   next[1].fn()
  }
- return {ctx,run,fields,click,change,input,calibrate,timers,requests,imports,screens,writes,reply,tick,windowListeners,get readerResets(){return readerResets}}
+ return {ctx,run,fields,click,change,input,calibrate,timers,requests,imports,screens,writes,reply,tick,windowListeners,get readerResets(){return readerResets},get readerInterrupts(){return readerInterrupts}}
 }
 
 async function check(){
@@ -133,6 +133,7 @@ async function check(){
  tick()
  await reply(5,'minimized')
  assert.equal(imports.at(-1).text,'Zubat salvaje')
+ assert.equal(f.readerInterrupts,1,'a missed capture breaks consecutive matching readings')
  tick()
  await reply(6,'ok','')
  assert.deepEqual(imports.at(-1),{name:'ShinyLens',text:'',kind:'wild',automatic:true})
@@ -153,6 +154,32 @@ async function check(){
   assert.deepEqual(web.imports.at(-1),{name,text:'manually reviewed data',kind,automatic:false})
  }
  assert.equal(web.requests.length,0)
+
+ const retry=fixtures(true,{kind:'market',regions:{market:[11,12,30,40]}})
+ retry.calibrate([11,12,30,40])
+ retry.click('once')
+ await retry.reply(0,'ok','old listing')
+ retry.click('once')
+ await retry.reply(1,'no-window')
+ assert.doesNotMatch(retry.run('PulseVision.view()'),/old listing/,'a failed new scan must not offer an older unedited result')
+ retry.input('pvDraft','manually checked listing')
+ retry.click('once')
+ await retry.reply(2,'no-window')
+ assert.match(retry.run('PulseVision.view()'),/manually checked listing/,'a failed scan must preserve manual edits')
+ retry.click('clear')
+ retry.click('once')
+ await retry.reply(3,'ok','new listing')
+ assert.match(retry.run('PulseVision.view()'),/new listing/,'a new scan after clearing the draft should populate it')
+
+ retry.change('pvKind','summary')
+ retry.input('pvDraft','before profile restore')
+ retry.ctx.go('Journey')
+ retry.ctx.state.v2={vision:{kind:'town',regions:{town:[8,9,10,11]}}}
+ retry.ctx.go('PulseVision')
+ const restored=retry.run('PulseVision.view()')
+ assert.match(restored,/value="town" selected/)
+ assert.match(restored,/id="pvRegion0" type="number" value="8"/)
+ assert.doesNotMatch(restored,/before profile restore/)
  console.log('PulseVision consent, calibration, window-only request, scan lifecycle, bilingual review and Lens routing passed')
 }
 check().catch(error=>{console.error(error);process.exitCode=1})

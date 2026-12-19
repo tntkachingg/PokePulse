@@ -78,6 +78,18 @@ assert.equal(BCore.apply(double,{kind:'move',side:0,id:445,move:99999}),false)
 assert.equal(BCore.apply(double,{kind:'move',side:0,id:445,move:165}),true)
 assert.equal(pp(user,165),undefined)
 
+const fainted = BCore.create()
+feed(fainted,'Go Pikachu!', 'Pikachu used Thunderbolt!', 'Pikachu fainted!')
+const faintedRecord=BCore.clone(fainted)
+assert.equal(BCore.apply(fainted,{kind:'move',side:0,id:25,move:85}),false)
+assert.deepEqual(fainted,faintedRecord)
+
+const invalidTarget=BCore.create('PvP',true)
+feed(invalidTarget,'The opponent sent out Garchomp!')
+const beforeInvalidTarget=BCore.clone(invalidTarget)
+assert.equal(BCore.apply(invalidTarget,{kind:'move',side:0,id:25,move:85,target:1}),false)
+assert.deepEqual(invalidTarget,beforeInvalidTarget)
+
 const mid=BCore.create()
 feed(mid,'Go Pikachu!', 'Pikachu lost 20% of its health!', 'Pikachu used Thunderbolt!')
 const active=BCore.active(mid,0)[0]

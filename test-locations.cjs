@@ -59,7 +59,7 @@ for (const id of ['view', 'side', 'bar', 'modal', 'moves', 'species', 'search', 
   'placeDetail', 'placeFilter', 'placeRows']) {
   fields[id] = {
     id, innerHTML: '', value: '', open: false, dataset: {},
-    classList: {remove() {}},
+    classList: {remove() {},contains(){return false}},
     closest() { return null },
     focus() { this.focused = true },
     select() { this.selected = true },
@@ -238,6 +238,16 @@ async function check() {
   assert(!prefs.get(lastPageKey).includes('location-test'))
 
   act('place:' + slateport.id)
+  clickAction('placePane:encounters', Places.view())
+  const beforePane = trail.length
+  clickAction('placePane:items', Places.view())
+  assert.equal(trail.length,beforePane+1)
+  clickAction('placePane:items', Places.view())
+  assert.equal(trail.length,beforePane+1)
+  act('pageBack')
+  assert.equal(page,'Locations')
+  assert.equal(Places.state.chosen,slateport.id)
+  assert.equal(Places.state.pane,'encounters')
   clickAction('placePane:items', Places.view())
   const saved = prefs.get(lastPageKey)
   assert.equal(JSON.parse(saved).page, 'Locations')

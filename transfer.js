@@ -9,7 +9,7 @@ const Transfer=(()=>{
  function exportData(){
   const index=readCharacters()
   const profiles=index.ids.map(id=>{
-   const data=profileId===id?Pulse.backup().data:JSON.parse(localStorage.getItem(keyFor(id))||'null')
+   const data=profileId===id?Pulse.backup().data:JSON.parse(localStorage.getItem(keyFor(id))||(!id&&localStorage.getItem(oldKey+'-v1'))||'null')
    if(!data&&id)return null
    const page=localStorage.getItem(pageFor(id))
    const battles=BHistory.transfer(JSON.parse(localStorage.getItem(battlesFor(id))||'[]'))
@@ -18,14 +18,12 @@ const Transfer=(()=>{
   return {pokePulseCharacters:1,profiles}
  }
  function importData(bundle){
-  const batch=bundle?.pokePulseCharacters===1?bundle.profiles:[{data:validatedCharacter(bundle),active:true}]
+  const combined=bundle?.pokePulseCharacters===1
+  const batch=combined?bundle.profiles:[{data:validatedCharacter(bundle),active:true}]
   if(!Array.isArray(batch)||!batch.length||batch.length>500)throw Error()
   const valid=batch.map(row=>{
    if(!row?.data||typeof row.data.name!=='string')throw Error()
-   const data=validatedCharacter({pokepulse:1,data:{...blank(),...row.data}})
-   const src=row.data
-   data.battleTourSeen=src.battleTourSeen===true
-   if(Array.isArray(src.ev)&&src.ev.length===6&&src.ev.every(x=>Number.isInteger(x)&&x>=0&&x<=252))data.ev=src.ev
+   const data=combined?validatedCharacter({pokepulse:1,data:{...blank(),...row.data}}):row.data
    const page=typeof row.page==='string'&&row.page.length<50000?row.page:null
    if(page)JSON.parse(page)
    return {data,page,battles:BHistory.transfer(row.battles),active:row.active===true}
@@ -36,18 +34,20 @@ const Transfer=(()=>{
    let selected
    for(const row of valid){
     const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')
-    if(next.ids.includes(id)||localStorage.getItem(keyFor(id))||localStorage.getItem(pageFor(id))||localStorage.getItem(battlesFor(id)))throw Error()
-    created.push(keyFor(id),pageFor(id),battlesFor(id))
-    localStorage.setItem(keyFor(id),JSON.stringify(row.data))
-    if(row.page)localStorage.setItem(pageFor(id),row.page)
-    if(row.battles.length)localStorage.setItem(battlesFor(id),JSON.stringify(row.battles))
+    const keys=[keyFor(id),pageFor(id),battlesFor(id)]
+    if(next.ids.includes(id)||keys.some(key=>localStorage.getItem(key)!==null))throw Error()
+    const values=[JSON.stringify(row.data),row.page,row.battles.length?JSON.stringify(row.battles):null]
+    for(const [i,key] of keys.entries())if(values[i]!==null){
+     localStorage.setItem(key,values[i])
+     created.push(key)
+    }
     next.ids.push(id)
     if(!selected||row.active)selected=id
    }
    next.active=selected
    localStorage.setItem(profileIndex,JSON.stringify(next))
    return true
-  }catch(e){for(const k of created)localStorage.removeItem(k);throw e}
+  }catch(e){for(const k of created)try{localStorage.removeItem(k)}catch{}throw e}
  }
  const input=()=>`<label class="field">${t(46)}<input type="file" accept="application/json,.json" data-profile-import></label>`
  function buttons(){

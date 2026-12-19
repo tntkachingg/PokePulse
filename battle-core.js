@@ -194,6 +194,8 @@ const BCore=(()=>{
   const s=actorSide(b,e)
   if(s===null){b.pendingHit=null;return false}
   const team=b.teams[s],activeIdx=b.active[s]
+  const explicit=e.kind==='move'&&e.target!=null?b.teams[1-s][e.target]:null
+  if(e.kind==='move'&&e.target!=null&&!active(b,1-s).includes(explicit))return false
   const cap=b.doubles?2:1
   const vacancy=activeIdx.findIndex(i=>!team[i]?.hp)
   const free=vacancy>=0?vacancy:activeIdx.length<cap?activeIdx.length:-1
@@ -203,7 +205,7 @@ const BCore=(()=>{
    if(!Number.isInteger(place)||place<0||place>=cap){b.pendingHit=null;return false}
    m=mon(e.id,s);add(b,m,false)
   }
-  if(!m){b.pendingHit=null;return false}
+  if(!m||e.kind==='move'&&!m.hp){b.pendingHit=null;return false}
   const who=(s?t('Foe','Rival'):t('You','Tú'))+' · '+D[m.id].n+' · '
   const i=team.indexOf(m)
   if(e.kind==='switch'&&e.name==='out'){
@@ -228,8 +230,6 @@ const BCore=(()=>{
    case 'move':{
     if(!activeIdx.includes(i))return false
     const foes=active(b,1-s),list=BPP.moves(m),options={...e.options}
-    const explicit=e.target==null?null:b.teams[1-s][e.target]
-    if(e.target!=null&&!foes.includes(explicit))return false
     const spends=e.move!==165&&!options.called&&!options.hit&&!options.blocked&&!options.continuation
     const slot=list.find(x=>x.id===e.move)
     if(spends&&!slot&&list.length>=4){

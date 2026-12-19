@@ -66,7 +66,16 @@ const BCapture=(()=>{
   const bars=[]
   let changed=0
   if(!doubles)for(let s=0;s<2;s++){
-   if(events.some(e=>e.kind==='start'||e.kind==='switch'&&(e.side==null||e.side===s)))lastBars[s]=undefined
+   const switches=events.filter(e=>e.kind==='switch'&&(e.side==null||e.side===s))
+   // The opening send-out is the first reading, not a replacement. Record
+   // that baseline once so an identical second frame produces no event.
+   const opening=events[0]?.kind==='start'&&switches.length===1&&switches[0].name!=='out'
+   if(switches.length&&!opening){
+    // The battle log can show the change before the HP display updates.
+    lastBars[s]=undefined
+    continue
+   }
+   if(events.some(e=>e.kind==='start'))lastBars[s]=undefined
    const matches=[...(texts[s+1]||'').matchAll(/(?:^|[^\d.,])(\d{1,3}(?:[.,]\d{1,2})?)\s*%/g)]
    if(matches.length!==1)continue
    const value=Number(matches[0][1].replace(',','.'))

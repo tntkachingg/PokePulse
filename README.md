@@ -1,4 +1,4 @@
-# PokePulse V2.2
+# PokePulse V2.2.1
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and guided tutorials in seven languages.
 
@@ -22,6 +22,14 @@ The original data stays in the previous browser. Future desktop updates use the 
 - **Tutorial** beside the language switch opens a 14-step introduction and guides for BattleLens, ThreatLens, ShinyLens, BoxLens, BreedingLens, MarketLens, PulseVision and WikiLens. Choose any of the 61 chapters, replay a guide, skip it or turn off automatic help.
 - **Language** includes English, Spanish, Brazilian Portuguese, French, German, Italian and Simplified Chinese. OCR supports English and Spanish game text. The separate WikiLens utility has English and Spanish help. Some data, names, reports and guides remain in English.
 
+
+## Report a bug
+
+Choose **Report a bug** below **Settings** in the sidebar. Check the affected section and choose **Continue to GitHub**. Sign in, give the issue a short title, describe what happened, list the steps to reproduce it and explain what you expected. Select **Create** to post it. Anyone can read the report and replies. Keep passwords, personal details, private notes and game chat out of the thread.
+
+The link contains the release, selected section and blank prompts. PokePulse attaches no logs, profiles or screenshots. If the link fails, open [PokePulse Issues](https://github.com/tntkachingg/PokePulse/issues) and select **New issue**. If a matching report exists, add your findings there.
+
+**Settings → General → Developer key** unlocks local shortcuts to the open and closed issue lists. Clemont appears in the upper right while this window is unlocked. Select the portrait and choose **Lock** to return to N. Closing the window also locks it. The key is a convenience for the local interface. GitHub determines who can manage issues.
 
 ## Customize the sidebar
 
@@ -138,11 +146,13 @@ When alerts and automatic installation are on, PokePulse downloads the ZIP for y
 - The portable edition replaces its EXE. The full Windows edition also replaces its HTML and bundled data. WikiLens and the label pack are updated in their original locations only if installed and changed.
 - The updater leaves your backups, other files, source folder, custom mods and game installation alone. Desktop updates keep the existing desktop profile. Moving from a browser profile requires the one-time transfer above.
 - For manual installation, switch off automatic installation under **Settings → Updates**. **Check for updates** remains available even if you disable alerts.
-- If Windows blocks a replacement, close WikiLens and check that the folder is writable. The installer attempts to roll back any files it already changed. Use **Retry installation** while the launcher is running. V2.2 keeps the verified package in memory for retries after a file lock and rechecks its digest. If another window finished the update, save any edits and choose **Reload now**.
+- If Windows blocks a replacement, close WikiLens and check that the folder is writable. The installer attempts to roll back any files it already changed. Use **Retry installation** while the launcher is running. PokePulse keeps the verified package in memory for retries after a file lock and rechecks its digest. If another window finished the update, save any edits and choose **Reload now**.
 
 **Browser edition**
 
 Export a local backup in Settings before moving to **PokePulse.html** or changing its path or browser profile. Download and open the new HTML, then restore the backup in Settings to bring over your saved data. Browser updates use manual downloads.
+
+- If rollback cannot finish, PokePulse retains recovery files and stops further installation attempts in that session. Export your backup and close the app before restoring the previous Windows or portable ZIP.
 
 ## What is WikiLens?
 
@@ -160,7 +170,7 @@ Teams, notes and preferences stay in the active desktop or browser profile. Expo
 
 The reference data is a snapshot. Check current availability in game. A move listed for a prior evolution describes a learning route, not a guaranteed wild encounter. Some game data and guides remain in English. Update checks, external articles and fresh Alphapedia reports use the internet. The core guide works offline.
 
-The app icon uses [Ken Sugimori’s artwork of N from Pokémon Black and White](https://archives.bulbagarden.net/wiki/File:Black_White_N.png). This free fan project is independent of PokeMMO and the Pokémon rights holders. Third-party names, illustrations and trademarks belong to their respective owners. See the [user guide and credits](Start-here.md) and [feature coverage](Feature-status.md) for data sources and limitations.
+The developer portrait uses [Ken Sugimori’s artwork of Clemont from Pokémon X and Y](https://archives.bulbagarden.net/wiki/File:XY_Clemont.png). The app icon uses [Ken Sugimori’s artwork of N from Pokémon Black and White](https://archives.bulbagarden.net/wiki/File:Black_White_N.png). This free fan project is independent of PokeMMO and the Pokémon rights holders. Third-party names, illustrations and trademarks belong to their respective owners. See the [user guide and credits](Start-here.md) and [feature coverage](Feature-status.md) for data sources and limitations.
 
 ## Build from source
 

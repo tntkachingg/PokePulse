@@ -18,6 +18,16 @@ const invalidEdit = turner();
 assert.equal(BPP.set(invalidEdit, 89, 30), null);
 assert.deepEqual(invalidEdit.moves, []);
 
+const imported = turner();
+imported.moves = [BPP.slot(89)];
+BPP.use(imported, 89, [], {startUnknown: true});
+assert.deepEqual(range(imported.moves[0]), [0, 15, 10, 16]);
+BPP.set(imported, 89, 5, 16);
+assert.deepEqual(range(BPP.use(imported, 89, [], {startUnknown: true}).slot), [4, 4, 16, 16]);
+const copiedMidBattle = turner(132);
+BPP.transform(copiedMidBattle);
+assert.deepEqual(range(BPP.use(copiedMidBattle, 89, [], {startUnknown: true}).slot), [4, 4, 5, 5]);
+
 const ally = turner(), pressure = turner(356, 1, 'Pressure');
 const secondPressure = turner(461, 1, 'Pressure');
 const allyPressure = turner(461, 0, 'Pressure');

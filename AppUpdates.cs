@@ -15,7 +15,7 @@ static class AppUpdates {
  const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
  const string Downloads="https://github.com/"+Repo+"/releases/download/";
  const int Limit=128*1024*1024;
- internal static readonly Version Bundled=new Version(2,2,0);
+ internal static readonly Version Bundled=new Version(2,2,1);
 #if PORTABLE
  internal const string Package="PokePulse-Portable.zip",Edition="portable";
 #else
@@ -102,8 +102,8 @@ static class AppUpdates {
   var r=new JavaScriptSerializer().Deserialize<Release>(Encoding.UTF8.GetString(json));
   if(r==null||r.draft!=false||r.prerelease!=false||r.tag_name!=tag||r.assets==null)throw new InvalidDataException();
   foreach(var a in r.assets){
-   if(a.name==Package&&a.state=="uploaded"&&a.size>0&&a.size<=Limit&&
-      a.browser_download_url==Downloads+tag+"/"+Package&&a.digest=="sha256:"+digest)return a;
+   if(a!=null&&a.name==Package&&a.state=="uploaded"&&a.size>0&&a.size<=Limit&&
+      a.browser_download_url==Downloads+tag+"/"+Package&&String.Equals(a.digest,"sha256:"+digest,StringComparison.OrdinalIgnoreCase))return a;
   }
   throw new InvalidDataException();
  }
@@ -128,7 +128,7 @@ static class AppUpdates {
  }
  internal static bool Begin(string tag,string digest){
   lock(StateLock){
-   if(Updated||Installing||Parse(tag)<=Bundled||!Hash.IsMatch(digest))return false;
+   if(Updated||Installing||state=="recovery"||!Tag.IsMatch(tag??"")||Parse(tag)<=Bundled||!Hash.IsMatch(digest??""))return false;
    state="installing";
    Task.Run(()=>{
     try{
@@ -136,13 +136,21 @@ static class AppUpdates {
      newHash=PackageInstaller.Apply(bytes,tag,digest,false);
      ForgetArchive();
      state="updated";
-    }catch(InvalidDataException){ForgetArchive();state="failed";}
+    }catch(PackageInstaller.RollbackException){ForgetArchive();state="recovery";}
     catch(UnauthorizedAccessException){state=retryArchive==null?"failed":"locked";}
-    catch(IOException){state=retryArchive==null?"failed":"locked";}
+    catch(IOException ex){
+     if(retryArchive!=null&&IsFileLock(ex))state="locked";
+     else {ForgetArchive();state="failed";}
+    }
     catch(Exception){ForgetArchive();state="failed";}
    });
    return true;
   }
+ }
+ static bool IsFileLock(IOException error){
+  // Access denied, sharing violation, lock violation, or a mapped image.
+  return error.HResult==unchecked((int)0x80070005)||error.HResult==unchecked((int)0x80070020)||
+    error.HResult==unchecked((int)0x80070021)||error.HResult==unchecked((int)0x800704C8);
  }
  // The old listener and Discord pipe have closed. Keep the same loopback
  // origin and transient route, without refreshing any open browser forms.
@@ -208,6 +216,8 @@ static class AppUpdates {
    if(Authorized(host,route,header.Replace(tag,"V"+Bundled.ToString(3)),out x,out y))return 28;
    var payload=Encoding.UTF8.GetBytes("fixture");
    asset.size=payload.Length;asset.browser_download_url=Downloads+tag+"/"+Package;
+   asset.digest=asset.digest.ToUpperInvariant();
+   release.assets=new[]{null,asset};
    int downloads=0;
    Func<string,int,byte[]> get=(url,max)=>{
     if(url==Api)return Encoding.UTF8.GetBytes(serializer.Serialize(release));
@@ -219,6 +229,15 @@ static class AppUpdates {
    if(Digest(VerifiedArchive(tag,hash,get))!=hash||downloads!=2)return 32;
    try{VerifiedArchive(tag,new string('0',64),get);return 33;}catch(InvalidDataException){}
    if(retryArchive!=null)return 34;
+   if(!IsFileLock(new IOException("Sharing violation",unchecked((int)0x80070020)))||
+      IsFileLock(new IOException("Disk full",unchecked((int)0x80070070)))||Begin(null,hash)||Begin(tag,null))return 35;
+   foreach(var wrongBytes in new[]{new byte[payload.Length],new byte[payload.Length-1]}){
+    try{
+     VerifiedArchive(tag,hash,(url,max)=>url==Api?get(url,max):wrongBytes);
+     return 36;
+    }catch(InvalidDataException){}
+    if(retryArchive!=null)return 37;
+   }
    ForgetArchive();
    return 0;
   }catch{return 30;}

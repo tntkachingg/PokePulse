@@ -56,6 +56,8 @@ internal sealed class DiscordPresence : IDisposable {
 
     sealed class Window { public string Section; public long Seen,Order; }
     readonly Dictionary<string,Window> windows=new Dictionary<string,Window>();
+    readonly Dictionary<string,long> closed=new Dictionary<string,long>();
+    const long LeaseMilliseconds=100000;
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly AutoResetEvent changed=new AutoResetEvent(false);
     long order,start;
@@ -67,17 +69,24 @@ internal sealed class DiscordPresence : IDisposable {
         if(!Configured)return "setup";
         lock(windows){
             if(code=="status")return windows.Count==0?"off":status;
+            long seen=clock.ElapsedMilliseconds;
             if(code=="off")windows.Clear();
-            else if(code=="close")windows.Remove(session);
+            else if(code=="close"){
+                windows.Remove(session);
+                // Keep the close long enough to reject activity sent before pagehide.
+                foreach(var id in new List<string>(closed.Keys))
+                    if(seen-closed[id]>LeaseMilliseconds)closed.Remove(id);
+                closed[session]=seen;
+            }
             else if(code=="keep"){
                 Window w;
-                if(windows.TryGetValue(session,out w))w.Seen=clock.ElapsedMilliseconds;
-            }else if(Sections.ContainsKey(code)){
+                if(windows.TryGetValue(session,out w))w.Seen=seen;
+            }else if(Sections.ContainsKey(code)&&!closed.ContainsKey(session)){
                 if(windows.Count==0){
                     start=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     status="waiting";
                 }
-                windows[session]=new Window{Section=code,Seen=clock.ElapsedMilliseconds,Order=++order};
+                windows[session]=new Window{Section=code,Seen=seen,Order=++order};
                 if(worker==null){
                     worker=new Thread(Run){IsBackground=true,Name="PokePulse Discord"};
                     worker.Start();
@@ -92,7 +101,7 @@ internal sealed class DiscordPresence : IDisposable {
             Window last=null;
             foreach(string k in new List<string>(windows.Keys)){
                 var w=windows[k];
-                if(clock.ElapsedMilliseconds-w.Seen>100000)windows.Remove(k);
+                if(clock.ElapsedMilliseconds-w.Seen>LeaseMilliseconds)windows.Remove(k);
                 else if(last==null||last.Order<w.Order)last=w;
             }
             since=start;
@@ -283,6 +292,7 @@ internal sealed class DiscordPresence : IDisposable {
                     bridge.Update("b","dex");
                     if(bridge.Update("a","close")!="active")return 47;
                     if(bridge.Update("b","close")!="off"||!test.Wait(3000))return 43;
+                    if(bridge.Update("b","home")!="off"||bridge.Update("a","dex")!="off")return 50;
                 }
             }
             return 0;

@@ -92,6 +92,9 @@ assert.equal(state.v2.breeding.inventory.length,0,'OCR must remain in review');
 assert.equal(saved,1);
 assert.equal(lens.parseLine('Gible | F | Alegre | 31/31/20/14/?/31 | HO | Thrash').nature,'Jolly');
 assert.equal(lens.parseLine('Gible | F | Jolly | 31/31/32/14/31/31'),null);
+assert.equal(lens.parseLine('Gible | F | Jolly | 31/31/20/14/31/31 | HA | Thrash, Sand Tomb, Iron Head, Outrage, Dragon Claw'),null);
+assert.equal(lens.parseLine('Gible | F | Jolly | 31/31/20/14/31/31 | HA | Thrash | 5000 | 12000'),null);
+assert.equal(lens.parseLine('Gible | F | Jolly | 31/31/20/14/31/31 | HA | Thrash, Sand Tomb, Iron Head, Outrage').moves.length,4);
 assert.match(lens.view(),/Garchomp/);
 
 state.language='es';

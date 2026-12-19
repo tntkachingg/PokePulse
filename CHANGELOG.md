@@ -1,5 +1,17 @@
 # PokePulse changelog
 
+## [V2.2.1](https://github.com/tntkachingg/PokePulse/releases/tag/V2.2.1) — December 19, 2026
+
+### Maintenance and reporting
+
+- **Report a bug** below Settings opens a public [GitHub issue](https://github.com/tntkachingg/PokePulse/issues) draft with your version and selected section. Review and submit on GitHub. Logs, screenshots and profile data stay on your device.
+- Added a per-window **Developer key** at the bottom of General settings. Select Clemont in the upper right to open the issue lists or lock the window. GitHub permissions are unchanged.
+- Fixed rollback after launcher replacement, rejection of the wrong Windows edition and retry behavior when a file is locked. Automatic installation now rechecks preferences changed in another window.
+- Protected recovery snapshots and custom sound clips during overlapping writes. Transfers preserve training data and tutorial progress. Minimized windows stop interface sounds when muted.
+- Corrected BattleLens switch readings, fainted actions, partial HP calculations, copied moves, mid-battle PP and replay details.
+- Fixed ShinyLens undo and interrupted scans, stale PulseVision drafts, MarketLens valuation validation, BoxLens edits after restore and invalid breeder rows.
+- Fixed late Discord activity after disabling presence, keyboard search wraparound, Locations tab history and Journey focus.
+
 ## [V2.2](https://github.com/tntkachingg/PokePulse/releases/tag/V2.2) · December 18, 2026
 
 - PokePulse.exe opens its own WebView2 desktop window on x64 Windows. Use **Settings → General → Import previous profiles** to move existing data once. **Open transfer page** recovers an older browser installation.

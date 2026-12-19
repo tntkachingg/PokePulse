@@ -134,3 +134,14 @@ html:not([lang=en]) .finderHead button{font-size:10.5px;white-space:normal}.find
  .gradeGrid>b,.gradeGrid>input,.gradeGrid>select,.gradeHead b{font-size:12px}
  .gradePair{gap:6px}.gradePair>div{padding:9px}.gradeHead strong{font-size:22px}
 }
+
+/* Keep the trainer's face legible at toolbar size. */
+.avatar>img{display:block;border-radius:50%;object-fit:cover}
+.devPortrait{position:relative;display:inline-block;overflow:hidden;flex:none;width:46px;height:46px;border-radius:50%;background:#ffe59c;box-shadow:0 0 0 2px #f6bf49}
+.devPortrait img{position:absolute;max-width:none;width:243%;height:auto;left:-75%;top:-15%}
+.devAvatar .devPortrait{width:34px;height:34px}
+#developerKey{letter-spacing:.16em;width:12em}
+#keyError:empty{display:none}
+#devSection .wrap>*{max-width:100%}
+#devSection .btn,#modal #reportLink{overflow-wrap:anywhere!important}
+@media(max-width:480px){header:has(.devAvatar){gap:4px;padding-inline:6px}}

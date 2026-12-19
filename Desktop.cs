@@ -26,13 +26,24 @@ internal static class Desktop {
   if(name!="Microsoft.Web.WebView2.WinForms"&&name!="Microsoft.Web.WebView2.Core")return null;
   return Assembly.Load(Resource(name+".dll"));
  }
+ // Ignore a duplicate launch until the first child creates its activation
+ // event. A failed start must never block another attempt.
+ static Process opening;
+ static void ReleasePending(){
+  if(opening!=null){opening.Dispose();opening=null;}
+ }
  internal static void Open(string uri){
+  if(opening!=null){
+   if(!opening.HasExited)return;
+   ReleasePending();
+  }
   var info=new ProcessStartInfo(Self.Location,"--desktop"){UseShellExecute=false,WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory};
   info.EnvironmentVariables[Variable]=uri;
-  using(var p=Process.Start(info)){if(p==null)throw new IOException();}
+  opening=Process.Start(info);
+  if(opening==null)throw new IOException();
  }
  internal static bool Activate(string token){
-  try{using(var signal=System.Threading.EventWaitHandle.OpenExisting(@"Local\PokePulse.Show."+token)){signal.Set();return true;}}
+  try{using(var signal=System.Threading.EventWaitHandle.OpenExisting(@"Local\PokePulse.Show."+token)){signal.Set();ReleasePending();return true;}}
   catch(System.Threading.WaitHandleCannotBeOpenedException){return false;}
   catch(UnauthorizedAccessException){return false;}
  }
@@ -203,6 +214,19 @@ internal static class DesktopUi {
         if(result=="true"){
          var mixer=await core.ExecuteScriptAsync("(()=>{document.querySelector('[data-audio-tab=sounds]').click();return document.querySelectorAll('#audioDesk [data-effect]').length})()");
          code=mixer=="16"?0:17;
+         if(code==0){
+          var support=await core.ExecuteScriptAsync(@"(()=>{
+           document.querySelector('[data-audio-tab=general]').click();
+           const key=document.getElementById('developerKey');
+           if(!key || key.type!=='password')return false;
+           document.querySelector('[data-act=""support:report""]').click();
+           const link=document.getElementById('reportLink');
+           if(!link || !link.closest('dialog[open]') || link.target!=='_blank')return false;
+           const uri=new URL(link.href);
+           return uri.origin==='https://github.com' && uri.pathname==='/tntkachingg/PokePulse/issues/new' && uri.searchParams.get('body').includes(appVersion);
+          })()");
+          if(support!="true")code=18;
+         }
         }else code=16;
         break;
        }

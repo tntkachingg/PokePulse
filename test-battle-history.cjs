@@ -91,6 +91,18 @@ storage.set(storageKey,'corrupt data')
 assert.match(history.view(),/Guarda un combate/)
 assert.equal(history.store(battle(),'win'),true)
 assert.equal(entries().length,1)
+const closeBattle=battle(start+1)
+closeBattle.teams[0][0].hp=0.004
+closeBattle.log.push({turn:8,at:now,event:{kind:'hp',side:0,id:25,hp:0.004}})
+assert.equal(history.store(closeBattle),true)
+assert.equal(entries()[0].teams[0][0].hp,0.004)
+assert.equal(entries()[0].events[0][5],0.004)
+assert.equal(history.coaching(entries()[0]).firstLoss,undefined)
+
+const boosted=[1,1,445,'boost',0,[1,2]],attack=[3,1,445,'move',85]
+const switched=[boosted,[2,1,445,'switchOut',0],[2,1,65,'switch',0],[3,1,445,'switch',0],attack]
+assert.equal(history.coaching({events:switched}).attackAfter,null)
+assert.equal(history.coaching({events:[boosted,attack]}).attackAfter,attack)
 blocked=true
 assert.match(history.view(),/no está disponible/)
 assert.equal(history.store(battle(),'win'),false)

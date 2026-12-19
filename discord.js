@@ -3,6 +3,7 @@
 const discordSections={Dashboard:'home',Journey:'journey',PulseVision:'vision',MarketLens:'market',ShinyLens:'shiny',BoxLens:'box',BreedingLens:'breeding',BattleLens:'battle','Pokémon builds':'builds','Pokédex':'dex','Pokémon finder':'find','Team planner':'team','Field guide':'guide','Type chart':'types',Wiki:'wiki',Locations:'places',Calculators:'calc',Timers:'timers','Mod studio':'studio',Settings:'settings'}
 const discordPref='project065-discord'
 let discordSession='',discordEnabled=false,discordStatus='unsupported',discordSection='',discordTicket=0,discordClosed=false
+let discordInFlight,discordNeedsOff=false
 function discordMessage(){
  const labels={
   unsupported:['Open PokePulse.exe from the V1.2.1 Windows ZIP or newer.','Abre PokePulse.exe del ZIP de Windows V1.2.1 o posterior.'],
@@ -41,40 +42,59 @@ function discordRequest(code){
 }
 async function syncDiscord(force=false,command=''){
  if(!discordSession||discordClosed)return
+ if(command==='off')discordNeedsOff=true
  const section=discordEnabled&&Object.hasOwn(discordSections,page)?state.v2?.privatePresence?'general':discordSections[page]:'status'
  if(!force&&section===discordSection)return
  discordSection=section
  const ticket=++discordTicket
- try{
-  const r=await discordRequest(command||section)
-  const s=r.status===404?'unsupported':r.ok?await r.text():'offline'
-  if(ticket===discordTicket)updateDiscordUI(s)
- }catch{if(ticket===discordTicket)updateDiscordUI('offline')}
+ // Requests travel on separate connections. Wait for the earlier request to
+ // finish so a stale section cannot arrive after a section change or Off.
+ if(discordInFlight)await discordInFlight
+ if(ticket!==discordTicket)return
+ const code=!discordEnabled&&discordNeedsOff?'off':command||section
+ const pending=(async()=>{
+  try{
+   const r=await discordRequest(code)
+   const s=r.status===404?'unsupported':r.ok?await r.text():'offline'
+   if(ticket===discordTicket){
+    if(code==='off'&&['off','unsupported','setup'].includes(s))discordNeedsOff=false
+    updateDiscordUI(s)
+   }
+  }catch{if(ticket===discordTicket)updateDiscordUI('offline')}
+ })()
+ discordInFlight=pending
+ await pending
+ if(discordInFlight===pending)discordInFlight=null
 }
 function toggleDiscord(value){
  discordEnabled=value
+ if(value)discordNeedsOff=false
  try{localStorage.setItem(discordPref,value?'yes':'no')}catch{}
  updateDiscordUI(value?'waiting':'off')
  syncDiscord(true,value?'':'off')
 }
+const newDiscordSession=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
 function startDiscord(){
  if(!viaLauncher||discordSession)return
- discordSession=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('')
+ discordSession=newDiscordSession()
  try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{}
  discordStatus='checking'
  window.addEventListener('storage',e=>{
   if(e.key!==discordPref&&e.key!==null)return
-  discordEnabled=e.newValue==='yes'
+  try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{discordEnabled=e.newValue==='yes'}
+  if(discordEnabled)discordNeedsOff=false
   syncDiscord(true,discordEnabled?'':'off')
  })
  window.addEventListener('pagehide',()=>{
   discordClosed=true
   ++discordTicket
-  if(discordEnabled)discordRequest('close').catch(()=>{})
+  if(discordEnabled||discordNeedsOff)discordRequest('close').catch(()=>{})
  })
  window.addEventListener('pageshow',e=>{
   if(e.persisted){
    discordClosed=false
+   discordSession=newDiscordSession()
+   discordInFlight=null
    try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{}
    syncDiscord(true)
   }
@@ -84,6 +104,8 @@ function startDiscord(){
   if(discordEnabled&&page==='Settings'&&!document.hidden&&discordStatus==='waiting')syncDiscord(true)
  },2500)
  setInterval(()=>{
-  if(discordEnabled||discordStatus==='offline')syncDiscord(true,document.hidden&&discordEnabled?'keep':'')
+  if(!discordEnabled&&!discordNeedsOff&&discordStatus!=='offline')return
+  const keep=document.hidden&&discordEnabled&&['waiting','active','rejected'].includes(discordStatus)
+  syncDiscord(true,keep?'keep':'')
  },15000)
 }

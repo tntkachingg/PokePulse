@@ -29,6 +29,7 @@ const PulseVision=(()=>{
  const languages=['auto','en','es']
  const limit=8192
  const isKind=k=>Object.hasOwn(kinds,k)
+ let profile=state.v2
  let selected,mode='',status='off',notice='',draft='',latest='',edited=false
  let revision=0,timer,controller,drag,stable=0
  function confidence(){
@@ -49,6 +50,7 @@ const PulseVision=(()=>{
  }
  function persist(kind,language,period,region){
   state.v2??={}
+  profile=state.v2
   state.v2.vision={kind,language,period,regions:{...config().regions,[kind]:region}}
   save()
  }
@@ -59,6 +61,7 @@ const PulseVision=(()=>{
  const option=(value,text,active)=>`<option value="${value}" ${active===value?'selected':''}>${text}</option>`
  const box=r=>valid(r)?`<span class="visionCrop" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></span>`:''
  function view(){
+  checkProfile()
   const c=config(),k=type(),r=c.regions[k]||[]
   const coordinates=[t('Left %','Izquierda %'),t('Top %','Arriba %'),t('Width %','Ancho %'),t('Height %','Alto %')]
   const locked=mode?'disabled':''
@@ -138,7 +141,14 @@ const PulseVision=(()=>{
   if(active==='wild'){draft='';latest='';edited=false}
   status=next
  }
+ function checkProfile(){
+  if(profile===state.v2)return
+  stop()
+  profile=state.v2
+  selected=undefined;notice='';draft='';latest='';edited=false;stable=0;drag=null
+ }
  function mounted(){
+  checkProfile()
   if(!root()&&mode&&mode!=='wild')stop()
  }
  const readBox=()=>[0,1,2,3].map(i=>$('pvRegion'+i).valueAsNumber)
@@ -164,10 +174,9 @@ const PulseVision=(()=>{
    return sync()
   }
   persist(c.kind,c.language,c.period,c.region)
-  if(next==='wild'){
-   ShinyLens.resetReader()
-   draft='';latest='';edited=false
-  }
+  if(next==='wild')ShinyLens.resetReader()
+  latest=''
+  if(!edited||!draft.trim()){draft='';edited=false}
   stable=0;mode=next;status='reading';notice=''
   render()
   void poll(++revision,c)
@@ -188,6 +197,9 @@ const PulseVision=(()=>{
     if(!edited)draft=latest
     if(mode==='wild')ShinyLens.ingest(latest,'wild',true)
     status=latest?(mode==='wild'?'counting':'ok'):'empty'
+   }else{
+    stable=0
+    if(mode==='wild')ShinyLens.interruptReader()
    }
   }catch{
    if(token===revision)status='offline'

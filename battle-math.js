@@ -22,9 +22,14 @@ const BMath=(()=>{
  const moveOf=id=>V[id]||byMove[key(id)];
  const activeItem=(mon,field)=>field?.magicRoom||key(mon.ability)==='klutz'?'':key(mon.item);
  const weatherOf=(field,...mons)=>mons.some(mon=>['airlock','cloudnine'].includes(key(mon.ability)))?'':key(field?.weather);
- const currentHP=(mon,maxHP=stats(mon)?.[0])=>maxHP==null?null:mon.hpValue==null
-  ?(mon.hp===0?0:Math.max(1,Math.round(maxHP*clamp(Number.isFinite(+mon.hp)&&mon.hp!=null?+mon.hp:100,0,100)/100)))
-  :integer(mon.hpValue,maxHP,0,maxHP);
+ function currentHP(mon,maxHP=stats(mon)?.[0]){
+  if(maxHP==null)return null;
+  if(mon.hpValue!=null)return integer(mon.hpValue,maxHP,0,maxHP);
+  if(mon.hp===0)return 0;
+  const percent=clamp(Number.isFinite(+mon.hp)&&mon.hp!=null?+mon.hp:100,0,100);
+  const limit=percent<100?maxHP-1:maxHP;
+  return clamp(Math.round(maxHP*percent/100),1,limit);
+ }
 
  function statValue(base,lv,index,natureIndex,combined){
   const stat=Math.floor((2*base+combined)*lv/100);
@@ -188,7 +193,7 @@ const BMath=(()=>{
   case 360: power=Math.min(150,Math.floor(25*speed(def,field)/speed(atk,field))+1); break;
   case 362: if(hpD*2<=maxD)power*=2; break;
   case 376:{
-   const pp=atk.moves?.find(m=>+m.id===id)?.pp;
+   const pp=(atk.transformedMoves??atk.moves)?.find(m=>+m.id===id)?.pp;
    if(!Number.isInteger(pp)||pp<1)return {note:'Trump Card needs the user’s remaining PP before use.'};
    power=[200,80,60,50,40][Math.min(pp-1,4)];
    break;

@@ -119,5 +119,10 @@ if(require.main===module){
   fromBar(0,95,6,{evidence:false}),fromBar(1,40,6,{evidence:false})
  ])
  assert.deepEqual(capture.readFrame([later,'95%','40%'],true),[])
+ const switched=frame(later,'The opponent sent out Raichu!')
+ assert.deepEqual(capture.readFrame([switched,'95%','0%']).filter(e=>e.side===1),[
+  {kind:'switch',side:1,id:26,frame:8}
+ ])
+ assert.deepEqual(capture.readFrame([switched,'95%','100%'])[0],fromBar(1,100,9,{evidence:false}))
  console.log('Battle log parsing and OCR frame deduplication passed')
 }

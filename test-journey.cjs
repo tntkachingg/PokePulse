@@ -8,12 +8,13 @@ const read = name => readFileSync(join(__dirname, name))
 const data = JSON.parse(gunzipSync(read('data.gz')))
 data[2] = JSON.parse(gunzipSync(read('catalog.gz')))
 const events = new Map()
+let writes = 0
 const document = {
   getElementById() { return null },
   addEventListener(type, fn) { events.set(type, fn) }
 }
 const context = createContext({
-  document, sourceData: data, localStorage: {getItem() {}, setItem() {}},
+  document, sourceData: data, localStorage: {getItem() {}, setItem() {writes++}},
   Pulse: {scheduleBackup() {}}, console
 })
 const files = ['base', 'places-kanto-johto', 'places-hoenn-sinnoh', 'places-unova', 'places', 'journey']
@@ -47,6 +48,27 @@ assert.equal(journey().current, place('Unova', 'Route 1').id)
 assert.equal(call('Kanto\nTeselia\nRuta 1'), false)
 assert.equal(call('Unova Route 100'), false)
 assert.equal(use('Journey.focus("bad-id")'), false)
+
+function selectPlace(field, value) {
+  let focused = false
+  const dataset = {journeyField: field}
+  const target = {dataset,value,matches:()=>false}
+  const replacement = {dataset,value,focus(){focused=true}}
+  document.getElementById = id => id === 'journey-view' ? {querySelectorAll:()=>[replacement]} : null
+  try {
+    const before = writes
+    events.get('change')({target})
+    assert.equal(focused,true)
+    assert.equal(writes,before+1)
+  } finally {
+    document.getElementById = () => null
+  }
+}
+use('page = "Journey"')
+selectPlace('journey-destination', place('Kanto','Pallet Town').id)
+assert.equal(journey().destination,place('Kanto','Pallet Town').id)
+selectPlace('journey-current', place('Kanto','Pewter City').id)
+assert.equal(journey().current,place('Kanto','Pewter City').id)
 
 const samples = [
   ['Kanto','Pallet Town','Cerulean City','Mt. Moon','parcel'],

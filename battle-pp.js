@@ -48,9 +48,6 @@ const BPP = (() => {
     let found = list.find(candidate => candidate?.id === id);
     if (!found) {
       found = mon.transformedMoves ? temporarySlot(id) : slot(id, options.maxed);
-      if (options.startUnknown) {
-        sync(found, found.ppStates.map(state => value(state.max, 0, state.max)), 'unknown start');
-      }
       list.push(found);
     }
     if (!found.ppStates) {
@@ -60,6 +57,9 @@ const BPP = (() => {
       found.base ??= initial.base;
       found.uses ??= 0;
       sync(found, [value(max, current)], 'imported');
+    }
+    if (options.startUnknown && found.lastReason === 'initial') {
+      sync(found, found.ppStates.map(state => value(state.max, 0, state.max)), 'unknown start');
     }
     return found;
   }

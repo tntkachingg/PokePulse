@@ -4,20 +4,30 @@ const BoxLens=(()=>{
  const format=n=>new Intl.NumberFormat(state.language).format(n)
  const yen=n=>'¥'+format(n)
  const none=()=>t('Unknown','Desconocido')
- let checkedBox
+ const checkedBoxes=new WeakSet()
  function store(){
   if(!state.v2||typeof state.v2!=='object'||Array.isArray(state.v2))state.v2={}
   let box=state.v2.box
   if(!box||typeof box!=='object'||Array.isArray(box))box=state.v2.box={}
-  if(box!==checkedBox){
-   checkedBox=box
+  if(!checkedBoxes.has(box)){
    sanitize(box)
+   checkedBoxes.add(box)
   }
   return box
  }
  const emptyStats=()=>Array(6).fill(null)
  const entry=(box='PC')=>({species:0,name:'',box,level:null,gender:'',nature:'',ability:'',item:'',ivs:emptyStats(),evs:emptyStats(),moves:[],breeder:false,shiny:false,cost:null})
+ let viewOwner
  let panel='inventory',filter='',query='',review=null,editing=null,planId='',routeRegion='',multiplier=1
+ function activate(){
+  const box=store()
+  if(box===viewOwner)return
+  viewOwner=box
+  panel='inventory'
+  filter=query=planId=routeRegion=''
+  review=editing=null
+  multiplier=1
+ }
  const entries=()=>store().entries.filter(row=>D[row.species])
  const plans=()=>store().plans.filter(row=>D[row.species])
  const findEntry=id=>entries().find(row=>row.id===id)
@@ -202,6 +212,7 @@ const BoxLens=(()=>{
   if(!['box','party','summary'].includes(kind)||typeof text!=='string')return false
   const pending=importRows(text,kind)
   if(!pending.rows.length)return false
+  activate()
   review=pending
   editing=null
   panel='inventory'
@@ -340,6 +351,7 @@ const BoxLens=(()=>{
  }
  function openPlan(species,which=0){
   if(!D[species])return false
+  activate()
   findOrCreatePlan(Number(species),which)
   save()
   go('BoxLens')
@@ -483,6 +495,7 @@ const BoxLens=(()=>{
    <p>${t('For a build, link an owned Pokémon to compare recorded stats with the target. The breeding planner can use eligible non-shiny PC entries marked available.','Enlaza un Pokémon del inventario a una estrategia para comparar sus datos con el objetivo. El planificador de crianza puede usar Pokémon del PC sin variocolor marcados como disponibles.')}</p></div></details>`
  }
  function content(){
+  activate()
   const counts=summary()
   const options=[['inventory',t('Inventory','Inventario')],['build',t('Build preparation','Preparación')],['cost',t('Team costs','Coste del equipo')]]
   return `<div class="boxHero"><h1>BoxLens</h1><div class="boxCounters"><div><b>${format(counts.owned)}</b><small>${t('Inventory','Inventario')}</small></div><div><b>${format(counts.party)}</b><small>${t('Party','Equipo')}</small></div><div><b>${format(counts.perfect)}</b><small>${t('With 31 IVs','Con algún IV de 31')}</small></div><div><b>${format(counts.ready)}/${format(counts.plans)}</b><small>${t('Builds ready','Estrategias listas')}</small></div></div></div>
@@ -543,6 +556,7 @@ const BoxLens=(()=>{
   const form=e.target,action=form.dataset?.boxForm
   if(!action)return
   e.preventDefault()
+  activate()
   const data=new FormData(form)
   showError(form,'')
   try{
@@ -622,6 +636,7 @@ const BoxLens=(()=>{
  document.addEventListener('click',e=>{
   const button=e.target.closest?.('[data-box-action]')
   if(!button)return
+  activate()
   const {boxAction:action,boxRef:ref}=button.dataset
   switch(action){
   case 'panel':panel=ref;return update()
@@ -670,6 +685,6 @@ const BoxLens=(()=>{
   }
  })
  return {view,ingest,inventory,breeders,summary,openPlan,
-  openSection(k,q=''){if(['inventory','build','cost'].includes(k)){panel=k;filter='';query=q}}
+  openSection(k,q=''){if(['inventory','build','cost'].includes(k)){activate();panel=k;filter='';query=q}}
  }
 })()
