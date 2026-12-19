@@ -4,7 +4,7 @@ html:has(#tutorial[open]){overflow:hidden;scrollbar-gutter:stable}
 #bar .langSwitch{margin-right:-6px}
 .helpSwitch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;font-weight:500;min-height:30px}
 .helpSwitch input{margin:0;flex-shrink:0;accent-color:var(--violet)}
-#tutorial{padding:0;width:min(466px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--line);color:var(--fg);background:var(--panel);border-radius:20px;overscroll-behavior:contain;--inset:25px}
+#tutorial{padding:0;width:min(574px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--line);color:var(--fg);background:var(--panel);border-radius:20px;overscroll-behavior:contain;--inset:25px}
 #tutorial::backdrop{background:rgba(5,7,17,.66);backdrop-filter:blur(4px)}
 .tourTop,.tourMeter,.tourActions,.tourOptions,.tourTop b,.tourArt,.tourTags{display:flex;align-items:center}
 .tourTop,.tourMeter{justify-content:space-between;gap:12px}
@@ -23,7 +23,16 @@ html:has(#tutorial[open]){overflow:hidden;scrollbar-gutter:stable}
 .tourCopy{padding:20px var(--inset) 0}
 .tourMeter{font-size:12px;font-weight:600;color:var(--muted)}
 .tourMeter div{display:flex;gap:4px}
-.tourMeter i{display:block;border-radius:6px;width:20px;height:5px;background:var(--line)}
+.moduleTour{display:flex;justify-content:flex-end;align-items:center;margin-bottom:7px}
+#tutorial .tourTop b{flex:1;min-width:0}
+#tutorial .tourTop b svg{flex:none}
+#tutorial #tourGuide{color:var(--fg);font-weight:650;flex:1;min-width:0;width:0}
+#tutorial #tourChapter{display:block;margin:0 var(--inset) 14px;width:calc(100% - 2 * var(--inset));text-overflow:ellipsis}
+#tutorial select{font-size:14px;cursor:pointer}
+#tutorial .tourMeter div{max-width:60%;flex:1;justify-content:flex-end}
+#tutorial .tourActions{position:sticky;bottom:0;background:var(--panel)}
+#tutorial .tourTop .chip{flex:none}
+.tourMeter i{display:block;border-radius:6px;flex:1;max-width:20px;height:5px;background:var(--line)}
 .tourMeter i.lit{background:var(--accent)}
 .tourCopy h2{font-size:24px;letter-spacing:-.6px;margin:9px 0 6px;line-height:1.22;text-wrap:balance}
 .tourCopy p{min-height:6.6em;line-height:1.65}
@@ -36,3 +45,7 @@ html:has(#tutorial[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:540px){#bar .find{flex:1 1 auto}#bar .find input{min-width:0;padding-left:32px;padding-right:6px}#bar .find>svg{left:8px}#bar .replay{width:32px}#bar [data-act="palette"]{display:none}#tutorial{--inset:18px}.tourCopy p{min-height:0}.tourActions .btn{min-width:0}.tourActions{gap:8px}.tourTags span{padding:4px 6px}.tourCopy h2{font-size:22px}}
 @media(max-height:590px){#tutorial{--inset:16px}.tourCopy{padding-top:10px}.tourCopy p{min-height:0}.tourArt{height:74px}.tourTags{padding-bottom:6px}.tourTop,.tourOptions,.tourActions{padding-block:8px}}
 @media(max-height:440px){.tourExample{display:none}.tourCopy h2{font-size:20px}.tourCopy p{font-size:13px}}
+
+#tourLang{flex:0 1 auto;max-width:40%;min-width:0}
+.languageLine select{max-width:100%}
+@media(max-width:500px){#tutorial .tourTop{flex-wrap:wrap}#tutorial .tourTop b{flex-basis:100%}#tourLang{max-width:100%}}

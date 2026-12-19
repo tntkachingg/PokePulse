@@ -4,7 +4,7 @@ const BThreat=(()=>{
  const sleepingOrFrozen=new Set(['sleep','asleep','slp','freeze','frozen','frz'])
  const asleepUsable=new Set(['snore','sleeptalk'])
  const limit=n=>Math.max(0,Math.min(1,n))
- const tr=(en,es)=>state.language==='es'?es:en
+ const tr=typeof uiPair==='function'?uiPair:((en,es)=>state.language==='es'?es:en)
  const hpUnit=()=>tr('HP','PS')
  const observed=m=>m.observed===true||m.uses>0
  const percent=n=>`${Math.round(n*100)}%`

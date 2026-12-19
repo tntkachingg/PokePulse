@@ -27,6 +27,7 @@ let D,V,I,pics,P,M,byMove,byItem,page='Dashboard',id=445,tab='Builds',role=0,que
 const state={team:[],stars:[],pins:[],history:[],timers:[],language:'en',updateAlerts:true,autoInstall:true,desktopAlerts:false,theme:'Midnight',notes:{},compact:false,accent:'#ac95ff',ev:[0,0,0,0,0,0],config:{},marked:[],builds:{},ivs:{},ivGoals:{},name:'Trainer',tutorialSeen:false,ignoreHelp:false,hotkey:'/',guidePin:false}
 const oldKey=String.fromCharCode(118,101,115,112,101,114) // 0.1 and 0.2 storage and backup schema
 let canSave=true,returningTrainer=false
+const newCharacterDefaults=JSON.stringify(state)
 const profileIndex='pokepulse-characters-v2'
 function readCharacters(){
  try{
@@ -44,8 +45,40 @@ try{
   if(returningTrainer)Object.assign(state,saved,{tutorialSeen:true,ignoreHelp:saved.ignoreHelp===true})
  }
 }catch{canSave=false}
-function save(){try{localStorage.setItem(profileKey,JSON.stringify(state));Pulse.scheduleBackup()}catch{canSave=false;toast('Local saving unavailable. Export your progress before closing.')}}
-function toast(s){clearTimeout(toastT);$('toast').textContent=translate(s);toastT=setTimeout(()=>$('toast').textContent='',3400)}
+// Only write fields this window has changed since its last successful save.
+// A team, ordered list or other array is a single edit. Keep other windows' edits.
+let lastLocalState=JSON.stringify(state)
+function mergeProfile(before,local,remote){
+ if(JSON.stringify(before)===JSON.stringify(local))return remote
+ const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
+ if(!record(local)||!record(remote)||before!==undefined&&!record(before))return local
+ const merged={...remote}
+ for(const key of new Set([...Object.keys(before||{}),...Object.keys(local)])){
+  if(key==='__proto__'||key==='constructor'||key==='prototype')continue
+  if(!Object.hasOwn(local,key))delete merged[key]
+  else merged[key]=mergeProfile(before?.[key],local[key],remote[key])
+ }
+ return merged
+}
+function profileForSave(raw=JSON.stringify(state)){
+ const stored=localStorage.getItem(profileKey)
+ if(!stored||stored===lastLocalState)return raw
+ const other=JSON.parse(stored)
+ if(!other||Array.isArray(other)||typeof other.name!=='string')return raw
+ return JSON.stringify(mergeProfile(JSON.parse(lastLocalState),JSON.parse(raw),{...JSON.parse(newCharacterDefaults),...other}))
+}
+function save(replace=false){
+ try{
+  const raw=JSON.stringify(state)
+  localStorage.setItem(profileKey,replace===true?raw:profileForSave(raw))
+  lastLocalState=raw;canSave=true
+ }catch{canSave=false;toast('Local saving unavailable. Export your progress before closing.');return false}
+ Pulse.scheduleBackup()
+ return true
+}
+function toast(s){
+ if(typeof SoundDesk!=='undefined'&&/^(?:invalid|error|unable|cannot|could not|failed|team full|select a valid|local saving unavailable)/i.test(s))SoundDesk.play('warning')
+ clearTimeout(toastT);$('toast').textContent=translate(s);toastT=setTimeout(()=>$('toast').textContent='',3400)}
 function dialog(n,s){$('modal').innerHTML=`<div class="between"><h2 class="clip">${esc(n)}</h2>${sq('x','close','Close')}</div><hr><div class="stack">${s}</div>`;$('modal').showModal();$('modal').scrollTop=0}
 const imageURLs=new Map()
 function assetURL(data){
@@ -79,10 +112,10 @@ function navGroup(group,links){
  return `<button class="navtitle${current?' currentGroup':''}" type="button" id="navToggle-${group}" data-act="navGroup:${group}" aria-expanded="${open}" aria-controls="navPanel-${group}"><span>${group}</span>${ic('right',15)}</button>
  <div class="navPanel" id="navPanel-${group}"${open?'':' hidden'}>${rows}</div>`
 }
-function nav(){return `<div class="logo"><img width="39" height="39" src="data:image/png;base64,@@PROGRAM_ICON@@" alt="" aria-hidden="true"><div>PokePulse<small>PokeMMO</small></div></div>`+Object.entries(navs).map(([group,links])=>navGroup(group,links)).join('')+`<div class="foot">${BL.mini()}${updatePrompt('sidebarUpdate')}${btn(helpText('Check for updates','Buscar actualizaciones'),'checkUpdates','update','nav updateControl')}${btn('Settings','go:Settings','settings','nav '+(page=='Settings'?'active':''))}<button class="freeLink" data-act="disclosure">Free use &amp; rights</button><div class="local"><i class="dot"></i>${canSave?'Saved locally':'Session only'} <small style="margin-left:auto">V2.1</small></div></div>`}
+function nav(){return `<div class="logo"><img width="39" height="39" src="data:image/png;base64,@@PROGRAM_ICON@@" alt="" aria-hidden="true"><div>PokePulse<small>PokeMMO</small></div></div>`+Object.entries(navs).map(([group,links])=>navGroup(group,links)).join('')+`<div class="foot">${BL.mini()}${updatePrompt('sidebarUpdate')}${btn(helpText('Check for updates','Buscar actualizaciones'),'checkUpdates','update','nav updateControl')}${btn('Settings','go:Settings','settings','nav '+(page=='Settings'?'active':''))}<button class="freeLink" data-act="disclosure">Free use &amp; rights</button><div class="local"><i class="dot"></i>${canSave?'Saved locally':'Session only'} <small style="margin-left:auto">V2.2</small></div></div>`}
 
-function bar(){return `<div class="mobile">${sq('menu','menu','Navigation')}</div>${backControl()}<div class="find">${ic('find')}<input id="search" autocomplete="off" aria-label="Global search" placeholder="Search everything…"><kbd data-help>${esc(state.hotkey)}</kbd><div id="suggest"></div></div><div class="grow wide"></div><button hidden id="ppVisionLight" class="chip" data-act="go:PulseVision" title="PulseVision">${ic('vision',16)} ON</button><button class="langSwitch chip" data-act="switchLanguage" aria-label="Switch language" title="English / Español">${state.language==='es'?'EN':'ES'}</button>${replayButton()}${btn('Saved','saved','pin','wide muted')}${btn('','pulse:overlay','window','square',helpText('Compact overlay','Ventana flotante'))}${sq('palette','palette','Color themes')}${sq('clock','go:Timers','Timers',state.timers.some(t=>t.until>Date.now()))}${btn(esc(state.name[0]||'P').toUpperCase(),'go:Settings','','avatar wide','Settings')}`}
-function render(reset=false){document.documentElement.lang=state.language;theme();$('side').className='';$('side').innerHTML=nav();$('bar').innerHTML=bar();$('view').innerHTML=wikiPin()+({Dashboard:Pulse.view,Journey:Journey.view,PulseVision:PulseVision.view,BoxLens:BoxLens.view,ShinyLens:ShinyLens.view,BreedingLens:BreedingLens.view,MarketLens:MarketLens.view,'Pokémon builds':profile,'Pokédex':dex,'Pokémon finder':finder,'Team planner':team,BattleLens:BL.view,'Type chart':typeChart,'Field guide':fieldGuide,'Calculators':calc,'Timers':timers,'Wiki':wiki,'Locations':Places.view,'Mod studio':studio,'Settings':settings}[page])()+`<div class="subtle"><b>PokePulse V2.1</b> · Free, independent PokeMMO companion · ${btn('Free use & rights','disclosure','','small accent')} ·  ${btn('Sources & limits','sources','','small')}</div>`;rememberPage();if(page==='Locations')Places.reveal();BL.mounted();PulseVision.mounted();Pulse.mounted();syncDiscord();refreshUpdates();if(reset)window.scrollTo(0,0);if(page==="Team planner"&&$("rail"))$("rail").scrollLeft=railLeft;if(page=='Calculators')compute();tick()}
+function bar(){return `<div class="mobile">${sq('menu','menu','Navigation')}</div>${backControl()}<div class="find">${ic('find')}<input id="search" autocomplete="off" aria-label="Global search" placeholder="Search everything…"><kbd data-help>${esc(state.hotkey)}</kbd><div id="suggest"></div></div><div class="grow wide"></div><button hidden id="ppVisionLight" class="chip" data-act="go:PulseVision" title="PulseVision">${ic('vision',16)} ON</button><button class="langSwitch chip" data-act="switchLanguage" aria-label="${translate('Switch language')}" title="${translate('Switch language')}" translate="no">${state.language==='zh-CN'?'中文':state.language.slice(0,2).toUpperCase()}</button>${replayButton()}${btn('Saved','saved','pin','wide muted')}${btn('','pulse:overlay','window','square',helpText('Compact overlay','Ventana flotante'))}${sq('palette','palette','Color themes')}${sq('clock','go:Timers','Timers',state.timers.some(t=>t.until>Date.now()))}${btn(esc(state.name[0]||'P').toUpperCase(),'go:Settings','','avatar wide','Settings')}`}
+function render(reset=false){document.documentElement.lang=state.language;theme();$('side').className='';$('side').innerHTML=nav();$('bar').innerHTML=bar();$('view').innerHTML=wikiPin()+tourToolbar()+({Dashboard:Pulse.view,Journey:Journey.view,PulseVision:PulseVision.view,BoxLens:BoxLens.view,ShinyLens:ShinyLens.view,BreedingLens:BreedingLens.view,MarketLens:MarketLens.view,'Pokémon builds':profile,'Pokédex':dex,'Pokémon finder':finder,'Team planner':team,BattleLens:BL.view,'Type chart':typeChart,'Field guide':fieldGuide,'Calculators':calc,'Timers':timers,'Wiki':wiki,'Locations':Places.view,'Mod studio':studio,'Settings':settings}[page])()+`<div class="subtle"><b>PokePulse V2.2</b> · Free, independent PokeMMO companion · ${btn('Free use & rights','disclosure','','small accent')} ·  ${btn('Sources & limits','sources','','small')}</div>`;rememberPage();if(page==='Locations')Places.reveal();BL.mounted();PulseVision.mounted();Pulse.mounted();syncDiscord();refreshUpdates();if(reset)window.scrollTo(0,0);if(page==="Team planner"&&$("rail"))$("rail").scrollLeft=railLeft;if(page=='Calculators')compute();tick()}
 function go(n){page=n;render(true)}
 function openP(n,t='Builds'){if(!D[n])return;id=+n;tab=t;role=0;mFilter='';go('Pokémon builds')}
 function toggle(a,x){if(a.includes(x))a.splice(a.indexOf(x),1);else a.unshift(x);save()}
@@ -101,7 +134,7 @@ if(more.length){
  a.splice(offset,0,...more.slice(0,4).map(x=>x.slice(0,3)));a.length=Math.min(11,a.length)
 }
 function score([n,act,_t,p]){return p?.id===+q||key(n)==k?2:key(n).startsWith(k)?1:0}
-$('suggest').innerHTML=a.map(([n,act,t,p])=>btn((p?pic(p,'itm'):ic(act.startsWith('place:')?'map':t=='Move'?'zap':'bag'))+'<span class="grow">'+esc(n)+'</span><small>'+t+'</small>',act,'','suggest')).join('')+btn('Find by purpose or move combination','find:'+q,'scope','suggest')}
+$('suggest').innerHTML=a.map(([n,act,t,p])=>btn((p?pic(p,'itm'):ic(act.startsWith('place:')?'map':t=='Move'?'zap':'bag'))+'<span class="grow" translate="no">'+esc(n)+'</span><small>'+t+'</small>',act,'','suggest')).join('')+btn('Find by purpose or move combination','find:'+q,'scope','suggest')}
 let abilities
 async function start(){
 let base=$('payload').textContent.trim(),bytes=Uint8Array.from(atob(base),x=>x.charCodeAt(0));$('payload').remove()
@@ -113,5 +146,5 @@ if(viaLauncher){
  // This heartbeat only keeps the local launcher alive.
  setInterval(()=>fetch('./keep',{credentials:'omit',cache:'no-store',redirect:'error'}).catch(()=>{}),60000)
 }
-wikiIdx=state.history.length-1;Pulse.init();restorePage();startDiscord();render();setInterval(tick,1000)
+wikiIdx=state.history.length-1;Pulse.init();restorePage();startDiscord();render();lastLocalState=JSON.stringify(state);setInterval(tick,1000)
 }

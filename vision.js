@@ -82,7 +82,7 @@ const PulseVision=(()=>{
      <div class="visionCoordinates">${coordinates.map((name,i)=>`<label class="field">${name}<input id="pvRegion${i}" type="number" value="${r[i]??''}" min="${i<2?0:2}" max="100" step="1" ${locked}></label>`).join('')}</div>
      <div class="two">
       <label class="field">${t('Game text language','Idioma del texto del juego')}
-       <select id="pvLanguage" ${locked}>${languages.map((value,i)=>option(value,[t('App language','Idioma de la aplicación'),'English','Español'][i],c.language)).join('')}</select>
+       <select id="pvLanguage" ${locked}>${languages.map((value,i)=>option(value,[(state.language==='en'||state.language==='es'?t('App language','Idioma de la aplicación'):'Auto · English'),'English','Español'][i],c.language)).join('')}</select>
       </label>
       <label class="field">${t('Repeat every','Intervalo de lectura')}
        <select id="pvPeriod" ${locked}>${rates.map(value=>option(value,`${value/1000} s`,c.period)).join('')}</select>

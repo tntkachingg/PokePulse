@@ -1,4 +1,4 @@
-PokePulse V2.1  |  Windows portable edition
+PokePulse V2.2  |  Windows portable edition
 
 Select a sidebar heading to hide or show its links. Each character keeps
 its own layout. Use Tab and Enter or Space to do this with the keyboard.
@@ -16,7 +16,7 @@ Select a place in the Wiki for landmarks, encounters and item sources.
 Settings > Start with PokeMMO is off by default. Enable it to run a local
 watcher at Windows sign-in. It follows this copy of PokePulse.exe. Turn it
 off before moving or deleting the folder. It never enables screen reading.
-Automatic minimize and close options require Microsoft Edge.
+Minimize and close options apply to game-started windows.
 
 Choose BattleLens below Team planner and select Load practice battle.
 Use BattleLens tutorial for help. Game-window OCR is experimental and off
@@ -46,8 +46,8 @@ To show your activity, sign in to Discord desktop and turn on Discord Rich
 Presence in Settings. This shares the icon of N from Pokémon Black and White,
 the current section and elapsed time. Sharing starts off.
 
-New users get a five-step tutorial. Use Skip or Esc to dismiss it.
-Choose Tutorial beside ES or EN to replay it. Ignore all help prompts
+New users get a 14-step tutorial. Use Skip or Esc to dismiss it.
+Choose Tutorial beside the language button to replay it. Ignore all help prompts
 is available in the tutorial and Settings. Alerts are controlled separately.
 
 Back returns to earlier pages. Check for updates in Settings or the sidebar.
@@ -67,12 +67,11 @@ https://github.com/tntkachingg/PokePulse/releases/latest. The old updater
 cannot follow the repository rename. Export a backup in Settings, close the
 old windows and give the old launcher up to five minutes to exit. Extract the
 ZIP and run PokePulse.exe from the extracted folder with the same Windows
-account and browser profile. See README.md and CHANGELOG.md for details.
+account. See README.md and CHANGELOG.md for details.
 
-Use Windows 10 or 11 with .NET Framework 4.8. The
-launcher opens an Edge app window or uses your default browser if Edge is
-unavailable. Windows and the browser are system requirements. This is an
-unsigned build.
+Run PokePulse.exe on x64 Windows 10 or 11 with .NET Framework 4.8
+and Microsoft WebView2 Evergreen Runtime. PokePulse opens in its own
+desktop window. This build is unsigned.
 
 The app runs on this computer at 127.0.0.1 on port 50665. It requires no
 internet connection for the bundled data. Update checks, online reports and
@@ -80,10 +79,17 @@ external links require internet access. After you close the last window the loca
 launcher exits within about five minutes. Opening the EXE again during
 that period reopens the app.
 
-Settings and teams are saved in your browser profile. To transfer them
-from another copy, use Settings > Export local backup in the old app and
-Settings > Restore PokePulse backup in this one. Desktop notifications
-start off. Enable them under Timers and leave the window open for alerts.
+Moving from a browser version? Choose Settings > General > Open transfer
+page and export all characters from your original browser profile. Return
+to the desktop window and use Import previous profiles. You can also import
+an existing one-character backup. The old data stays in your browser.
+
+Settings > Sounds has 16 event controls, volume, preview and local clips.
+Use the language button to select English, Spanish, Brazilian Portuguese,
+French, German, Italian or Simplified Chinese. OCR reads English or Spanish.
+New characters start with sound and desktop notifications off.
+For a locked update, close other copies and retry with the launcher open.
+If the update is already installed, save your work and choose Reload now.
 
 Optional tools
 
@@ -104,7 +110,7 @@ Pokémon and its artwork belong to their respective rights holders.
 En español
 
 Extrae el ZIP y abre PokePulse.exe. El archivo contiene la aplicación
-y sus datos. Pulsa ES en la barra superior para usar la interfaz en
+y sus datos. Elige Español en la barra superior para usar la interfaz en
 español. Repite el tutorial junto al botón de idioma o pulsa Omitir.
 Activa Omitir todos los avisos de ayuda en Ajustes. Las herramientas de la
 carpeta Optional se pueden usar por separado.

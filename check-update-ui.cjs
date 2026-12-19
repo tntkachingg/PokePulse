@@ -4,6 +4,72 @@ const source=fs.readFileSync('updates.js','utf8')
 const host='http://127.0.0.1:50665', session='0'.repeat(32)
 const latest='https://api.github.com/repos/tntkachingg/PokePulse/releases/latest'
 const versionKey='pokepulse-last-running-version'
+// Simulate a second window, a retry after a lock, a missed response, and launcher restart.
+async function checkInstallRecovery(){
+ for(const mode of ['stale','lost','unavailable','transient','attached','partial','lock','normal','recheck']){
+  const tag='V5.6',current='V2.1',hash='a'.repeat(64)
+  let version=mode==='stale'?tag:current,posts=0,probes=0,reads=0,reloads=0
+  const fields={updateNotice:{},sidebarUpdate:{},settingsUpdate:{}}
+  const data=new Map()
+  const state={autoInstall:false,updateAlerts:true,language:'en'}
+  const c=vm.createContext({state,icons:{},canSave:true,AbortController,clearTimeout(){},setInterval(){},setTimeout(fn,d){if(d<=3000)queueMicrotask(fn)},
+   location:{origin:host,pathname:'/pokepulse/'+session+'/',reload(){reloads++}},
+   $:id=>fields[id]||null,dialog(){},toast(){},esc:String,ic:()=>'',sq:()=>'',btn:n=>n,helpText:a=>a,save(){},
+   localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},
+   fetch:async(url,opt)=>{
+    if(url===latest){
+     reads++
+     const names=mode==='partial'?['PokePulse.html']:['PokePulse.html','PokePulse-Windows.zip','PokePulse-Portable.zip']
+     return {ok:true,json:async()=>({tag_name:tag,draft:false,prerelease:false,assets:names.map(name=>({name,size:1234,state:'uploaded',digest:'sha256:'+hash,browser_download_url:'https://github.com/tntkachingg/PokePulse/releases/download/'+tag+'/'+name}))})}
+    }
+    if(url==='./package'){
+     probes++
+     if(mode==='unavailable'||(mode==='transient'&&probes===1))throw Error('offline')
+     if(mode==='recheck'&&probes===2)version=tag
+     if(mode==='attached'&&probes>=3)version=tag
+     const status=mode==='attached'&&version!==tag?'installing':mode==='lock'&&posts===1?'locked':'idle'
+     return {ok:true,json:async()=>({edition:'windows',version,status})}
+    }
+    assert.equal(url,'./install/'+tag)
+    assert.equal(opt.headers['X-PokePulse-Update'],hash)
+    posts++
+    if(mode==='lock'&&posts===1)return {status:202}
+    version=tag
+    if(mode==='lost')throw Error('restart interrupted POST')
+    return {status:202}
+   }})
+  const run=code=>vm.runInContext(code,c)
+  run(source.replace(/^const appVersion=.*$/m,"const appVersion='V2.1'"))
+  await run('checkUpdates(true)')
+  await new Promise(resolve=>setImmediate(resolve))
+  if(mode==='unavailable'||mode==='partial'){
+   assert.equal(posts,0)
+   assert.doesNotMatch(run('updateContent()'),/download href|Install Windows update/i)
+   assert.match(run('updateContent()'),/Try again|Reconnect|check again/i)
+   continue
+  }
+  if(!['stale','attached'].includes(mode)){
+   assert.match(run('updateContent()'),/Install Windows update/)
+   assert.doesNotMatch(run('updateContent()'),/download href/)
+   await Promise.all([run('installUpdate()'),run('installUpdate()')])
+   if(mode==='lock'){
+    assert.match(run('updateContent()'),/holding a package file/)
+    await run('installUpdate()')
+   }
+  }
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(posts,['stale','attached','recheck'].includes(mode)?0:mode==='lock'?2:1,mode)
+  assert.match(run('updateContent()'),/Reload now/,mode)
+  assert.match(fields.updateNotice.innerHTML,/Reload now/,mode)
+  assert.equal(reloads,0)
+  const oldReads=reads
+  await run('checkUpdates(true)')
+  assert.equal(reads,oldReads,mode)
+  await run('reloadUpdate()')
+  assert.equal(reloads,1,mode)
+ }
+ console.log('Updater recovered from locked files, a lost response, missing assets, stale pages and concurrent installs')
+}
 async function scenario(edition,options={}){
  const tag='V4.12.3', posts=[],files=['PokePulse.html','PokePulse-Portable.zip','PokePulse-Windows.zip']
  const result={tag_name:tag,draft:false,prerelease:false,assets:files.map((name,i)=>({
@@ -158,6 +224,12 @@ async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,
  return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
 }
 async function checkChangelog(){
+ const v22=await changelog({version:'V2.2',previous:'V2.1',launcherVersion:'V2.2.0'})
+ assert.match(v22.html,/Five new interface languages/)
+ v22.translate()
+ assert.match(v22.html,/cinco nuevos idiomas/)
+ v22.dismiss()
+ assert.equal(v22.html,'')
  const v21=await changelog({version:'V2.1',previous:'V2.0',launcherVersion:'V2.1.0'})
  assert.match(v21.html,/sidebar heading/)
  v21.translate()
@@ -219,6 +291,7 @@ async function checkChangelog(){
  await scenario('portable',{locked:true})
  await scenario('portable',{status:409})
  await scenario('windows',{status:502})
+ await checkInstallRecovery()
  await checkChangelog()
  console.log('Updater UI passed launch and daily checks, tutorial deferral, edition selection, opt-out, legacy, handoff, reload, failure notices, browser data preservation and one-time bilingual release notes')
 })().catch(e=>{console.error(e);process.exitCode=1})

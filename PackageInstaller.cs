@@ -65,12 +65,30 @@ internal static class PackageInstaller {
   using(var sha=System.Security.Cryptography.SHA256.Create())
    return BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
  }
+ // A Studio export from an older build could use the same filename.
+ static bool StarterLabels(Stream stream){
+  try{
+   using(var archive=new ZipArchive(stream,ZipArchiveMode.Read)){
+    var info=archive.GetEntry("info.xml");
+    if(info==null||info.Length<1||info.Length>16384)return false;
+    var settings=new System.Xml.XmlReaderSettings{DtdProcessing=System.Xml.DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=16384};
+    using(var reader=System.Xml.XmlReader.Create(info.Open(),settings)){
+     reader.MoveToContent();
+     return reader.Name=="resource"&&reader.GetAttribute("name")=="PokePulse Starter Labels"&&reader.GetAttribute("author")=="PokePulse";
+    }
+   }
+  }catch(InvalidDataException){return false;}catch(System.Xml.XmlException){return false;}
+ }
  static void Stage(string root,string name,ZipArchive zip,string tag,List<Change> changes){
   string path=Path.Combine(root,name.Replace('/',Path.DirectorySeparatorChar));
   bool exe=name=="PokePulse.exe";
   if(!exe&&name!="PokePulse.html"&&!File.Exists(path))return;
   var parent=Path.GetDirectoryName(path);
   if((File.GetAttributes(parent)&FileAttributes.ReparsePoint)!=0)throw new UnauthorizedAccessException();
+  if(name.EndsWith(".zip",StringComparison.Ordinal)){
+   if((File.GetAttributes(path)&(FileAttributes.ReparsePoint|FileAttributes.Directory))!=0)throw new UnauthorizedAccessException();
+   using(var old=File.OpenRead(path))if(!StarterLabels(old))return;
+  }
   SafeFile(path);
   var member=zip.GetEntry(name);
   Require(member!=null);
@@ -80,8 +98,7 @@ internal static class PackageInstaller {
    Require(head.StartsWith("<!doctype html>",StringComparison.OrdinalIgnoreCase)&&
      head.Contains("<title>PokePulse V"+tag.TrimStart('v','V')+" · PokeMMO companion</title>"));
   }else if(name.EndsWith(".zip",StringComparison.Ordinal)){
-   using(var labels=new ZipArchive(new MemoryStream(bytes),ZipArchiveMode.Read))
-    Require(labels.GetEntry("info.xml")!=null);
+   using(var labels=new MemoryStream(bytes))Require(StarterLabels(labels));
   }else if(!exe){
    Require(FileVersionInfo.GetVersionInfo(path).ProductName=="PokePulse");
   }

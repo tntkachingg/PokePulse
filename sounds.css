@@ -1,0 +1,20 @@
+
+.audioTabs{display:flex;align-items:center;gap:6px;padding:4px;background:var(--soft);border-radius:14px;width:fit-content;max-width:100%}
+.audioTabs .chip{min-height:38px;padding-inline:18px;border-radius:11px}
+.audioTabs .chip.on{background:var(--panel);color:var(--accent);border-color:var(--accent)}
+.audioRange{display:flex;align-items:center;gap:10px;min-width:0}
+.audioRange input{padding:0;flex:1;width:120px;max-width:240px;min-width:65px;accent-color:var(--accent);cursor:pointer}
+.audioRange output{width:4.3ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.soundLine{display:grid;align-items:center;gap:11px;grid-template-columns:minmax(145px,1.35fr) minmax(122px,1fr) minmax(124px,1fr) minmax(185px,1.7fr);border-top:1px solid var(--line);padding:13px 0 5px}
+.soundLine select{min-width:0;width:100%;text-overflow:ellipsis}
+.soundLine .helpSwitch{align-items:center;min-width:0;overflow-wrap:anywhere}
+.soundLine .helpSwitch input{flex:none}
+.soundFile{grid-column:1/-1;overflow-wrap:anywhere}
+.audioUpload{position:relative;cursor:pointer;overflow:hidden}
+.audioUpload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.audioUpload:focus-within{outline:2px solid var(--accent)}
+.profileIntro{padding:10px var(--inset);color:var(--accent)}
+.profileIntro summary{cursor:pointer}
+.profileIntro .stack{margin-top:12px}
+@media(max-width:1170px){.soundLine{grid-template-columns:minmax(140px,1fr) minmax(155px,1fr)}}
+@media(max-width:590px){.soundLine{grid-template-columns:minmax(0,1fr)}.audioTabs .chip{padding-inline:9px}}

@@ -73,7 +73,7 @@ const BCalcs=(()=>{
  const optsFor=(values,active)=>values.map(([id,name])=>`<option value="${esc(id)}"${String(id)===String(active)?' selected':''}>${esc(name)}</option>`).join('');
  const selection=(label,action,options)=>`<label class="field">${esc(label)}<select data-bl-calc="${action}">${options}</select></label>`;
  const range=(min,max)=>min===max?String(min):min+'–'+max;
- const formatPct=n=>`${Number(n.toFixed(1)).toLocaleString(state.language==='es'?'es':'en')}%`;
+ const formatPct=n=>`${Number(n.toFixed(1)).toLocaleString(state.language||'en')}%`;
  const pokemon=mon=>D[mon?.id]?.n||'—';
  const caption=(text,value)=>`<div><small>${esc(text)}</small><div><b>${esc(value)}</b></div></div>`;
  const allyLabel=()=>t('Ally','Aliado');

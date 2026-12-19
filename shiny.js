@@ -14,7 +14,7 @@ const ShinyLens=(()=>{
   return {target:D[h.target],count:h.total,seconds,rate:seconds?Math.round(h.total*3600/seconds):0,pp:s.pp,probability:-Math.expm1(h.logP)*100,active:!!running}
  }
  function pause(){const h=get().hunt;h.seconds=duration(h);running=0}
- function checkpoint(){if(running){const h=get().hunt,seconds=Math.floor((Date.now()-running)/1000);h.seconds+=seconds;running+=seconds*1000}}
+ function checkpoint(){if(running){const h=get().hunt,seconds=Math.floor((Date.now()-running)/1000);h.seconds+=seconds;running+=seconds*1000;return seconds>0}return false}
  function redraw(){if(page==='ShinyLens')render()}
  function add(ids,manual=false){
   if(!Array.isArray(ids)||!ids.length||ids.length>5||!ids.every(id=>Number.isInteger(id)&&D[id]))return false
@@ -76,7 +76,7 @@ const ShinyLens=(()=>{
  function warn(){
   shown=true
   const body=t('Possible shiny! Check the game before continuing.','¡Posible variocolor! Revisa el juego antes de continuar.')
-  toast(body);Pulse.sound()
+  toast(body);Pulse.sound('shiny')
   if(state.desktopAlerts===true&&notificationAccess()==='granted')try{new Notification('ShinyLens',{body,tag:'pulse-shiny'})}catch{}
  }
  function ingest(text,kind='wild',automatic=false){

@@ -31,7 +31,7 @@ const AutoLaunch=(()=>{
    ${fields.map(key=>`<label class="helpSwitch"><input type="checkbox" id="${id(key)}" data-auto-launch="${key}" ${settings[key]?'checked':''} ${canEdit()?'':'disabled'} ${key==='enabled'?'aria-describedby="autoLaunch-details"':''}>${t(...options[key])}</label>`).join('')}
    <small id="autoLaunch-status" role="status">${message()}</small>
    <div id="autoLaunch-retryRow" ${canRetry()?'':'hidden'}><button type="button" id="autoLaunch-retry" class="chip">${t('Try again','Reintentar')}</button></div>
-   <p>${t('Minimizing and closing the automatic window require Microsoft Edge. BattleLens screen reading starts only when you choose Start tracking.','Para minimizar y cerrar la ventana automática se requiere Microsoft Edge. La lectura de pantalla de BattleLens solo comienza al pulsar Iniciar lectura.')}</p>
+   <p>${typeof uiExtra==='function'?uiExtra(53):t('Screen reading starts only when you enable it.','La lectura de pantalla de BattleLens solo comienza al pulsar Iniciar lectura.')}</p>
   </div>`,'stack tight')
  }
  function refresh(){
@@ -67,7 +67,7 @@ const AutoLaunch=(()=>{
   finally{clearTimeout(timeout);busy=false;refresh()}
  }
 
- // A nonce titles this one Edge window while the launcher establishes ownership.
+ // A nonce titles this one desktop window while the launcher establishes ownership.
  // A history-state marker keeps the edit guard on reloads without reusing the nonce.
  const hash=isWindowsLauncher?location.hash:''
  const launch=/^#startup=([0-9a-f]{32})&battle=([01])$/.exec(hash)
@@ -90,11 +90,16 @@ const AutoLaunch=(()=>{
   }
   document.addEventListener('input',remember,true)
   document.addEventListener('change',remember,true)
-  window.addEventListener('beforeunload',e=>{
+  const dirty=()=>{
+   if(window.pokePulseImportComplete)return false
    const battle=BL.current
    const unsavedBattle=battle?.dirty&&!battle.sample&&!battle.saved
    const editedField=[...edited].some(field=>field.isConnected&&!field.closest('dialog:not([open])'))
-   if(!unsavedBattle&&!editedField)return
+   return !!(unsavedBattle||editedField)
+  }
+  if(window.pokePulseDesktop)window.pokePulseCanClose=()=>!dirty()||confirm(uiExtra('Close this window with unsaved changes?'))
+  window.addEventListener('beforeunload',e=>{
+   if(!dirty())return
    e.preventDefault()
    e.returnValue=true
   })
@@ -110,7 +115,7 @@ const AutoLaunch=(()=>{
    if(e.target.id==='autoLaunch-retry'&&canRetry())request()
   })
   window.addEventListener('focus',()=>{if($('autoLaunch-status')&&status!=='unsupported')request()})
-  if(autoWindow)protectEdits()
+  if(autoWindow||window.pokePulseDesktop)protectEdits()
   if(openBattle){BL.restoreTab('live');go('BattleLens')}
   request()
   return autoWindow||openBattle

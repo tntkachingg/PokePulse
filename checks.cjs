@@ -194,20 +194,48 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  showTour(true);assert(!box.open)
  returningTrainer=false
  showTour(true);assert(box.open);assert(snapshot.tutorialSeen)
- assert.match(box.innerHTML,/Step 1 of 5/);assert.match(bar(),/switchLanguage[^]*?<\/button><button [^>]+data-act="tutorial"/)
+ assert.match(box.innerHTML,/Step 1 of 14/);assert.match(bar(),/switchLanguage[^]*?<\/button><button [^>]+data-act="tutorial"/)
  act('tourNext');assert.match(box.innerHTML,/Find a catcher/)
- act('tourBack');assert.match(box.innerHTML,/Step 1 of 5/)
- act('tourLang');assert.match(box.innerHTML,/Paso 1 de 5/);assert.match(box.innerHTML,/Omitir todos los avisos/)
+ act('tourBack');assert.match(box.innerHTML,/Step 1 of 14/)
+ guideChange('tourLang','es');assert.match(box.innerHTML,/Paso 1 de 14/);assert.match(box.innerHTML,/Omitir todos los avisos/)
  act('tourSkip');assert(!box.open);showTour(true);assert(!box.open)
  setHelpQuiet(true);assert(snapshot.ignoreHelp);state.tutorialSeen=false;showTour(true);assert(!box.open)
  act('tutorial');assert(box.open);assert.match(box.innerHTML,/id="tourQuiet" checked/)
- for(let n=1;n<=5;n++){
-  assert(box.innerHTML.includes('Paso '+n+' de 5'))
-  if(n===5)assert(box.innerHTML.includes('Finalizar'))
+ for(let n=1;n<=helpSteps.length;n++){
+  assert(box.innerHTML.includes('Paso '+n+' de '+helpSteps.length))
+  if(n===helpSteps.length)assert(box.innerHTML.includes('Finalizar'))
   act('tourNext')
  }
  assert(!box.open);assert(state.ignoreHelp)
  assert.match(settings(),/id="ignoreHelp" checked/)
+ for(const name of tourNames.slice(1)){
+  const pages=tourPages(name)
+  assert(pages.length>=3)
+  showTour(true,name);assert(!box.open)
+  for(const lang of ['en','es']){
+   state.language=lang
+   act('moduleTour:'+name)
+   assert(box.open)
+   for(let i=0;i<pages.length;i++){
+    assert.equal(tourBook,name)
+    assert.equal(tourStep,i)
+    assert(box.innerHTML.includes('id="tourText">'+helpText(...pages[i].body)))
+    assert.doesNotMatch(box.innerHTML,/undefined|NaN|\[object Object\]/)
+    act('tourNext')
+   }
+   assert(!box.open)
+  }
+ }
+ assert.equal(PulseVision.running,false)
+ act('tutorial');guideChange('tourGuide','ThreatLens');guideChange('tourChapter','2')
+ assert.equal(tourStep,2);assert.equal(tourBook,'ThreatLens')
+ guideChange('tourGuide','constructor');assert.equal(tourBook,'ThreatLens')
+ act('tourSkip')
+ state.v2.tourSeen=[];setHelpQuiet(false);showTour(true,'BoxLens');assert(box.open)
+ act('tourSkip');showTour(true,'BoxLens');assert(!box.open)
+ assert.deepEqual(Pulse.restoreData(Pulse.backup().data.v2).tourSeen,['BoxLens'])
+ setHelpQuiet(true)
+ console.log('Bilingual tutorial directory passed',tourNames.map(name=>name+' '+tourPages(name).length).join(', '))
  const savedHelp=JSON.stringify({project065:1,data:state})
  setHelpQuiet(false);assert(!snapshot.ignoreHelp)
  await restore({size:savedHelp.length,text:async()=>savedHelp},true)

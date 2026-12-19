@@ -33,7 +33,7 @@ const MarketLens = (() => {
  let pickupChoice = ''
  let profit = null
 
- const t = (en, es) => state.language === 'es' ? es : en
+ const t = typeof uiPair==='function'?uiPair:((en, es) => state.language === 'es' ? es : en)
  const plotsDue = n => n+' '+(n===1?t('plot due','parcela pendiente'):t('plots due','parcelas pendientes'))
  const money = amount => amount == null ? '—' : `¥${Number(amount).toLocaleString(t('en-US','es-ES'),{maximumFractionDigits:2})}`
  const when = ts => new Date(ts).toLocaleString(t('en-US','es-ES'),{dateStyle:'medium',timeStyle:'short'})

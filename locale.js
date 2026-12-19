@@ -1,6 +1,6 @@
 const es=Object.create(null)
 words('Search everything…|Buscar en todo…|Dashboard|Panel|Journey|Viaje|Workshops|Talleres|Trainer|Entrenador|Compact overlay|Ventana flotante')
-function languageNote(){return `<p>${state.language==='es'?'La interfaz está en español. La base de datos, los nombres de movimientos y habilidades, los informes y algunas guías se conservan en inglés.':'Choose a display language. Game data, move and ability names, reports and some guides stay in English.'}</p>`}
+function languageNote(){return '<p>'+uiPair('Choose a display language. Game data, move and ability names, reports and some guides stay in English.','La interfaz está en español. La base de datos, los nombres de movimientos y habilidades, los informes y algunas guías se conservan en inglés.')+' PulseVision / BattleLens OCR · '+uiPair('English or Spanish game text only.','Solo se reconoce el texto del juego en inglés o español.')+'</p>'}
 function words(block){
  for(let line of block.trim().split(/\r?\n/)){
   let parts=line.trim().split('|')
@@ -68,9 +68,10 @@ Use your own values for prices, odds and modifiers.|Introduce tus propios precio
 Create an optional resource ZIP. Your installation stays untouched.|Crea un ZIP de recursos opcional sin modificar la instalación.|Beginner|Principiante|Shiny Hunter|Cazador de variocolor|Breeder|Criador|Farmer|Recolector|Completionist|Coleccionista|Accessibility|Accesibilidad|All-in-one|Todo en uno|Original item labels|Etiquetas de objetos|Personal sprite pack|Paquete de sprites personal|PNG annotations|Anotaciones PNG|Battle image scale|Escala en combate|Shiny marker|Marca de variocolor|Package preview|Vista previa del paquete|Experimental|Experimental|Save configuration|Guardar configuración|Load a PokePulse configuration|Cargar configuración de PokePulse|Installation|Instalación|Build ZIP|Crear ZIP|Breeding braces|Brazales de crianza|Vitamins & EV berries|Vitaminas y bayas de EV|Healing & PP|Curación y PP|Repel steps|Pasos del repelente|TM / HM type & category|Tipo y categoría de MT / MO|Defensive types|Tipos defensivos|Type weaknesses|Debilidades de tipo|Resists & immunities|Resistencias e inmunidades|Base Speed|Velocidad base|Stat total|Total de estadísticas|EV reward|EV obtenidos|Possible held item|Posible objeto equipado|Hunt risk symbol|Símbolo de riesgo|High-contrast shiny star|Estrella de alto contraste|Shiny glow border|Borde luminoso|Egg group on party icons|Grupo de huevo en los iconos|Theme palette|Paleta de colores|English text overrides|Cambios en textos ingleses
 `)
 function translate(s){
- if(state.language!=='es'||!s||typeof s!=='string')return s
+ if(state.language==='en'||!s||typeof s!=='string')return s
  let value=s.trim()
  if(!value)return s
+ if(state.language!=='es')return s.replace(value,()=>uiPair(value,value))
  let t=es[value]
  if(!t)t=value.replace(/^(\d+) results$/, '$1 resultados').replace(/^([\d,]+) items?$/,'$1 objetos').replace(/^(\d+) methods?$/,'$1 métodos').replace(/^(\d+) saved$/,'$1 guardados').replace(/^(.*)× Weak$/,'$1× Débil').replace(/^(.*)× Resistant$/,'$1× Resistente')
  .replace(/^(.*)% female$/,'$1% hembra').replace(/^How to get /,'Cómo conseguir a ').replace(/^Learnset · /,'Movimientos · ').replace(/^Move (\d)$/,'Movimiento $1')
@@ -87,6 +88,7 @@ function localize(root){
  function visit(n){
   if(n.nodeType===3){let t=translate(n.data);if(t!==n.data)n.data=t;return}
   if(n.nodeType!==1||['DATALIST','TEXTAREA','SCRIPT','STYLE','svg','IMG'].includes(n.tagName)||n.getAttribute('translate')==='no')return
+  if(n.tagName==='OPTION'&&!n.hasAttribute('value'))n.value=n.value
   if(n.matches('input,button,select,a,div'))for(let a of ['placeholder','title','aria-label'])if(n.hasAttribute(a))n.setAttribute(a,translate(n.getAttribute(a)))
   for(let child=n.firstChild;child;child=child.nextSibling)visit(child)
  }
@@ -95,7 +97,7 @@ function localize(root){
 function initTranslations(){
  if(typeof MutationObserver==='undefined')return
  const observer=new MutationObserver(changes=>{
-  if(state.language!=='es')return
+  if(state.language==='en')return
   for(const m of changes)for(const node of m.addedNodes)localize(node)
  })
  observer.observe(document.body,{childList:true,subtree:true})

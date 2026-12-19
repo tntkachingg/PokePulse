@@ -1,5 +1,5 @@
 // A release can only come from the public PokePulse repository.
-const appVersion='V2.1'
+const appVersion='V2.2'
 const channel='tntkachingg/PokePulse'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'
@@ -9,6 +9,12 @@ const launcherRoute=typeof location!=='undefined'&&location.origin==='http://127
 const viaLauncher=!!launcherRoute
 const windowsZIPs={portable:'PokePulse-Portable.zip',windows:'PokePulse-Windows.zip'}
 const releaseNotes={
+ 'V2.2':[
+  ["PokePulse now runs in its own Windows window. Use Settings → Sounds to customize audio.","PokePulse ahora tiene su propia ventana de Windows. Personaliza el audio en Ajustes → Sonidos."],
+  ['Reload the installed update without downloading the same files again.','Vuelve a cargar la actualización instalada sin descargar de nuevo los mismos archivos.'],
+  ['Choose a tutorial or jump to a chapter.','Elige un tutorial o salta a un capítulo.'],
+  ['Five new interface languages are available in Settings.','Hay cinco nuevos idiomas de interfaz en Ajustes.']
+ ],
  'V2.1':[
   ['Select a sidebar heading to hide or show its links.','Selecciona un encabezado de la barra lateral para ocultar o mostrar sus enlaces.'],
   ['Each character remembers which sections you closed. Settings and updates always stay available.','Cada personaje recuerda qué secciones cerraste. Ajustes y actualizaciones siguen disponibles.']
@@ -70,7 +76,7 @@ function refreshReleaseNotes(){
  if(!view||existing?.lang===state.language)return
  existing?.remove()
  const t=helpText
- view.insertAdjacentHTML('afterbegin',`<section id="releaseNotes" class="card stack tight" style="max-width:640px;margin-block-end:16px" translate="no" lang="${state.language==='es'?'es':'en'}" aria-labelledby="releaseNotesTitle">
+ view.insertAdjacentHTML('afterbegin',`<section id="releaseNotes" class="card stack tight" style="max-width:640px;margin-block-end:16px" translate="no" lang="${esc(state.language||'en')}" aria-labelledby="releaseNotesTitle">
   <div class="between"><h2 id="releaseNotesTitle">${t('What’s new in','Novedades de')} PokePulse ${esc(appVersion)}</h2>
    <button type="button" class="chip" id="dismissReleaseNotes">${t('Dismiss','Cerrar')}</button></div>
   <ul style="margin:0;padding-inline-start:20px">${currentNotes.map(line=>`<li>${esc(t(...line))}</li>`).join('')}</ul>
@@ -130,6 +136,11 @@ function saveUpdateFields(...keys){
   if(!saved||typeof saved!=='object'||Array.isArray(saved))return
   for(const key of keys)saved[key]=state[key]
   localStorage.setItem((typeof profileKey==='string'?profileKey:'project065-v1'),JSON.stringify(saved))
+  if(typeof lastLocalState==='string'){
+   const baseline=JSON.parse(lastLocalState)
+   for(const key of keys)baseline[key]=state[key]
+   lastLocalState=JSON.stringify(baseline)
+  }
  }catch{canSave=false}
 }
 // The top edge of the button sits at y=108. Only the paws overlap it.
@@ -173,11 +184,22 @@ function windowsUpdateLinks(files){
 function packageUpdateFile(){
  return packageInfo?.version?updateResult?.files[windowsZIPs[packageInfo.edition]]:null
 }
+// A restart can drop a loopback connection. Never switch a launcher session
+// to manual downloads because one probe timed out.
+async function probeLauncher(first){
+ let failure
+ for(let i=0;i<3;i++){
+  if(i)await new Promise(resolve=>setTimeout(resolve,400*i))
+  try{return await (i===0&&first?first:requestPackage())}
+  catch(e){failure=e}
+ }
+ throw failure
+}
 function installFailureText(){
  const t=helpText
  return installError==='locked'?
-  t('Windows is holding a package file open. Close other PokePulse windows or tools and try again.','Windows mantiene abierto un archivo del paquete. Cierra las demás ventanas o herramientas de PokePulse y vuelve a intentarlo.'):
-  t('Could not confirm installation. Check again or download your Windows ZIP.','No se pudo confirmar la instalación. Vuelve a comprobarla o descarga el ZIP de tu edición de Windows.')
+  t('Windows is holding a package file open or the folder is read-only. Close WikiLens or other copies, check folder permissions, then retry. A verified download can be reused while this launcher stays open.','Windows mantiene abierto un archivo o la carpeta es de solo lectura. Cierra WikiLens u otras copias, revisa los permisos y vuelve a intentarlo. El iniciador abierto puede reutilizar la descarga verificada.'):
+  t('Could not confirm installation. Check again to verify the running version before retrying.','No se pudo confirmar la instalación. Vuelve a comprobar la versión en uso antes de reintentar.')
 }
 function updateContent(){
  const t=helpText
@@ -195,6 +217,7 @@ function updateContent(){
    ${btn(t('Export local backup','Exportar copia local'),'backup','down','chip')}`
  }
  if(updateBusy)return '<p role="status">'+t('Checking for a stable release.','Buscando una versión estable.')+'</p>'
+ if(viaLauncher&&!packageInfo)return '<p role="alert">'+t('Cannot reach the Windows launcher. Reopen PokePulse.exe from your installation folder, then try again.','No se pudo conectar al iniciador de Windows. Abre PokePulse.exe desde tu carpeta de instalación y vuelve a intentarlo.')+'</p>'+btn(t('Try again','Reintentar'),'checkUpdates','update','btn')
  if(updateError&&!updateResult){
   const message=updateError==='limit'?t('GitHub is limiting requests. Try again later.','GitHub está limitando las solicitudes. Inténtalo más tarde.'):
    updateError==='incomplete'?t('A release is still being uploaded. Please check again later.','Todavía se está publicando la versión. Inténtalo más tarde.'):
@@ -207,15 +230,14 @@ function updateContent(){
  const {tag,files}=updateResult
  const html=files['PokePulse.html']
  const zip=packageUpdateFile()
- const instructions=zip?t('Updates the Windows launcher and companion in place. Reload when you are ready.','Actualiza el iniciador de Windows y la aplicación en su ubicación actual. Recarga cuando quieras.'):
-  viaLauncher?t('Check again for an in-place update or download your Windows ZIP.','Vuelve a buscar una actualización directa o descarga el ZIP de tu edición de Windows.'):
-  t('Download the new HTML file, then open it. Export a backup in Settings before changing the file location.','Descarga el archivo HTML y ábrelo. Exporta una copia en Ajustes antes de cambiar su ubicación.')
+ if(viaLauncher&&!zip)return '<p role="alert">'+t('Your edition is missing from the release. Please check again when the upload finishes.','Falta tu edición en la publicación. Vuelve a comprobarla cuando termine la carga.')+'</p>'+btn(t('Try again','Reintentar'),'checkUpdates','update','btn')
+ const instructions=zip?t('Install in this folder, then choose Reload now. Save unfinished work before reloading.','Instala en esta carpeta y pulsa Recargar ahora. Guarda tu trabajo antes de recargar.'):
+  t('A standalone HTML page cannot install a Windows update. Download and open the new HTML or use PokePulse.exe for in-place updates. Export a backup before switching.','Un archivo HTML independiente no puede instalar actualizaciones de Windows. Descarga y abre el nuevo HTML o usa PokePulse.exe para actualizar la instalación. Exporta una copia antes de cambiar.')
  return `<div class="between"><span>${t('Installed','Instalada')} · ${esc(current)}</span><strong class="mint">${t('Available','Disponible')} · ${esc(tag)}</strong></div>
   ${installError?'<p role="alert">'+installFailureText()+'</p>':''}
   <p>${instructions}</p>
-  ${zip?btn(t('Install Windows update','Instalar actualización de Windows'),'installUpdate','update','btn primary'):''}
-  ${updateLink(html,t('Download updated HTML','Descargar HTML actualizado'))}
-  ${windowsUpdateLinks(files)}
+  ${zip?btn(installError?t('Retry installation','Reintentar instalación'):t('Install Windows update','Instalar actualización de Windows'),'installUpdate','update','btn primary'):
+    updateLink(html,t('Download updated HTML','Descargar HTML actualizado'))+windowsUpdateLinks(files)}
   ${btn(t('Export local backup','Exportar copia local'),'backup','down','chip')}`
 }
 function updateDialog(){
@@ -237,7 +259,7 @@ function refreshUpdates(){
   message=t('Installing a PokePulse update','Instalando una actualización de PokePulse')
   prompt=t('Installing…','Instalando…')
  }
- else if(reloadVersion)message='PokePulse '+esc(reloadVersion)+' '+t('is installed','está instalado')
+ else if(reloadVersion)message='PokePulse '+esc(reloadVersion)+' '+t('is installed. Save unfinished work before reloading.','está instalado. Guarda tu trabajo antes de recargar.')
  else if(state.updateAlerts!==false){
   if(packageInfo?.edition==='legacy'){
    message=t('Windows launcher upgrade available','Actualización disponible para el iniciador de Windows')
@@ -257,17 +279,21 @@ function refreshUpdates(){
  if(!row)return
  row.hidden=!message
  row.innerHTML=message?`<div class="wrap">${ic('update',17)}<b>${message}</b>
- ${btn(t('View update','Ver actualización'),'viewUpdate','','chip')}</div>`:''
+ ${reloadVersion?btn(t('Reload now','Recargar ahora'),'reloadUpdate','update','btn primary'):btn(t('View update','Ver actualización'),'viewUpdate','','chip')}</div>`:''
 }
 function dueForCheck(now){
  const elapsed=now-Number(state.updateChecked||0)
  return state.updateAlerts!==false&&!updateBusy&&!installing&&(!state.updateChecked||elapsed<0||elapsed>=oneDay)
 }
 function canAutoInstall(tag){
+ try{
+  const latest=JSON.parse(localStorage.getItem(typeof profileKey==='string'?profileKey:'project065-v1')||'null')
+  if(latest&&(latest.updateAlerts===false||latest.autoInstall===false||latest.autoInstallAttempt===tag))return false
+ }catch{return false}
  return state.updateAlerts!==false&&state.autoInstall!==false&&tag!==state.autoInstallAttempt
 }
 async function checkUpdates(manual=false,startupPackage){
- if(updateBusy||installing){if(manual)updateDialog();return}
+ if(updateBusy||installing||pendingReload()){if(manual)updateDialog();return}
  if(!manual&&(state.updateAlerts===false||$('tutorial')?.open))return
  const checkRelease=manual||startupCheckPending||dueForCheck(Date.now())
  if(!checkRelease&&(!viaLauncher||packageInfo))return
@@ -276,7 +302,7 @@ async function checkUpdates(manual=false,startupPackage){
  updateBusy=true;updateError=''
  if(manual)updateDialog()
 
- const packageCheck=viaLauncher?(startupPackage||requestPackage()):Promise.resolve(null)
+ const packageCheck=viaLauncher?probeLauncher(startupPackage):Promise.resolve(null)
  const releaseCheck=checkRelease?requestRelease():packageCheck.then(info=>{
   const pending=state.availableTag
   if(info.edition==='legacy'||newerVersion(appVersion,info.version)||
@@ -285,7 +311,10 @@ async function checkUpdates(manual=false,startupPackage){
  const [probe,release]=await Promise.allSettled([packageCheck,releaseCheck])
  if(ticket!==updateTicket)return
  packageInfo=probe.status==='fulfilled'?probe.value:null
- if(packageInfo)observeRunningVersion(packageInfo)
+ if(packageInfo){
+  observeRunningVersion(packageInfo)
+  if(newerVersion(packageInfo.version)){if(!installedUpdate&&typeof SoundDesk!=='undefined')SoundDesk.play('update');installedUpdate=packageInfo.version}
+ }
  if(release.status==='rejected'){
   updateError=release.reason?.message||'offline'
   updateResult=null
@@ -299,7 +328,10 @@ async function checkUpdates(manual=false,startupPackage){
   }
  }
  updateBusy=false;refreshUpdates()
- if(viaLauncher&&updateResult)void installUpdate(true)
+ if(packageInfo&&['installing','updated'].includes(packageInfo.status)&&!pendingReload()){
+  // A different tab may already be installing. Attach without posting a second download.
+  void installUpdate(true,true)
+ }else if(viaLauncher&&updateResult)void installUpdate(true)
 }
 function startUpdateChecks(){
  startupCheckPending=true
@@ -325,7 +357,7 @@ function changeAutoInstall(checked){
   else if(viaLauncher&&state.updateAlerts!==false)void checkUpdates()
  }
 }
-async function waitForPackage(tag,edition){
+async function waitForPackage(tag,edition,baseline){
  // The loopback listener can disappear briefly while Windows swaps launchers.
  let waiting=0
  for(let i=0;i<90&&waiting<10;i++){
@@ -333,7 +365,7 @@ async function waitForPackage(tag,edition){
   const info=await requestPackage().catch(()=>null)
   if(info?.edition!==edition){waiting++;continue}
   packageInfo=info
-  if(!newerVersion(tag,info.version))return info
+  if(tag?!newerVersion(tag,info.version):newerVersion(info.version,baseline))return info
   if(info.status==='failed'||info.status==='locked')throw Error(info.status)
   waiting=info.status==='installing'?0:waiting+1
  }
@@ -347,20 +379,34 @@ async function requestInstall(tag,file){
   if(response.status!==202&&response.status!==409)throw Error('install')
  }finally{clearTimeout(timeout)}
 }
-async function installUpdate(automatic=false){
+async function installUpdate(automatic=false,attach=false){
  const tag=updateResult?.tag,file=packageUpdateFile()
- if(!viaLauncher||installing||updateBusy||!file||!newerVersion(tag,installedVersion())||pendingReload())return
- if(automatic&&!canAutoInstall(tag))return
- const {edition,status}=packageInfo
- state.autoInstallAttempt=tag
+ if(!viaLauncher||!packageInfo||installing||updateBusy||pendingReload())return
+ if(!attach&&(!file||!newerVersion(tag,installedVersion())||(automatic&&!canAutoInstall(tag))))return
+ const {edition,version}=packageInfo
  installing=true;installError=''
- saveUpdateFields('autoInstallAttempt')
  if(!automatic)updateDialog()
  refreshUpdates()
  try{
-  if(status!=='installing')await requestInstall(tag,file)
-  packageInfo=await waitForPackage(tag,edition)
-  installedUpdate=packageInfo.version
+  // A different tab may have completed the update since this dialog opened.
+  const live=attach?packageInfo:await probeLauncher()
+  if(live.edition!==edition)throw Error('launcher')
+  packageInfo=live
+  if(!newerVersion(live.version,version)){
+   const watching=attach||live.status==='installing'||live.status==='updated'
+   if(!watching){
+    state.autoInstallAttempt=tag
+    saveUpdateFields('autoInstallAttempt')
+    try{await requestInstall(tag,file)}
+    catch(err){
+     // Only an explicit HTTP rejection is final. A lost POST response can
+     // mean the old listener has closed successfully. Poll without resending.
+     if(err.message==='install')throw err
+    }
+   }
+   packageInfo=await waitForPackage(watching?null:tag,edition,version)
+  }
+  if(newerVersion(packageInfo.version)){if(!installedUpdate&&typeof SoundDesk!=='undefined')SoundDesk.play('update');installedUpdate=packageInfo.version}
   state.availableTag=''
   saveUpdateFields('availableTag')
  }catch(e){

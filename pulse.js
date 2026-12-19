@@ -24,7 +24,7 @@ const Pulse=(()=>{
   }
   go(target)
  }
- let overlay=null,drag='',editing=false,started=Date.now(),playStart=0,backupDue=0,saving=false,lastAuto=0,audioFile=null,ready=false,focusDay=''
+ let overlay=null,drag='',editing=false,started=Date.now(),playStart=0,backupDue=0,saving=false,lastAuto=0,ready=false,focusDay=''
  function profileName(id){
   if(id===profileId)return state.name
   try{return JSON.parse(localStorage.getItem('project065-v1'+(id?'-'+id:'')))?.name||'Trainer'}catch{return 'Trainer'}
@@ -39,7 +39,9 @@ const Pulse=(()=>{
    if(!clean[name]||typeof clean[name]!=='object'||Array.isArray(clean[name]))throw Error('invalid section')
    out[name]=clean[name]
   }
+  if(clean.sounds)out.sounds=SoundDesk.clean(clean.sounds)
   if(out.shiny)ShinyLens.validate(out.shiny)
+  out.tourSeen=seenGuides(clean.tourSeen)
   out.collapsedNav=navClosed(clean.collapsedNav)
   out.privatePresence=clean.privatePresence===true
   return out
@@ -69,14 +71,15 @@ const Pulse=(()=>{
   config()
   ready=true
   if(typeof indexedDB!=='undefined'){
-   readMedia().catch(()=>{})
+   SoundDesk.load().catch(()=>{})
    const old=localStorageSafe(profileKey)
-   if(old)try{snapshot(JSON.parse(old),'startup').catch(()=>{})}catch{}
+   if(old&&returningTrainer)snapshot(state,'startup').catch(()=>{})
   }
  }
  function localStorageSafe(key){try{return localStorage.getItem(key)}catch{return null}}
  function backup(){
-  const data=JSON.parse(JSON.stringify(state))
+  let data
+  try{data=JSON.parse(profileForSave())}catch{data=JSON.parse(JSON.stringify(state))}
   data.desktopAlerts=false
   return {pokepulse:1,data}
  }
@@ -116,7 +119,7 @@ const Pulse=(()=>{
  }
  function beforeRestore(){
   if(PulseVision.running)PulseVision.stop()
-  snapshot(state,'restore').catch(()=>{})
+  snapshot(backup().data,'restore').catch(()=>{})
   playStart=0
   ShinyLens.reset()
  }
@@ -127,15 +130,6 @@ const Pulse=(()=>{
    $('modal').querySelectorAll('[data-pp-download]').forEach(b=>b.onclick=()=>exportJSON('PokePulse-backup.json',JSON.parse(list[b.dataset.ppDownload].doc)))
    $('modal').querySelectorAll('[data-pp-revert]').forEach(b=>b.onclick=()=>{const doc=list[b.dataset.ppRevert].doc;$('modal').close();restore(new Blob([doc]),true)})
   }catch{toast(t('Local recovery unavailable. Use Export.','Recuperación no disponible. Usa Exportar.'))}
- }
- async function readMedia(){audioFile=await loadKey(':alert');if($('ppSound'))$('ppSound').textContent=audioFile?.name||t('No sound','Sin sonido')}
- function sound(){
-  if(!audioFile||typeof Audio==='undefined')return
-  const url=URL.createObjectURL(audioFile),clip=new Audio(url)
-  clip.volume=.6
-  const clear=()=>{clip.pause();URL.revokeObjectURL(url)}
-  clip.onended=clear;clip.onerror=clear;clip.play().catch(clear)
-  setTimeout(clear,5000)
  }
  function playSeconds(){return playStart?Math.max(0,Math.floor((Date.now()-playStart)/1000)):0}
  function stopPlay(){
@@ -154,7 +148,7 @@ const Pulse=(()=>{
     newId=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')
     if(index.ids.includes(newId))return
     if(!confirm(t('Create this character and reload? Finish any unsaved battle first.','¿Crear el personaje y recargar? Guarda primero los combates.')))return
-    localStorage.setItem('project065-v1-'+newId,JSON.stringify({name,language:state.language,theme:state.theme,accent:state.accent,tutorialSeen:true,ignoreHelp:state.ignoreHelp}))
+    localStorage.setItem('project065-v1-'+newId,JSON.stringify({...JSON.parse(newCharacterDefaults),name,language:state.language,theme:state.theme,accent:state.accent,tutorialSeen:true,ignoreHelp:state.ignoreHelp}))
     index.ids.push(newId)
    }else if(!index.ids.includes(newId)||newId===profileId||!confirm(t('Switch character and reload? Finish any unsaved battle first.','¿Cambiar de personaje y recargar? Guarda primero los combates.')))return
    stopPlay()
@@ -167,14 +161,12 @@ const Pulse=(()=>{
   const h=config(),keys=['Dashboard','Journey','PulseVision','BattleLens','BoxLens','ShinyLens','MarketLens','BreedingLens','Team planner','Wiki','Timers','Locations']
   return card(`<div class="between">${heading('team',t('Characters','Personajes'))}${btn(t('Recovery copies','Copias locales'),'pulse:snapshots','clock','chip')}</div>
    <p>${t('Each character keeps its own teams, tools and timers. Switching reloads the app. Only your open character runs reminders.','Cada personaje tiene sus propios equipos, herramientas y temporizadores. Al cambiar se recarga la aplicación. Solo el personaje abierto envía avisos.')}</p>
-   <div class="wrap">${readCharacters().ids.map(i=>btn(esc(profileName(i))+(i===profileId?' ✓':''),'pulse:switch:'+i,'','chip'+(i===profileId?' on':''))).join('')}</div>
+   <div class="wrap">${readCharacters().ids.map(i=>btn('<span translate="no">'+esc(profileName(i))+'</span>'+(i===profileId?' ✓':''),'pulse:switch:'+i,'','chip'+(i===profileId?' on':''))).join('')}</div>
    <div class="wrap">${field(t('New character','Nuevo personaje'),'ppName','','text','maxlength="32" autocomplete="off"')}${btn(t('Create and switch','Crear y cambiar'),'pulse:switch:new','plus','btn')}</div>`,'stack')+
    card(`${heading('settings',t('Shortcuts and alerts','Atajos y alertas'))}
     <details><summary>${t('Customize Alt + number shortcuts','Configurar atajos Alt + número')}</summary>
     <div class="pulseFields">${keys.map(k=>select(label(k),'ppKey-'+k,['–','0','1','2','3','4','5','6','7','8','9'],h.keys[k]??'–')).join('')}</div><p>${t('In PokePulse only. Assigning a number moves it from its previous action.','Solo dentro de PokePulse. Al asignar un número se quita de su acción anterior.')}</p></details>
-    <label class="field">${t('Timer and shiny alert sound · first 5 seconds','Sonido de aviso · primeros 5 segundos')}<input type="file" id="ppAudio" accept="audio/wav,audio/mpeg,audio/ogg"></label>
-    <div class="wrap"><small id="ppSound">${esc(audioFile?.name||t('No sound','Sin sonido'))}</small>${btn(t('Test','Probar'),'pulse:playSound','','chip')}${btn(t('Remove','Quitar'),'pulse:clearSound','','chip')}</div>
-    <small>${t('Choose your own WAV, MP3 or OGG alert up to 2 MB. Stored only in this browser.','Elige tu aviso WAV, MP3 u OGG de hasta 2 MB. Se guarda en este navegador.')}</small>`,'stack')
+`,'stack')
  }
  function shortcut(e){
   if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat||!/^\d$/.test(e.key)||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName)||e.target?.isContentEditable)return false
@@ -256,7 +248,7 @@ const Pulse=(()=>{
   return `<div class="stack ppDashboard" translate="no">
   <div class="between">${title(label('Dashboard'))}<div class="wrap">${btn(t('Characters','Personajes'),'go:Settings','team','chip')}${btn(editing?t('Done','Listo'):t('Customize','Personalizar'),'pulse:edit','settings','chip')}</div></div>
   <div class="pulseSplit ppFirst">
-   <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse V2.1</span><h2>${t('Your session','Tu sesión')}</h2>
+   <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse V2.2</span><h2>${t('Your session','Tu sesión')}</h2>
     <div id="ppSession" class="ppTime">${time(playSeconds())}</div>
     <div class="wrap">${btn(playStart?t('End session','Finalizar sesión'):t('Start play timer','Iniciar cronómetro'),'pulse:play','clock','btn primary')}${btn(t('Overlay','Ventana'),'pulse:overlay','window','chip')}</div>
     <small>${t('Logged play','Tiempo jugado')} · ${time(h.seconds)} · ${btn(t('History','Historial'),'pulse:stats','','accent')}</small></div>
@@ -283,7 +275,7 @@ const Pulse=(()=>{
  }
  function tick(){
   ShinyLens.tick();status()
-  if(backupDue&&Date.now()>=backupDue){backupDue=0;snapshot(state,'auto').catch(()=>toast(t('Automatic backup unavailable. Export your data in Settings.','No se pudo guardar la copia. Exporta tus datos en Ajustes.')))}
+  if(backupDue&&Date.now()>=backupDue){backupDue=0;snapshot(backup().data,'auto').catch(()=>toast(t('Automatic backup unavailable. Export your data in Settings.','No se pudo guardar la copia. Exporta tus datos en Ajustes.')))}
   if(overlay)paintOverlay()
   if(page==='Dashboard'&&focusDay&&focusDay!==dateKey())render()
  }
@@ -321,8 +313,6 @@ const Pulse=(()=>{
   if(op==='overlay')return openOverlay()
   if(op==='snapshots')return snapshots()
   if(op==='switch')return switchTo(v)
-  if(op==='playSound')return sound()
-  if(op==='clearSound'){audioFile=null;setKey(':alert',null).catch(()=>{});return render()}
   if(op==='play'){if(playStart)stopPlay();else playStart=Date.now()}
   if(op==='stats')return dialog(t('Session history','Historial de sesiones'),`<p>${t('App open','Aplicación abierta')} · ${time(Math.floor((Date.now()-started)/1000))}</p><p>${t('Total logged play','Tiempo jugado')} · ${time(h.seconds+playSeconds())}</p>`+h.sessions.map(x=>`<div class="between"><span>${esc(new Date(x.at).toLocaleString())}</span><b>${time(Number(x.n))}</b></div>`).join(''))
   if(op==='edit')editing=!editing
@@ -351,17 +341,12 @@ const Pulse=(()=>{
    else delete h.keys[name]
    save();render()
   }
-  if(el.id==='ppAudio'){
-   const file=el.files?.[0]
-   if(!file)return
-   if(!/^audio\/(x-wav|wav|mpeg|ogg)$/.test(file.type)||file.size>2000000)return toast(t('Select an audio file under 2 MB.','Elige un archivo de audio de menos de 2 MB.'))
-   try{await setKey(':alert',file);audioFile=file;render();sound()}catch{toast(t('Could not save this sound.','No se pudo guardar el sonido.'))}
-  }
+
  })
  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',()=>{
   overlay?.close()
-  if(state.v2?.shiny&&ShinyLens.summary().active){ShinyLens.checkpoint();save()}
+  if(state.v2?.shiny&&ShinyLens.summary().active&&ShinyLens.checkpoint())save()
   if(playStart)stopPlay()
  })
- return {init,view,settings,action,search,jump,shortcut,tick,mounted,sound,backup,checkImport,restoreData:cleanV2,scheduleBackup,beforeRestore}
+ return {init,view,settings,action,search,jump,shortcut,tick,mounted,loadKey,setKey,sound:(id)=>SoundDesk.play(id),backup,checkImport,restoreData:cleanV2,scheduleBackup,beforeRestore}
 })()

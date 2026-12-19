@@ -1,5 +1,5 @@
 const BoxLens=(()=>{
- const t=(en,es)=>state.language==='es'?es:en
+ const t=typeof uiPair==='function'?uiPair:((en,es)=>state.language==='es'?es:en)
  const stats=()=>state.language==='es'?['PS','Atq','Def','At. Esp.','Def. Esp.','Velocidad']:ST
  const format=n=>new Intl.NumberFormat(state.language).format(n)
  const yen=n=>'¥'+format(n)

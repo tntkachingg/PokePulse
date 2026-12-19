@@ -14,7 +14,7 @@ for(const id of ['view','side','bar','modal','moves','species','search','suggest
 }
 const check=async()=>{
  await start()
- assert.equal(appVersion,'V2.1')
+ assert.equal(appVersion,'V2.2')
  assert.equal(page,'Dashboard')
  assert.equal(profileKey,'project065-v1')
  const groups=['Trainer','Explore','Workshops','Resources','Toolkit']
@@ -130,6 +130,6 @@ const check=async()=>{
   }
  }
  assert.equal(requests,0)
- console.log('V2.1 integrated dashboard, Vision handoffs, map, profiles, backups, shiny encounters, PP, localization and search passed')
+ console.log('V2.2 integrated dashboard, Vision handoffs, map, profiles, backups, shiny encounters, PP, localization and search passed')
 }
 eval(js.slice(0,js.lastIndexOf('start().then'))+';('+check.toString()+')().catch(e=>{console.error(e);process.exitCode=1})')

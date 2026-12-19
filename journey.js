@@ -723,8 +723,8 @@ const Journey = (() => {
     const rows = list.filter(quest => !query || key(quest.title + ' ' + quest.note).includes(query)).map(quest => {
       const place = Places.get(quest.place)
       return '<li class="journey-check-row"><label><input type="checkbox" data-journey-check="quest" value="' + esc(quest.id) +
-        '"' + (quest.done ? ' checked' : '') + '><span><b>' + esc(quest.title) + '</b>' +
-        (quest.note ? '<small>' + esc(quest.note) + '</small>' : '') + (place ? '<small>' + esc(labelFor(place)) + '</small>' : '') +
+        '"' + (quest.done ? ' checked' : '') + '><span><b translate="no">' + esc(quest.title) + '</b>' +
+        (quest.note ? '<small translate="no">' + esc(quest.note) + '</small>' : '') + (place ? '<small>' + esc(labelFor(place)) + '</small>' : '') +
         '</span></label>' + (place ? fieldButton(t('Route', 'Ruta'), 'plan', place.id) : '') +
         fieldButton(t('Remove','Quitar'), 'removequest', quest.id) + '</li>'
     }).join('')

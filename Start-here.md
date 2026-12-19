@@ -1,10 +1,28 @@
-# PokePulse V2.1 • PokeMMO companion for Windows
+# PokePulse V2.2 • PokeMMO companion for Windows
 
 **PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
+## Windows desktop and first launch
+
+Open **PokePulse.exe** after extracting the ZIP. The app runs in a dedicated Windows window using [Microsoft WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/). It requires x64 Windows 10 or 11, .NET Framework 4.8 and the WebView2 Runtime. If the runtime is missing, install it from Microsoft. External articles open in your browser. The HTML download remains available separately.
+
+### Move existing characters once
+
+1. If you are upgrading from V2.1 or earlier, export a backup in **Settings** before upgrading. If the old updater keeps downloading the ZIP, close the old launcher and extract the current ZIP into a fresh folder. Disable **Start with PokeMMO** first if the old watcher stays running.
+2. In the new desktop window, open **Settings → General → Import previous profiles**. A single-character backup or a combined export works. Imports create separate characters. Verify your active team, notes and timers, then re-enable any desired notifications.
+3. Already upgraded without a backup? Choose **Open transfer page** on the first tutorial screen or in **Settings → General**. This opens the local page in the old browser. Use the original browser profile and select **Export all characters**. Return to the desktop window and import the saved file. For a standalone HTML installation, export from the original file and browser instead.
+
+The original data stays in the previous browser. Future desktop updates use the same local profile under `%LOCALAPPDATA%\PokePulse\Profile`. Backups contain private information, including notes. Keep them locally. Reattach custom clips after moving devices. **Export all characters** includes saved battle summaries. The single-character backup excludes them. Recovery snapshots and cached media stay in their original storage.
+
+### Settings and guides
+
+- **Sounds** lets each character choose a master level, mute while minimized, retain important alerts, and adjust volume and effects for 16 events. Use **Preview** to listen or attach your own WAV, MP3 or OGG clip up to 2 MB. The first five seconds play. New characters start with sound off.
+- **Tutorial** beside the language switch opens a 14-step introduction and guides for BattleLens, ThreatLens, ShinyLens, BoxLens, BreedingLens, MarketLens, PulseVision and WikiLens. Choose any of the 61 chapters, replay a guide, skip it or turn off automatic help.
+- **Language** includes English, Spanish, Brazilian Portuguese, French, German, Italian and Simplified Chinese. OCR supports English and Spanish game text. The separate WikiLens utility has English and Spanish help. Some data, names, reports and guides remain in English.
+
 ## Upgrade from V1.2 or earlier
 
-The updater in V1.2 and earlier cannot follow the repository rename. Export a local backup in Settings and download the new Windows ZIP once. Close the old app windows and allow up to five minutes for the old launcher to exit. Extract the ZIP and run **PokePulse.exe** from that folder using the same Windows account and browser profile. If you move to another profile, restore your backup in Settings. Import replaces the current lists and preferences. [Get the latest release](https://github.com/tntkachingg/PokePulse/releases/latest)
+The updater in V1.2 and earlier cannot follow the repository rename. Export a local backup in Settings and download the new Windows ZIP once. Close the old app windows and allow up to five minutes for the old launcher to exit. Extract the ZIP and run **PokePulse.exe** from that folder using the same Windows account. If you move to another profile, restore your backup in Settings. Import replaces the current lists and preferences. [Get the latest release](https://github.com/tntkachingg/PokePulse/releases/latest)
 
 ## Customize the sidebar
 
@@ -25,7 +43,7 @@ Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to 
 
 ## New in V1.3
 
-- Open **BattleLens** below **Team planner** and choose **Load practice battle**. Follow the English or Spanish tutorial to explore live tracking, PP, damage, ThreatLens and the simulator.
+- Open **BattleLens** below **Team planner** and choose **Load practice battle**. Follow the tutorial to explore live tracking, PP, damage, ThreatLens and the simulator.
 - After a direct hit in singles, check **Damage** for estimated opponent stats. Estimates clear when the battle ends. Use **Finish & save** to keep a local summary without predictions.
 - Windows game-window reading is experimental and starts off. Check the text language, calibrate the regions in BattleLens settings and verify missed events manually. See [README.md](README.md) for details.
 - Open **Team planner** and choose **Find a teammate** to compare StratDex usage, resistances and shared weaknesses.
@@ -54,16 +72,16 @@ Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to 
 
 ## New in V1.0
 
-- **First visit** opens a five-step tour for a new browser profile. Use Next, Back or the arrow keys. Skip or Esc closes it. Closing or finishing the tour leaves your team and timers unchanged. Existing profiles can open it from the toolbar.
+- **First visit** opens a 14-step tour for a new profile. Use Next, Back or the arrow keys. Skip or Esc closes it. Closing or finishing the tour leaves your team and timers unchanged. Existing profiles can open it from the toolbar.
 - **Replay tutorial** sits next to the language switch. Choose **Ignore all help prompts** in the tutorial or Settings to hide automatic help and tips. Manual replay stays available. Timer preferences, errors and confirmations are independent.
 - **Hunt preparation** now names earlier evolutions and the level where they learn risky moves. A learning route cannot confirm the moves of a particular wild encounter.
-- **Windows** added a portable executable with the app embedded. Use the same browser profile to keep local settings.
+- **Windows** added a portable executable with the app embedded. Use the same Windows account to keep desktop settings.
 
 ## Companion tools
 
 - **Pokémon finder** accepts comma-separated terms such as `Grass, Fighting, Spore, Atk >= 100`. Select **Utility Pokémon → Catcher** for False Swipe plus Spore. Remove either move to widen the results. Combine two types, an ability, moves, region, access and independent minimums and maximums. Select a stat heading to sort. **All entries** includes every recorded species and form. For ambiguous terms, use `move:Psychic` or `type:Psychic`.
 - **Team planner** has a horizontal strip of species thumbnails. Filter by name or number and select a Pokémon. **Find a teammate** favors coverage for exposed weaknesses, especially 4× weaknesses. The suggestions use species types only.
-- **Settings** includes the black, green and white Emerald theme and a language selector. Use ES or EN in the toolbar to switch quickly. Spanish covers the interface. Game data, names, reports, external pages, the optional Wiki Lens and some guides remain in English.
+- **Settings** includes the black, green and white Emerald theme and a seven-language selector. Use the language button in the toolbar to switch quickly.
 - **Timers** starts with desktop alerts off. Enable them in Timers and grant browser permission. Keep the app open. Browser suspension, system settings or Do Not Disturb can delay or hide banners.
 - **Wiki** lists items alphabetically. The species shortcut is gone from the Alphapedia reports tab. Long lists scroll directly.
 - **Field guide → Unobtainable items** separates six event-restricted entries from items with no recorded source. This list is partial. Check [Shiny Wars](https://forums.pokemmo.com/index.php?/topic/198507-pokemmo-shiny-wars-2026/) and [expiry rules](https://forums.pokemmo.com/index.php?/topic/173051-changelog-pokemmo-holiday-special-2023/) for event restrictions.
@@ -83,11 +101,11 @@ This independent fan project has no official affiliation or endorsement. Tradema
 For **PokePulse-Portable.zip**, extract it and double-click **PokePulse.exe**. The app and its data are embedded in the EXE. Follow the steps below for **PokePulse-Windows.zip**.
 
 1. Extract the entire Windows ZIP into a folder you plan to keep.
-2. Run **PokePulse.exe** with **PokePulse.html** beside it. The launcher opens the app in Edge app mode or your default browser and supports optional Discord activity and verified Windows package updates. You can also open **PokePulse.html** directly in an up-to-date browser.
-3. The launcher uses 127.0.0.1 on port 50665 and exits after five minutes without activity. If an older launcher is using that port, close its windows and wait up to five minutes. If PokePulse is already running, opening its EXE again reopens the app. The Windows executables are unsigned.
-4. On a fresh profile, PokePulse opens on Garchomp. Pick a role and click a move to see learning routes. Use Evaluate to review your own moveset. Add a teammate to see shared weaknesses.
+2. Run **PokePulse.exe** with **PokePulse.html** beside it. The launcher opens its own window and supports optional Discord activity and verified Windows package updates. You can also open **PokePulse.html** directly in an up-to-date browser.
+3. The launcher uses 127.0.0.1 on port 50665 and exits after five minutes without activity. If the port is busy, disable Start with PokeMMO in the older installation, close its windows and allow up to five minutes for the launcher to exit. If PokePulse is already running, opening its EXE again reopens the app. The Windows executables are unsigned.
+4. From Dashboard, open Pokémon builds and select Garchomp. Pick a role and click a move to see learning routes. Use Evaluate to review your own moveset. Add a teammate to see shared weaknesses.
 5. In Pokémon finder, enter “Who can learn False Swipe and Spore in Hoenn?” Open Breloom → How to get. Shroomish can evolve before it learns Spore. In this snapshot, hold evolution until level 40 to learn it naturally.
-6. Use / or Ctrl+K to search inside PokePulse. On narrow windows, the menu is at the top left. Saved lists, evaluated moves, timers, preferences, saved IV targets and EV training logs use local browser storage. Keep your file path and browser profile stable. Export a backup from Settings before moving files, switching profiles or clearing browser storage.
+6. Use / or Ctrl+K to search inside PokePulse. On narrow windows, the menu is at the top left. Export a local backup from Settings before changing Windows accounts.
 
 ## Offline use and updates
 
@@ -99,7 +117,7 @@ Use the palette button in the top bar to try 24 color themes, including Light, C
 
 - **Items** searches 2,214 distinct names. Try Leftovers, TM - False Swipe, Route 12, Meowth or a crafting ingredient. Combine a category, region and method. Click a method heading to expand the sources. Wild holds show possible carriers and encounter areas. A species link opens the main location guide. Field items can be one-time rewards. General TM counters and seasonal collections are leads. Check stock or eligibility in the client.
 - **Coverage** includes 1,681 entries with at least one acquisition method or lead. Select Source unlisted for the remaining 533. Some names correspond to older games, unused data or time-limited releases. A GTL entry means that the item appeared on the public market on December 18, 2026. No price or availability is guaranteed. No part of the app reads inventory or performs purchases.
-- **Bookmarks and notes** live in this browser. Use the pin inside an item card, then the pin beside the filters to show bookmarked items. Choose Save note before switching entries. Settings backups include notes, bookmarks and preferences.
+- **Bookmarks and notes** stay in this profile. Use the pin inside an item card, then the pin beside the filters to show bookmarked items. Choose Save note before switching entries. Settings backups include notes, bookmarks and preferences.
 - **Lookup** covers manual wiki searches and visible names copied from WikiLens. The public article and Alphapedia links open online in a browser.
 - **Alphapedia** requests each public notification channel only when you press Refresh reports. The service may return less than 24 hours of sightings. Times use your local clock. A cached sighting is never proof of an active spawn. The latest 36 messages per channel are kept in local storage where available. If a channel fails, older reports stay visible. Clear saved reports removes only that cache. Fresh reports require internet access. The only external destination for report requests is ntfy.pokemmotools.org, with credentials omitted. No team, game or personal search data is sent with a refresh.
 

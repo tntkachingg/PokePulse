@@ -76,5 +76,9 @@ const BHelp=(()=>{
   if(k==='blHelpOpen')$('blBody')?.scrollIntoView({block:'start'})
  }
  document.addEventListener('change',e=>{if(e.target.id==='blHelpJump')action('blHelpJump',e.target.value)})
- return {view,action}
+ // Reuse the inline lessons in the central tutorial picker.
+ function chapters(){
+  return steps.map(([tab,icon,en,es,copy,copyEs])=>chapter(icon,tab==='live'?[445,130]:65,[en,es],[copy,copyEs],['BattleLens',en],['BattleLens',es]))
+ }
+ return {view,action,chapters}
 })()

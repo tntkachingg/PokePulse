@@ -64,4 +64,4 @@ let status=s=>{if($('packStatus'))$('packStatus').textContent=s}
 map.set('info.xml',utf('<?xml version="1.0" encoding="UTF-8"?>\n<resource name="PokePulse Labels" version="1.0" description="Personal visual reference labels" author="PokePulse"></resource>'));map.set('icon.png',bytes(badge('065','AIO','#42ec93')))
 for(let [id,t,b,c] of a){let name='sprites/itemicons/'+id+'.png';if(map.has(name)||uploaded.has(name))throw Error('Conflict at '+name+'. Deselect that group or remove the duplicate.');map.set(name,bytes(badge(t,b,c)))}
 for(let [n,f] of uploaded){status('Checking '+n);map.set(n,await annotated(n,f))}
-let file=zip(map);download('PokePulse-Labels.zip',file);status('Created ZIP · '+(map.size-2)+' resources. Verify the result in Mod Management.')}catch(e){if($('packStatus'))$('packStatus').textContent=e.message;toast(e.message)}finally{working=false}}
+let file=zip(map);download('PokePulse-Custom-Labels.zip',file);status('Created ZIP · '+(map.size-2)+' resources. Verify the result in Mod Management.')}catch(e){if($('packStatus'))$('packStatus').textContent=e.message;toast(e.message)}finally{working=false}}

@@ -15,7 +15,7 @@ static class AppUpdates {
  const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
  const string Downloads="https://github.com/"+Repo+"/releases/download/";
  const int Limit=128*1024*1024;
- internal static readonly Version Bundled=new Version(2,1,0);
+ internal static readonly Version Bundled=new Version(2,2,0);
 #if PORTABLE
  internal const string Package="PokePulse-Portable.zip",Edition="portable";
 #else
@@ -24,6 +24,22 @@ static class AppUpdates {
  static readonly object StateLock=new object();
  static volatile string state="idle";
  static string newHash;
+ // Keep at most one validated archive in memory, only across a file-lock retry.
+ // The single active worker owns the cache. Never read an arbitrary ZIP from disk.
+ static byte[] retryArchive;
+ static string retryTag,retryDigest;
+ static void ForgetArchive(){
+  retryArchive=null;retryTag=null;retryDigest=null;
+ }
+ static byte[] VerifiedArchive(string tag,string digest,Func<string,int,byte[]> fetch){
+  if(retryTag==tag&&retryDigest==digest&&retryArchive!=null&&Digest(retryArchive)==digest)return retryArchive;
+  ForgetArchive();
+  var asset=Metadata(fetch(Api,1024*1024),tag,digest);
+  var bytes=fetch(asset.browser_download_url,asset.size);
+  if(bytes.Length!=asset.size||Digest(bytes)!=digest)throw new InvalidDataException();
+  retryTag=tag;retryDigest=digest;retryArchive=bytes;
+  return bytes;
+ }
  internal static bool Updated {get{return state=="updated";}}
  internal static bool Installing {get{return state=="installing";}}
  internal static string Status(){
@@ -116,15 +132,14 @@ static class AppUpdates {
    state="installing";
    Task.Run(()=>{
     try{
-     var asset=Metadata(Fetch(Api,1024*1024),tag,digest);
-     var bytes=Fetch(asset.browser_download_url,asset.size);
-     if(bytes.Length!=asset.size)throw new InvalidDataException();
+     var bytes=VerifiedArchive(tag,digest,Fetch);
      newHash=PackageInstaller.Apply(bytes,tag,digest,false);
+     ForgetArchive();
      state="updated";
-    }catch(InvalidDataException){state="failed";}
-    catch(UnauthorizedAccessException){state="locked";}
-    catch(IOException){state="locked";}
-    catch(Exception){state="failed";}
+    }catch(InvalidDataException){ForgetArchive();state="failed";}
+    catch(UnauthorizedAccessException){state=retryArchive==null?"failed":"locked";}
+    catch(IOException){state=retryArchive==null?"failed":"locked";}
+    catch(Exception){ForgetArchive();state="failed";}
    });
    return true;
   }
@@ -132,6 +147,25 @@ static class AppUpdates {
  // The old listener and Discord pipe have closed. Keep the same loopback
  // origin and transient route, without refreshing any open browser forms.
 #if UPDATE_TEST
+ internal static int TestRetry(string file,string tag,string hash){
+  var payload=File.ReadAllBytes(file);
+  var asset=new Asset{name=Package,digest="sha256:"+hash,state="uploaded",browser_download_url=Downloads+tag+"/"+Package,size=payload.Length};
+  var release=new Release{tag_name=tag,draft=false,prerelease=false,assets=new[]{asset}};
+  int downloads=0;
+  Func<string,int,byte[]> get=(url,max)=>{
+   if(url==Api)return Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(release));
+   downloads++;return payload;
+  };
+  string lens=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Edition=="portable"?"Optional/WikiLens.exe":"WikiLens.exe");
+  using(var locked=File.Open(lens,FileMode.Open,FileAccess.Read,FileShare.Read)){
+   try{PackageInstaller.Apply(VerifiedArchive(tag,hash,get),tag,hash,false);return 66;}
+   catch(IOException){}
+   catch(UnauthorizedAccessException){}
+  }
+  var second=VerifiedArchive(tag,hash,(url,max)=>{throw new IOException("Unexpected download");});
+  PackageInstaller.Apply(second,tag,hash,false);
+  return downloads==1?0:67;
+ }
  internal static void ResumeTest(string hash){
   newHash=hash;
   Environment.SetEnvironmentVariable("POKEPULSE_TEST_HANDOFF","yes");
@@ -172,6 +206,20 @@ static class AppUpdates {
    asset.browser_download_url="https://github.com/other/"+Package;
    try{Metadata(Encoding.UTF8.GetBytes(serializer.Serialize(release)),tag,hash);return 27;}catch(InvalidDataException){}
    if(Authorized(host,route,header.Replace(tag,"V"+Bundled.ToString(3)),out x,out y))return 28;
+   var payload=Encoding.UTF8.GetBytes("fixture");
+   asset.size=payload.Length;asset.browser_download_url=Downloads+tag+"/"+Package;
+   int downloads=0;
+   Func<string,int,byte[]> get=(url,max)=>{
+    if(url==Api)return Encoding.UTF8.GetBytes(serializer.Serialize(release));
+    downloads++;return (byte[])payload.Clone();
+   };
+   var first=VerifiedArchive(tag,hash,get);
+   if(VerifiedArchive(tag,hash,get)!=first||downloads!=1)return 31;
+   first[0]^=1;
+   if(Digest(VerifiedArchive(tag,hash,get))!=hash||downloads!=2)return 32;
+   try{VerifiedArchive(tag,new string('0',64),get);return 33;}catch(InvalidDataException){}
+   if(retryArchive!=null)return 34;
+   ForgetArchive();
    return 0;
   }catch{return 30;}
  }

@@ -13,7 +13,7 @@ const results={innerHTML:''}
 const fields={modal,plannerPartnerResults:results,suggest:{},toast:{}}
 const listeners={}
 const context=vm.createContext({
- assert,dex,sprites,fields,results,
+ assert,dex,sprites,fields,results,Pulse:{scheduleBackup(){}},
  document:{
   getElementById:id=>fields[id],
   addEventListener:(name,handler)=>(listeners[name]??=[]).push(handler)

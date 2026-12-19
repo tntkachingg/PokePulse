@@ -21,7 +21,7 @@ internal sealed class AutoLaunch {
     static readonly string RunCommand = "\"" + Exe + "\" " + Arguments;
     static readonly string[] Fields = { "enabled", "closeWithGame", "startMinimized", "openBattleLens", "preventDuplicates" };
 
-    readonly string address, edge, property;
+    readonly string address, executable, property;
     readonly bool[] options = { false, false, false, false, true };
     readonly Stopwatch time = Stopwatch.StartNew();
     readonly GameSession session = new GameSession();
@@ -32,9 +32,9 @@ internal sealed class AutoLaunch {
     HashSet<IntPtr> beforeLaunch;
     bool closePending, minimizePending, openedForGame;
 
-    internal AutoLaunch(string address, string edge, string token, bool handoff) {
+    internal AutoLaunch(string address, string executable, string token, bool handoff) {
         this.address = address;
-        this.edge = edge;
+        this.executable = executable;
         property = "PokePulse.Startup." + InstallId + "." + token;
         try {
             using (var settings = Registry.CurrentUser.OpenSubKey(SettingsKey))
@@ -46,7 +46,7 @@ internal sealed class AutoLaunch {
         if (handoff) {
             PageSeen();
             if (Enabled) {
-                ownedWindow = FindEdgeWindow(window => GetProp(window, property) == new IntPtr(1));
+                ownedWindow = FindDesktopWindow(window => GetProp(window, property) == new IntPtr(1));
                 game = BattleCapture.FindStartupGame();
                 openedForGame = ownedWindow != null && game != null;
                 session.Update(game != null, true);
@@ -208,7 +208,7 @@ internal sealed class AutoLaunch {
 
         ForgetWindow();
         string fragment = options[3] ? "#battle" : "";
-        if (File.Exists(edge)) {
+        if (File.Exists(executable)) {
             proof = Guid.NewGuid().ToString("N");
             beforeLaunch = new HashSet<IntPtr>();
             EnumWindows((window, state) => { beforeLaunch.Add(window); return true; }, IntPtr.Zero);
@@ -227,7 +227,7 @@ internal sealed class AutoLaunch {
 
     void FindOpenedWindow() {
         string title = MarkerTitle + proof;
-        var candidate = FindEdgeWindow(window => !beforeLaunch.Contains(window) && EdgeTitle(WindowTitle(window)) == title);
+        var candidate = FindDesktopWindow(window => !beforeLaunch.Contains(window) && WindowTitle(window) == title);
         if (candidate != null && SetProp(candidate.Window, property, new IntPtr(1))) {
             ownedWindow = candidate;
             if (minimizePending && !closePending) ShowWindowAsync(candidate.Window, ShowMinimizedWithoutActivation);
@@ -241,8 +241,8 @@ internal sealed class AutoLaunch {
         if (ownedWindow == null || GetProp(ownedWindow.Window, property) != new IntPtr(1)) return false;
         var current = BattleCapture.WindowProcess(ownedWindow.Window);
         if (current == null || current.Process != ownedWindow.Process || current.Created != ownedWindow.Created ||
-            !String.Equals(current.Image, edge, StringComparison.OrdinalIgnoreCase)) return false;
-        string title = EdgeTitle(WindowTitle(ownedWindow.Window));
+            !String.Equals(current.Image, executable, StringComparison.OrdinalIgnoreCase)) return false;
+        string title = WindowTitle(ownedWindow.Window);
         return title.StartsWith(MarkerTitle, StringComparison.Ordinal) ||
             (title.StartsWith("PokePulse V", StringComparison.Ordinal) && title.EndsWith("PokeMMO companion", StringComparison.Ordinal));
     }
@@ -264,16 +264,16 @@ internal sealed class AutoLaunch {
         openedForGame = false;
     }
 
-    BattleCapture.Target FindEdgeWindow(Func<IntPtr, bool> matches) {
+    BattleCapture.Target FindDesktopWindow(Func<IntPtr, bool> matches) {
         BattleCapture.Target found = null;
         bool ambiguous = false;
         EnumWindows((window, state) => {
             if (!IsWindowVisible(window) || GetWindow(window, 4) != IntPtr.Zero || !matches(window)) return true;
             var name = new StringBuilder(64);
             GetClassName(window, name, name.Capacity);
-            if (name.ToString() != "Chrome_WidgetWin_1") return true;
+            if (!name.ToString().StartsWith("WindowsForms10.", StringComparison.Ordinal)) return true;
             var candidate = BattleCapture.WindowProcess(window);
-            if (candidate == null || !String.Equals(candidate.Image, edge, StringComparison.OrdinalIgnoreCase)) return true;
+            if (candidate == null || !String.Equals(candidate.Image, executable, StringComparison.OrdinalIgnoreCase)) return true;
             if (found != null) { ambiguous = true; return false; }
             found = candidate;
             return true;
@@ -285,11 +285,6 @@ internal sealed class AutoLaunch {
         var text = new StringBuilder(256);
         GetWindowText(window, text, text.Capacity);
         return text.ToString();
-    }
-
-    static string EdgeTitle(string title) {
-        const string suffix = " - Microsoft Edge";
-        return title.EndsWith(suffix, StringComparison.Ordinal) ? title.Substring(0, title.Length - suffix.Length) : title;
     }
 
     sealed class Pages {

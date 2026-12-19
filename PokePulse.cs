@@ -11,10 +11,10 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("PokePulse V2.1")]
+[assembly: System.Reflection.AssemblyTitle("PokePulse V2.2")]
 [assembly: System.Reflection.AssemblyProduct("PokePulse")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
 
 static class PokePulse {
 #if PORTABLE
@@ -30,14 +30,22 @@ static class PokePulse {
    return Convert.ToBase64String(hash.ComputeHash(page))==Convert.ToBase64String(hash.ComputeHash(bytes));
   }
  }
- static string Edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
+
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [STAThread] public static int Main(string[] args) {
+  if(args.Length==1&&(args[0]=="--desktop"||args[0]=="--check-desktop")){
+   SetProcessDPIAware();Application.EnableVisualStyles();
+   return Desktop.Start(args[0]=="--check-desktop",Page);
+  }
   if(args.Length==1 && args[0]=="--check-startup")return AutoLaunch.Check();
   if(args.Length==1 && args[0]=="--check-battle")return BattleCapture.Check();
   if(args.Length==1 && args[0]=="--check-discord-connection")return DiscordPresence.CheckConnection();
   if(args.Length==1 && args[0]=="--check-discord")return DiscordPresence.Check();
 #if UPDATE_TEST
+  if(args.Length==4&&args[0]=="--test-retry"){
+   try{return AppUpdates.TestRetry(args[1],args[2],args[3]);}
+   catch(Exception ex){Console.Error.WriteLine(ex.ToString());return 65;}
+  }
   if(args.Length==4&&args[0]=="--test-handoff"){
    try{
     string sha=PackageInstaller.Apply(File.ReadAllBytes(args[1]),args[2],args[3],false);
@@ -90,20 +98,27 @@ static class PokePulse {
    if(handoff&&previousFile!=null)Task.Run(()=>PackageInstaller.CleanupPrevious(previousFile));
    // A stable loopback origin lets the browser remember the user's notification choice.
    // Never serve the directory or open an origin already owned by another process.
-   bool first;
-   using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\PokePulse."+typeof(PokePulse).Assembly.GetName().Version+".Open",out first)){
-    if(!first){if(!watching)open.Set();return 0;}
-    if(RunApp(open,token,handoff,watching)){
-     if(AppUpdates.Updated)AppUpdates.Resume(token);
-     return 0;
+   var waiting=Stopwatch.StartNew();
+   for(;;){
+    bool first;
+    using(var open=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,@"Local\PokePulse."+typeof(PokePulse).Assembly.GetName().Version+".Open",out first)){
+     if(!first){
+      if(!handoff||waiting.ElapsedMilliseconds>=6000){if(!watching)open.Set();return 0;}
+     }else if(RunApp(open,token,handoff,watching)){
+      if(AppUpdates.Updated)AppUpdates.Resume(token);
+      return 0;
+     }
     }
-    if(!watching)MessageBox.Show("The local address is busy. Close any older PokePulse launcher and try again in five minutes.","PokePulse");
-    return 2;
+    // Never hold the instance event while waiting or showing a busy prompt.
+    if(!handoff||waiting.ElapsedMilliseconds>=6000)break;
+    System.Threading.Thread.Sleep(150);
    }
-  }catch{if(!watching)MessageBox.Show("Could not start PokePulse. Check Microsoft Edge or your default browser.");return 1;}
+   if(!watching)MessageBox.Show("The local address is busy. Close older PokePulse windows. If Start with PokeMMO is on in another installation, turn it off there or exit its launcher. Then reopen PokePulse.","PokePulse");
+   return 2;
+  }catch{if(!watching)MessageBox.Show("Could not start PokePulse. Check the Windows installation and the WebView2 Runtime.");return 1;}
  }
  static void OpenApp(string uri){
-  using(var browser=File.Exists(Edge)?Process.Start(Edge,"--app=\""+uri+"\""):Process.Start(uri)){}
+  Desktop.Open(uri);
  }
  static bool RunApp(System.Threading.EventWaitHandle open,string token,bool handoff,bool watching){
   const int port=50665;
@@ -116,13 +131,13 @@ static class PokePulse {
    try{listener.Start(6);}catch(SocketException){return false;}
    using(var discord=new DiscordPresence()){
    var battle=new BattleCapture();
-   var startup=new AutoLaunch(address,Edge,token,handoff);
+   var startup=new AutoLaunch(address,Application.ExecutablePath,token,handoff);
    if(!handoff&&!watching){OpenApp(address);startup.PageSeen();}
    var idle=Stopwatch.StartNew();
    while(!AppUpdates.Updated&&(startup.Enabled||AppUpdates.Installing||idle.Elapsed.TotalMinutes<5)){
     if(!listener.Pending()){
      if(open.WaitOne(150)){
-      if(!startup.RestoreOpenWindow())OpenApp(address);
+      if(!startup.RestoreOpenWindow()&&!Desktop.Activate(token))OpenApp(address);
       startup.PageSeen();idle.Restart();
      }
      if(!listener.Pending()&&!AppUpdates.Installing)startup.Poll(OpenApp);
@@ -175,6 +190,20 @@ static class PokePulse {
    if(answer.IsCompleted)Reply(stream,"200 OK",answer.GetAwaiter().GetResult());
    else{responding=true;ReplyBattle(peer,stream,answer);}
    return true;
+  }
+  if(startup!=null&&h.StartsWith("POST "+route+"open-desktop HTTP/1.1\r\n",StringComparison.Ordinal)&&
+     h.Contains("\r\nOrigin: http://"+host+"\r\n")&&h.Contains("\r\nHost: "+host+"\r\n")&&
+     (h.IndexOf("\r\nX-PokePulse-Desktop: open\r\n",StringComparison.OrdinalIgnoreCase)>=0||
+      h.IndexOf("\r\nX-PokePulse-Desktop: transfer\r\n",StringComparison.OrdinalIgnoreCase)>=0)&&
+     h.IndexOf("\r\nContent-Length: 0\r\n",StringComparison.OrdinalIgnoreCase)>=0){
+   if(h.IndexOf("\r\nX-PokePulse-Desktop: transfer\r\n",StringComparison.OrdinalIgnoreCase)>=0){
+    // Explicit one-time export in the former storage profile. Never read browser files.
+    string edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
+    string target="http://"+host+route+"#transfer";
+    try{using(var process=File.Exists(edge)?Process.Start(edge,"\""+target+"\""):Process.Start(target)){}}
+    catch{Reply(stream,"409 Conflict","");return true;}
+   }else if(!Desktop.Activate(route.Split('/')[2]))OpenApp("http://"+host+route);
+   Reply(stream,"204 No Content","");return true;
   }
   string session,section;
   if(discord!=null && DiscordPresence.Authorized(host,route,h,out session,out section)){
@@ -283,9 +312,44 @@ class Lookup:Form {
   var b=new Button{Text=label,Left=x,Top=y,Height=36,Width=w,BackColor=Color.FromArgb(91,66,186),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
   b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
  }
+ void ShowGuide(){
+  using(var guide=new Form()){
+   guide.Text="WikiLens";guide.Font=Font;guide.BackColor=BackColor;guide.ForeColor=ForeColor;
+   guide.StartPosition=FormStartPosition.CenterParent;guide.FormBorderStyle=FormBorderStyle.FixedDialog;
+   guide.MinimizeBox=false;guide.MaximizeBox=false;guide.ClientSize=new Size(404,245);
+   var heading=new Label{Left=18,Top=18,Width=266,Height=38,ForeColor=Color.LightSteelBlue};
+   var body=new Label{Left=18,Top=65,Width=368,Height=119};
+   var lang=new Button{Left=285,Top=12,Width=101,Height=33};
+   var skip=new Button{Left=18,Top=191,Width=86,Height=36,DialogResult=DialogResult.Cancel};
+   var back=new Button{Left=146,Top=191,Width=98,Height=36};
+   var next=new Button{Left=252,Top=191,Width=134,Height=36};
+   foreach(var button in new[]{lang,skip,back,next}){
+    button.FlatStyle=FlatStyle.Flat;button.BackColor=Color.FromArgb(91,66,186);button.ForeColor=Color.White;
+   }
+   guide.Controls.AddRange(new Control[]{heading,body,lang,skip,back,next});
+   guide.CancelButton=skip;guide.AcceptButton=next;
+   var steps=new[]{
+    new[]{"Select the name","Selecciona el nombre","Choose Select visible name, then drag around only the name on your desktop. Avoid private text. Esc cancels. You can also type directly in the box.","Pulsa Select visible name y marca solo el nombre en el escritorio. Evita datos privados. Esc cancela. También puedes escribir el nombre en el cuadro."},
+    new[]{"Review the text","Revisa el texto","Windows reads the selected text locally. Verify spelling and correct any errors before continuing. A picture without a printed name cannot be recognized.","Windows lee el texto seleccionado en tu equipo. Revisa la ortografía y corrige errores. No se puede reconocer una imagen sin texto."},
+    new[]{"Choose where to search","Elige dónde buscar","Use Copy and paste into PokePulse with Ctrl + K for an offline lookup. Search public wiki opens your browser and sends the name to a public website.","Usa Copy y pega en PokePulse con Ctrl + K para buscar sin conexión. Search public wiki abre el navegador y envía el nombre a una web pública."}
+   };
+   int i=0,l=0;
+   Action paint=()=>{
+    heading.Text=(i+1)+" / "+steps.Length+"   "+steps[i][l];body.Text=steps[i][l+2];
+    lang.Text=l==0?"Español":"English";skip.Text=l==0?"Skip":"Omitir";back.Text=l==0?"Back":"Atrás";
+    back.Enabled=i>0;next.Text=i==steps.Length-1?(l==0?"Finish":"Finalizar"):(l==0?"Next":"Siguiente");
+   };
+   lang.Click+=(o,e)=>{l=1-l;paint();};
+   back.Click+=(o,e)=>{if(i>0)i--;paint();};
+   next.Click+=(o,e)=>{if(i==steps.Length-1)guide.Close();else{i++;paint();}};
+   paint();guide.ShowDialog(this);
+  }
+ }
  public Lookup(){
   Text="PokePulse   /   Wiki lens";TopMost=true;BackColor=Color.FromArgb(18,21,35);ForeColor=Color.White;Font=new Font("Segoe UI",10);
-  StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedToolWindow;ClientSize=new Size(360,207);
+  StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedToolWindow;ClientSize=new Size(360,262);
+  var guide=ActionButton("WikiLens tutorial",15,213,330);
+  guide.Click+=(o,e)=>ShowGuide();
   note=new Label{Left=15,Top=11,Width=330,Height=48,Text="Select a visible name, then click or drag around it. Esc cancels. Recognition stays local."};Controls.Add(note);
   capture=ActionButton("Select visible name",15,60,330);
   name=new TextBox{Left=15,Top=106,Width=330,MaxLength=90};Controls.Add(name);

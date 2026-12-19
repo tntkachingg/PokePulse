@@ -260,6 +260,13 @@ const BHistory=(()=>{
   }catch{toast(t('Could not access battle history.','No se pudo acceder al historial de combates.'));return true}
  }
  return {view,store,action,replay,coaching,
+  transfer(raw){
+   if(raw==null)return []
+   if(!Array.isArray(raw)||raw.length>limit)throw Error('Invalid battle history')
+   const rows=raw.map(clean)
+   if(rows.some(entry=>!entry)||JSON.stringify(rows).length>2200000)throw Error('Invalid battle history')
+   return rows
+  },
   selectEntry(value){selected=value?Number(value):null;replayTurn=null},
   searchEntries(){try{return read()}catch{return []}}
  }

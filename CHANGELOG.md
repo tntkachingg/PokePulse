@@ -1,5 +1,15 @@
 # PokePulse changelog
 
+## [V2.2](https://github.com/tntkachingg/PokePulse/releases/tag/V2.2) · December 18, 2026
+
+- PokePulse.exe opens its own WebView2 desktop window on x64 Windows. Use **Settings → General → Import previous profiles** to move existing data once. **Open transfer page** recovers an older browser installation.
+- **Settings → Sounds** offers 16 event controls, seven effects, custom clips, volume, mute and preview per character.
+- Added Brazilian Portuguese, French, German, Italian and Simplified Chinese to the English and Spanish interface.
+- Added a 14-step introduction and chapter selection for every Lens guide and PulseVision. The standalone WikiLens window also has a short walkthrough.
+- Fixed repeat downloads after a file lock and stale update panels. The Windows updater verifies the running version before installing and offers a reload when another window has already finished.
+- Preserved custom label ZIPs and unrelated changes from other windows. Fixed recovery of default configurations, incorrect import success messages and translation of custom Journey notes.
+- For a stuck V2.1 updater, export your backup first, close the old installation, extract the new ZIP and import your profiles. See the [migration instructions](README.md#move-existing-characters-once).
+
 ## [V2.1](https://github.com/tntkachingg/PokePulse/releases/tag/V2.1) · December 18, 2026
 
 - Collapse or expand Trainer, Explore, Workshops, Resources and Toolkit independently with a click, Enter or Space. The current page stays open.

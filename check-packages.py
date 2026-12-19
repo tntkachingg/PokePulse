@@ -31,7 +31,7 @@ def page(tag):
 def labels(version):
     output = BytesIO()
     with ZipFile(output, 'w', compression=ZIP_DEFLATED) as archive:
-        archive.writestr('info.xml', f'<resource version="{version}"/>')
+        archive.writestr('info.xml', f'<resource name="PokePulse Starter Labels" author="PokePulse" version="{version}"/>')
     return output.getvalue()
 
 
@@ -144,11 +144,11 @@ def verify_installation(directory, expected, previous_launcher=None):
         )
 
 
-def check_transaction(directory, package, before, after, *, tag=NEXT_TAG, digest=None, fail=False):
+def check_transaction(directory, package, before, after, *, tag=NEXT_TAG, digest=None, fail=False, retry=False):
     write_installation(directory, before)
     if digest is None:
         digest = sha256(package.read_bytes()).hexdigest()
-    arguments = [str(directory / EXE), '--test-package', str(package), tag, digest]
+    arguments = [str(directory / EXE), '--test-retry' if retry else '--test-package', str(package), tag, digest]
     if fail:
         arguments.append('fail')
     result = subprocess.run(
@@ -204,6 +204,15 @@ def check_packages(work):
         )
         partial = before.copy()
         optional_labels = 'Optional/' + LABELS if edition == 'portable' else LABELS
+        check_transaction(work / f'{edition} locked file and offline retry', archive, before, before | future, retry=True)
+        custom = BytesIO()
+        with ZipFile(custom, 'w') as mod:
+            mod.writestr('info.xml', '<resource name="PokePulse Labels" author="PokePulse" description="Personal visual reference labels"/>')
+            mod.writestr('personal.png', b'user data')
+        original = {optional_labels: custom.getvalue()}
+        check_transaction(work / f'{edition} preserve custom labels', archive, before | original, before | future | original)
+        wrong = write_package(packages / f'{edition} unexpected labels.zip', future | original)
+        check_transaction(work / f'{edition} reject non-starter release labels', wrong, before, None)
         del partial[optional_labels]
         check_transaction(
             work / f'{edition} without labels', archive, partial,

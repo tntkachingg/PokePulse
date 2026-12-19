@@ -1,4 +1,4 @@
-"""Build the portable Windows package from the existing V2.1 release."""
+"""Build the portable Windows package from the existing V2.2 release."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
@@ -6,6 +6,7 @@ from launcher import compile_windows
 import struct
 import subprocess
 import tempfile
+import time
 
 root = Path(__file__).resolve().parent
 out = root / "dist"
@@ -59,6 +60,14 @@ with ZipFile(archive) as z:
             check(single,'--check-page')
             check(single,'--check-updates')
             check(single,'--check-discord')
+            # Windows may briefly keep the completed test process's image mapped.
+            for attempt in range(40):
+                try:
+                    single.unlink(missing_ok=True)
+                    break
+                except PermissionError:
+                    if attempt==39: raise
+                    time.sleep(.15)
     print(z.namelist())
 print('Embedded HTML SHA256',sha)
 print(archive,archive.stat().st_size)

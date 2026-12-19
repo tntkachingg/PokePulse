@@ -10,12 +10,12 @@ const BreedingLens=(()=>{
  const variableHatch=new Set([29,32,313,314]);
  const incenseBabies=new Set([298,360,406,433,438,439,440,446,458]);
  const validated=new WeakSet();
- const txt=(en,es)=>state.language==='es'?es:en;
+ const txt=typeof uiPair==='function'?uiPair:((en,es)=>state.language==='es'?es:en);
  const count=mask=>{let n=0;while(mask){mask&=mask-1;n++}return n};
  const bits=Array.from({length:64},(_,mask)=>Array.from({length:6},(_,i)=>1<<i).filter(bit=>mask&bit));
  const flags=mask=>bits[mask];
  const name=p=>p?.n||'';
- const money=value=>'¥'+Number(value).toLocaleString(state.language==='es'?'es-ES':'en-US');
+ const money=value=>'¥'+Number(value).toLocaleString(state.language||'en');
  const scalar=value=>typeof value==='string'||typeof value==='number';
  const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
  const ivNumber=value=>scalar(value)&&/^\d{1,2}$/.test(String(value))&&Number(value)<=31?Number(value):null;

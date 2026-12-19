@@ -1,10 +1,27 @@
-# PokePulse V2.1
+# PokePulse V2.2
 
-Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and a guided tour in English and Spanish.
+Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and guided tutorials in seven languages.
 
 [Portable Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Portable.zip) · [Full Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Windows.zip) · [Browser edition](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse.html) · [Changelog](CHANGELOG.md)
 
-Extract the ZIP and open **PokePulse.exe**. If you're upgrading, export a backup in **Settings** first. Keep using the same browser profile.
+## Windows desktop and first launch
+
+Open **PokePulse.exe** after extracting the ZIP. The app runs in a dedicated Windows window using [Microsoft WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/). It requires x64 Windows 10 or 11, .NET Framework 4.8 and the WebView2 Runtime. If the runtime is missing, install it from Microsoft. External articles open in your browser. The HTML download remains available separately.
+
+### Move existing characters once
+
+1. If you are upgrading from V2.1 or earlier, export a backup in **Settings** before upgrading. If the old updater keeps downloading the ZIP, close the old launcher and extract the current ZIP into a fresh folder. Disable **Start with PokeMMO** first if the old watcher stays running.
+2. In the new desktop window, open **Settings → General → Import previous profiles**. A single-character backup or a combined export works. Imports create separate characters. Verify your active team, notes and timers, then re-enable any desired notifications.
+3. Already upgraded without a backup? Choose **Open transfer page** on the first tutorial screen or in **Settings → General**. This opens the local page in the old browser. Use the original browser profile and select **Export all characters**. Return to the desktop window and import the saved file. For a standalone HTML installation, export from the original file and browser instead.
+
+The original data stays in the previous browser. Future desktop updates use the same local profile under `%LOCALAPPDATA%\PokePulse\Profile`. Backups contain private information, including notes. Keep them locally. Reattach custom clips after moving devices. **Export all characters** includes saved battle summaries. The single-character backup excludes them. Recovery snapshots and cached media stay in their original storage.
+
+### Settings and guides
+
+- **Sounds** lets each character choose a master level, mute while minimized, retain important alerts, and adjust volume and effects for 16 events. Use **Preview** to listen or attach your own WAV, MP3 or OGG clip up to 2 MB. The first five seconds play. New characters start with sound off.
+- **Tutorial** beside the language switch opens a 14-step introduction and guides for BattleLens, ThreatLens, ShinyLens, BoxLens, BreedingLens, MarketLens, PulseVision and WikiLens. Choose any of the 61 chapters, replay a guide, skip it or turn off automatic help.
+- **Language** includes English, Spanish, Brazilian Portuguese, French, German, Italian and Simplified Chinese. OCR supports English and Spanish game text. The separate WikiLens utility has English and Spanish help. Some data, names, reports and guides remain in English.
+
 
 ## Customize the sidebar
 
@@ -28,7 +45,7 @@ For automatic encounter counting, two matching readings count once. Two blank re
 
 ## Keep your progress
 
-**Settings** lets you keep separate characters in the same browser. Your existing data stays with the original profile. Up to five recent automatic snapshots are kept locally for the active profile. Export a separate backup for each character before clearing browser data or changing devices. Battle history, temporary OCR drafts, custom sounds and Windows permissions are separate from these exports. You can choose a local WAV, OGG or MP3 alert up to 2 MB and play up to five seconds. Use the Discord privacy option to hide your current section.
+**Settings** keeps separate characters and up to five recovery snapshots per character. You can export your characters before moving devices. The Discord privacy option hides your current section.
 
 ## Find a location
 
@@ -42,7 +59,7 @@ Open **Locations** under Resources or use **Ctrl + K**. Search by town, landmark
 
 Open **Settings → Start with PokeMMO**. This is off by default. When enabled, the launcher watches for one verified PokeMMO game window and starts at sign-in for your Windows account. It can open BattleLens automatically and skips duplicate launches by default. The watcher checks window and process identity locally without capturing the screen. BattleLens reading still requires **Start tracking**.
 
-The optional minimize and close settings require Microsoft Edge. They apply only to the window PokePulse opens for the game. Save edits before leaving. Turn automatic launch off in the same folder before moving or deleting the EXE. An in-place update keeps that path. The setting is separate from browser backups. The standalone HTML edition has no Windows startup controls.
+The optional minimize and close settings apply only to the window PokePulse opens for the game. Save edits before leaving. Turn automatic launch off in the same folder before moving or deleting the EXE. An in-place update keeps that path. The setting is separate from browser backups. The standalone HTML edition has no Windows startup controls.
 
 [Read the release notes](CHANGELOG.md).
 
@@ -52,7 +69,7 @@ Select a member in **Team planner → Find a teammate**. The offline snapshot co
 
 ## Try BattleLens
 
-Open **BattleLens** directly below **Team planner**. Its own 15-part English and Spanish tutorial opens on first use unless you chose **Ignore all help prompts**. Replay it, skip it or jump to a topic at any time. **Load practice battle** creates a local matchup without reading the game.
+Open **BattleLens** directly below **Team planner**. Its own 15-part tutorial opens on first use unless you chose **Ignore all help prompts**. Replay it, skip it or jump to a topic at any time. **Load practice battle** creates a local matchup without reading the game.
 
 - **Live battle** tracks both parties, switches, HP, moves, PP ranges, status, boosts and field effects. Use **Edit**, **Next turn**, **Undo** or **Paste battle text** to correct missed information. Select PvE in **New battle** for wild encounter warnings and catch estimates. The catch rate is a manual input.
 - **ThreatLens** ranks opponents by urgency. The alert in **Live battle** highlights the opponent whose strongest modeled hits would remove the greatest average share of your remaining team’s HP. It shows the most exposed teammate and a response when possible. Select either move to check the damage. A switch candidate can withstand the modeled entry damage and hits before acting. A free switch avoids taking a hit on entry. Check for unrevealed moves, items and abilities.
@@ -72,7 +89,7 @@ After an in-app upgrade, the new page shows a short dismissible summary once whe
 
 ## Start here
 
-Extract the ZIP before you run **PokePulse.exe**. In the full Windows package, keep **PokePulse.html** beside the EXE. The portable version has its own embedded copy. The launcher opens Edge or your default browser on your computer. It requires Windows 10 or 11 with .NET Framework 4.8. Both executables are unsigned.
+Extract the ZIP before you run **PokePulse.exe**. In the full Windows package, keep **PokePulse.html** beside the EXE. The portable version has its own embedded copy. The launcher opens its own window. Both executables are unsigned.
 
 Press **Ctrl + K** and enter **065** to find Alakazam. Select a move to check how to learn it. Use **Back** at the top left to return to the previous page with your filters intact.
 
@@ -83,9 +100,9 @@ Press **Ctrl + K** and enter **065** to find Alakazam. Select a move to check ho
 - **Team planner** — Pick up to six teammates and find resistances to shared weaknesses.
 - **Wiki and field guide** — Search 2,214 item records, save notes and check recorded sources.
 - **Calculators and timers** — Estimate odds, costs and EVs. Set reminders with optional desktop alerts.
-- **Personalization** — Choose English or Spanish, switch among 24 themes and back up local settings.
+- **Personalization** — Choose one of seven languages, switch among 24 themes and back up local settings.
 
-New users see a five-step tutorial. **Skip** or **Esc** closes it. Use **Tutorial** beside the language switch to replay it. **Ignore all help prompts** hides automatic help and tips without changing timer preferences.
+New users see a 14-step tutorial. **Skip** or **Esc** closes it. Use **Tutorial** beside the language switch to replay it. **Ignore all help prompts** hides automatic help and tips without changing timer preferences.
 
 ## Pick up where you left off
 
@@ -119,9 +136,9 @@ With update alerts on, PokePulse checks for stable GitHub releases at every laun
 When alerts and automatic installation are on, PokePulse downloads the ZIP for your Windows edition, verifies the release and SHA-256 digest and applies the update. The launcher restarts in the background. Save any unfinished work before selecting **Reload now**, or use the new page next time you open the app.
 
 - The portable edition replaces its EXE. The full Windows edition also replaces its HTML and bundled data. WikiLens and the label pack are updated in their original locations only if installed and changed.
-- The updater leaves your backups, other files, source folder, custom mods and game installation alone. It keeps the same browser storage address for teams, notes, EVs, IVs, timers, preferences and the last page.
+- The updater leaves your backups, other files, source folder, custom mods and game installation alone. Desktop updates keep the existing desktop profile. Moving from a browser profile requires the one-time transfer above.
 - For manual installation, switch off automatic installation under **Settings → Updates**. **Check for updates** remains available even if you disable alerts.
-- If Windows blocks a replacement, close WikiLens and check that the folder is writable. The installer attempts to roll back any files it already changed. Try again using **Check for updates**.
+- If Windows blocks a replacement, close WikiLens and check that the folder is writable. The installer attempts to roll back any files it already changed. Use **Retry installation** while the launcher is running. V2.2 keeps the verified package in memory for retries after a file lock and rechecks its digest. If another window finished the update, save any edits and choose **Reload now**.
 
 **Browser edition**
 
@@ -139,7 +156,7 @@ Windows recognizes text locally using optical character recognition (OCR). WikiL
 
 ## Data and privacy
 
-Teams, notes and preferences are stored in the current browser profile. Export a backup in Settings before moving to another device or profile. Desktop notifications start off and require permission. Keep the window open for timers.
+Teams, notes and preferences stay in the active desktop or browser profile. Export a backup in Settings before moving to another device or profile. Desktop notifications start off and require permission. Keep the window open for timers.
 
 The reference data is a snapshot. Check current availability in game. A move listed for a prior evolution describes a learning route, not a guaranteed wild encounter. Some game data and guides remain in English. Update checks, external articles and fresh Alphapedia reports use the internet. The core guide works offline.
 
@@ -156,10 +173,12 @@ python build.py
 node checks.cjs
 ```
 
-Open `dist/PokePulse.html` to use the app. On 64-bit Windows 10 or 11 with .NET Framework 4.8, Windows Runtime metadata and an installed OCR language, build and verify both Windows packages with one command.
+Open `dist/PokePulse.html` to use the optional HTML build. For the desktop build use x64 Windows 10 or 11, .NET Framework 4.8, Windows Runtime metadata, an installed OCR language and the WebView2 Evergreen Runtime. Restore [Microsoft.Web.WebView2 1.0.2365.46](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2365.46) into your NuGet cache or point `WEBVIEW2_SDK` at its extracted package directory. The builder verifies the SDK files and embeds the x64 loader and managed Core and WinForms assemblies in each executable. The [Microsoft SDK terms](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2365.46/License) apply to these components. Run the build from this folder.
 
 ```sh
 python Build-Windows.py
 ```
 
 The build writes both ZIPs to `dist/`. It tests complete and partial installation updates, failed updates, rollback, launcher restart, grading rules, page restore, simulated Discord desktop connection, embedded page, synthetic OCR, bundled icons, starter labels and portable launch from an empty folder.
+
+Run `dist\PokePulse.exe --check-desktop` from PowerShell for an isolated WebView2 startup, tutorial and sound-panel check. The test uses a temporary profile. A zero process exit code indicates success.
