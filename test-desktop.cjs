@@ -15,7 +15,7 @@ for(const id of ['view','side','bar','modal','moves','species','search','suggest
 
 const check=async()=>{
  await start()
- assert.equal(appVersion,'V2.2.1')
+ assert.equal(appVersion,'V2.3')
  assert.equal(uiKeys.length,2110)
  assert.equal(Object.keys(uiPacks).length,5)
  const all=['en','es','pt-BR','fr','de','it','zh-CN']

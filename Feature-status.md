@@ -1,4 +1,27 @@
-# PokePulse V2.2.1 • Feature coverage
+# PokePulse V2.3 • Feature coverage
+
+## V2.3 feature coverage
+
+| Feature | Availability and limits |
+| :--- | :--- |
+| Play PokeMMO | Windows desktop. The Dashboard and General settings open a file picker for a local PokeMMO.exe. A separate click starts the game. Change or forget the saved path per Windows user. Character backups exclude it. Start with PokeMMO is independent. |
+| Legal & FAQ | All editions, seven languages. Includes 23 searchable answers, collapsible categories, a privacy summary, app version, review date, source link, game rules and legal references. |
+| BattleLens tracking | Windows desktop. Save calibration and continue to confirmation, including after practice. The reader ignores older results in the initial scan, reports unrecognized text and retries temporary disconnections up to three times. |
+| Verify installed version | Windows desktop. Rechecks the running version locally without a second download. Save and reload after confirmation or reopen the same installation if the launcher remains unavailable. |
+
+## Live PokeMMO activity and story tracking
+
+Open **Settings → General → Discord Rich Presence** in PokePulse.exe. All three new switches start off. These experimental readers use Windows text recognition on the verified game window only. No game hook, memory access, input automation or desktop capture is used. This is an independent tool. Check the game’s rules before use.
+
+1. With the readers off, select **Local preview · 30s**. Keep one PokeMMO window open and unminimized. The preview ends after 30 seconds or when you leave Settings. It sends no game readings to Discord and saves no story activity.
+2. For Discord, enable **Show PokePulse on Discord** and leave **Hide my current section** off. Choose **activity**, **location**, or both. Anyone who can see your activity may also see your shared location. **Stop reading** turns off all three readers. Regular Discord activity can still show your PokePulse section until you turn that off too.
+3. For a private record, choose **Remember my last story activity locally**. This reads activity and location even with Discord off. It keeps one place ID, story step ID and time per PokePulse character, outside exports. Check **Dashboard** or **Journey** to return to a recognized gym, Elite Four challenge or the location of a pending story objective. Mark completed objectives yourself in Journey. Completed steps drop out of view. **Forget** removes the saved stop.
+4. If your layout differs, use **Adjust reading areas**. Measure from the upper left of the game content in percentages. X and Y locate the corner, W and H are width and height. Select English or Spanish to match the installed Windows OCR language. Use a region hint for repeated route numbers. Return to Auto after changing regions.
+
+Activity and location normally need two matching readings about two seconds apart. Shared scans use the active Lens language, interval and available crop space. Discord can take a few more seconds to refresh. The preview shows the proposed text. Check your Discord profile to confirm what others see. Only built-in activity and place labels can be sent. Unclear text falls back to Playing PokeMMO and an unavailable window clears game details. Text recognition can miss brief events or mistake similar screens. It cannot determine your exact movement, intent or quest progress.
+
+
+## Version history and scope
 
 Companion features run in PokePulse. An experimental export is a file for testing, with no promise of client compatibility. An entry marked partial covers only the named subset. This release does not implement the entire list.
 

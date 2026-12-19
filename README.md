@@ -1,14 +1,26 @@
-# PokePulse V2.2.1
+# PokePulse V2.3
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and guided tutorials in seven languages.
 
 [Portable Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Portable.zip) · [Full Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Windows.zip) · [Browser edition](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse.html) · [Changelog](CHANGELOG.md)
 
+**New in V2.3** · [Launch PokeMMO](#play-pokemmo) from the Dashboard, [share game activity on Discord](#live-pokemmo-activity-and-story-tracking) or keep a private reminder of your last story stop. Search **Legal & FAQ** for answers about privacy, game rules and updates.
+
 ## Windows desktop and first launch
 
 Open **PokePulse.exe** after extracting the ZIP. The app runs in a dedicated Windows window using [Microsoft WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/). It requires x64 Windows 10 or 11, .NET Framework 4.8 and the WebView2 Runtime. If the runtime is missing, install it from Microsoft. External articles open in your browser. The HTML download remains available separately.
 
-### Move existing characters once
+## Play PokeMMO
+
+1. In the Windows app, select **Dashboard → Play PokeMMO**. On first use, a Windows file picker opens. You can also choose **Settings → General → Play PokeMMO → Choose PokeMMO.exe**.
+2. Select the actual **PokeMMO.exe** in your local game installation. Shortcuts and network drives are unsupported. Choosing the file saves its location.
+3. Select **Play PokeMMO** again to start the game.
+
+The path stays on this PC for your Windows user and is excluded from character backups. If you move the game, use **Change file** in General settings. **Forget path** clears the saved location and leaves your game files intact.
+
+**Play PokeMMO** opens the game from PokePulse. The optional **Start with PokeMMO** setting opens PokePulse when the game starts. You can use either independently. The standalone HTML edition has no Windows launch controls.
+
+## Move existing characters once
 
 1. If you are upgrading from V2.1 or earlier, export a backup in **Settings** before upgrading. If the old updater keeps downloading the ZIP, close the old launcher and extract the current ZIP into a fresh folder. Disable **Start with PokeMMO** first if the old watcher stays running.
 2. In the new desktop window, open **Settings → General → Import previous profiles**. A single-character backup or a combined export works. Imports create separate characters. Verify your active team, notes and timers, then re-enable any desired notifications.
@@ -16,12 +28,12 @@ Open **PokePulse.exe** after extracting the ZIP. The app runs in a dedicated Win
 
 The original data stays in the previous browser. Future desktop updates use the same local profile under `%LOCALAPPDATA%\PokePulse\Profile`. Backups contain private information, including notes. Keep them locally. Reattach custom clips after moving devices. **Export all characters** includes saved battle summaries. The single-character backup excludes them. Recovery snapshots and cached media stay in their original storage.
 
-### Settings and guides
+## Settings and guides
 
 - **Sounds** lets each character choose a master level, mute while minimized, retain important alerts, and adjust volume and effects for 16 events. Use **Preview** to listen or attach your own WAV, MP3 or OGG clip up to 2 MB. The first five seconds play. New characters start with sound off.
 - **Tutorial** beside the language switch opens a 14-step introduction and guides for BattleLens, ThreatLens, ShinyLens, BoxLens, BreedingLens, MarketLens, PulseVision and WikiLens. Choose any of the 61 chapters, replay a guide, skip it or turn off automatic help.
 - **Language** includes English, Spanish, Brazilian Portuguese, French, German, Italian and Simplified Chinese. OCR supports English and Spanish game text. The separate WikiLens utility has English and Spanish help. Some data, names, reports and guides remain in English.
-
+- **Legal & FAQ** is available in the sidebar, Settings and the page footer. Search 23 questions and their answers in any of the seven display languages. Expand a category to read about privacy, game safety, features or rights. The panel includes a privacy summary, the review date, the app version, **View Source Code**, official game rules and U.S. legal references.
 
 ## Report a bug
 
@@ -33,7 +45,7 @@ The link contains the release, selected section and blank prompts. PokePulse att
 
 ## Customize the sidebar
 
-Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to hide or show its links. You can also focus a heading with Tab and press Enter or Space. Each character remembers your choices. Closing a section keeps your current page open and highlights its heading. **Settings** and **Check for updates** stay available even with all five sections closed.
+Select **Trainer**, **Explore**, **Lens Gallery**, **Resources** or **Toolkit** to hide or show its links. Open **Lens Gallery → BattleLens** for battle tracking. You can also focus a heading with Tab and press Enter or Space. Each character remembers your choices. Closing a section keeps your current page open and highlights its heading. **Settings** and **Check for updates** stay available even with all five sections closed.
 
 ## Explore PokePulse
 
@@ -47,7 +59,7 @@ Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to 
 
 ## Use PulseVision
 
-Paste text in any edition to try the reading tools. In the Windows launcher, choose a mode, calibrate the crop and pick a 1, 2, 4 or 8 second interval. Only one capture mode runs at a time. Screen reading is optional and starts off. The reader operates on the verified game window and sends no inputs to the game.
+Paste text in any edition to try the reading tools. In the Windows launcher, choose a mode, calibrate the crop and pick a 1, 2, 4 or 8 second interval. BattleLens and PulseVision take turns using the reader. Live activity can reuse their scans. Screen reading is optional and starts off. The reader operates on the verified game window and sends no inputs to the game.
 
 For automatic encounter counting, two matching readings count once. Two blank readings let the same encounter text count again. Missed frames or changes in text can lead to missed or duplicate counts. The possible shiny alert reads text, not sprite colors. Always check the game yourself. Windows OCR was tested on synthetic examples. Live results depend on the game layout, language and window size. Check the [game rules](https://support.pokemmo.com/knowledgebase/article/penalty-policy) and [macro FAQ](https://support.pokemmo.com/knowledgebase/article/macroing-faq) before using live assistance.
 
@@ -84,6 +96,20 @@ Open **BattleLens** directly below **Team planner**. Its own 15-part tutorial op
 - **Damage** compares rolls, priority, Speed and KO chances for landed moves. It also shows the current opponent stat ranges and offers **Reset estimates**. In **Infer EVs and IVs**, enter exact HP losses from comparable hits and choose **Find possible stats**. For supported moves, **Use for this battle** applies the observation to the opponent estimate.
 - **Simulator** copies live data for independent changes. **History** saves up to 50 summaries on this device only when you choose **Finish & save**. Unsaved battles and simulations end when you close the page. History and capture calibration are separate from Settings backups.
 - **Settings** calibrates the battle-log region and optional printed HP percentages. Select the game text language and install its Windows OCR language pack. Open one visible game window and use **Start tracking** in the Windows launcher. The capture stays active while browsing other app sections. Use **Stop tracking** to end it. **Pop out** opens a read-only companion window.
+
+### Start live tracking
+
+1. Open one visible game window, show only battle messages in the log and stop any active PulseVision scan.
+2. In **BattleLens → Settings**, fit the first box around the log and choose the correct game language. Select **Save calibration + Start tracking**. The diagram shows the area you chose. It cannot tell you whether the text is readable.
+3. If a practice battle or a finished battle is open, choose the mode and format, then select **Create battle**. Confirm **Start tracking** in the window-reading prompt. Saving calibration alone leaves tracking off.
+
+| Status | What to do |
+| --- | --- |
+| Previous result ignored | Wait for a fresh message. The first scan ignores a previous battle’s closing lines. |
+| Text found · Check log area and language | Windows found text but BattleLens could not match the log lines. Tighten the box around the battle messages and check the game language. |
+| Reconnecting | Wait for up to three retries. If the status changes to **Connection lost**, select **Start tracking** again. |
+
+### How damage estimates work
 
 Unknown opponents start with 0 EVs and 0 IVs in all six stats and a neutral nature. BattleLens respects your team's data, suggested sets you choose and the values you enter in **Edit**. Keep the estimate box checked when entering a guess.
 
@@ -129,7 +155,18 @@ An exact match earns **S**. The other grades start at 90% for A, 80% for B, 70% 
 
 Open the Discord desktop app, sign in, launch **PokePulse.exe** and turn on **Settings → Discord Rich Presence → Show PokePulse on Discord**. Sharing starts off. Once enabled, it resumes each time you open PokePulse on this device. Your Discord activity privacy settings determine who can see it.
 
-Discord receives the PokePulse identity, the icon of N from Pokémon Black and White, the current section and elapsed time. No searches, Pokémon names, team members, EVs, IVs or notes are included. Turn the switch off or close all PokePulse windows to stop sharing. Rich Presence requires the Windows launcher. Discord loads the icon from the public PokePulse repository.
+By default, when enabled, Discord receives the PokePulse identity, the icon of N from Pokémon Black and White, the current section and elapsed time. No searches, Pokémon names, team members, EVs, IVs or notes are included. Turn the switch off or close all PokePulse windows to stop sharing. Rich Presence requires the Windows launcher. Discord loads the icon from the public PokePulse repository.
+
+## Live PokeMMO activity and story tracking
+
+Open **Settings → General → Discord Rich Presence** in PokePulse.exe. All three new switches start off. These experimental readers use Windows text recognition on the verified game window only. No game hook, memory access, input automation or desktop capture is used. This is an independent tool. Check the game’s rules before use.
+
+1. With the readers off, select **Local preview · 30s**. Keep one PokeMMO window open and unminimized. The preview ends after 30 seconds or when you leave Settings. It sends no game readings to Discord and saves no story activity.
+2. For Discord, enable **Show PokePulse on Discord** and leave **Hide my current section** off. Choose **activity**, **location**, or both. Anyone who can see your activity may also see your shared location. **Stop reading** turns off all three readers. The square stop control in the top bar is labeled **Discord** for shared activity or **OCR** for local reading. Regular Discord activity can still show your PokePulse section until you turn that off too.
+3. For a private record, choose **Remember my last story activity locally**. This reads activity and location even with Discord off. It keeps one place ID, story step ID and time per PokePulse character, outside exports. Check **Dashboard** or **Journey** to return to a recognized gym, Elite Four challenge or the location of a pending story objective. Mark completed objectives yourself in Journey. Completed steps drop out of view. **Forget** removes the saved stop.
+4. If your layout differs, use **Adjust reading areas**. Measure from the upper left of the game content in percentages. X and Y locate the corner, W and H are width and height. Select English or Spanish to match the installed Windows OCR language. Use a region hint for repeated route numbers. Return to Auto after changing regions.
+
+Activity and location normally need two matching readings about two seconds apart. Shared scans use the active Lens language, interval and available crop space. Discord can take a few more seconds to refresh. The preview shows the proposed text. Check your Discord profile to confirm what others see. Only built-in activity and place labels can be sent. Unclear text falls back to Playing PokeMMO and an unavailable window clears game details. Text recognition can miss brief events or mistake similar screens. It cannot determine your exact movement, intent or quest progress.
 
 ## Updates
 
@@ -146,13 +183,13 @@ When alerts and automatic installation are on, PokePulse downloads the ZIP for y
 - The portable edition replaces its EXE. The full Windows edition also replaces its HTML and bundled data. WikiLens and the label pack are updated in their original locations only if installed and changed.
 - The updater leaves your backups, other files, source folder, custom mods and game installation alone. Desktop updates keep the existing desktop profile. Moving from a browser profile requires the one-time transfer above.
 - For manual installation, switch off automatic installation under **Settings → Updates**. **Check for updates** remains available even if you disable alerts.
+- If the app cannot confirm the update, choose **Verify installed version**. This checks the running launcher locally without downloading the package again. If the new version is installed, save your work and choose **Reload now**. If verification still fails, save your changes, close PokePulse and reopen **PokePulse.exe** from the same folder. Check the version before retrying.
 - If Windows blocks a replacement, close WikiLens and check that the folder is writable. The installer attempts to roll back any files it already changed. Use **Retry installation** while the launcher is running. PokePulse keeps the verified package in memory for retries after a file lock and rechecks its digest. If another window finished the update, save any edits and choose **Reload now**.
+- If rollback cannot finish, PokePulse retains recovery files and stops further installation attempts in that session. Export your backup and close the app before restoring the previous Windows or portable ZIP.
 
 **Browser edition**
 
 Export a local backup in Settings before moving to **PokePulse.html** or changing its path or browser profile. Download and open the new HTML, then restore the backup in Settings to bring over your saved data. Browser updates use manual downloads.
-
-- If rollback cannot finish, PokePulse retains recovery files and stops further installation attempts in that session. Export your backup and close the app before restoring the previous Windows or portable ZIP.
 
 ## What is WikiLens?
 

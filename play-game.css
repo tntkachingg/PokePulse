@@ -1,0 +1,9 @@
+#playGameSettings [hidden],#playGameHint[hidden]{display:none!important}
+#playGameSettings .wrap,.ppBanner .wrap:has(#playGameDashboard){gap:8px}
+.playGameButton svg,#playGameSettings h2 svg{flex-shrink:0}
+.playGameButton,#playGameSettings button{max-width:100%;height:auto;white-space:normal;line-height:1.4;overflow-wrap:anywhere!important}
+#playGamePath{border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);font:12px/1.55 Consolas,monospace;padding:10px 12px;word-break:break-word;overflow-wrap:anywhere;user-select:text}
+#playGameHint,#playGameStatus{color:var(--fg);line-height:1.5;overflow-wrap:anywhere}
+#playGameHint{order:1;flex-basis:100%;margin-top:0}
+#playGameHint[data-issue=true],#playGameStatus[data-issue=true]{padding-inline-start:9px;border-inline-start:3px solid var(--accent)}
+#playGameDashboard:disabled,#playGameSettings button:disabled{cursor:wait;opacity:.72}

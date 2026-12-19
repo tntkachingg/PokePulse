@@ -11,10 +11,10 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("PokePulse V2.2.1")]
+[assembly: System.Reflection.AssemblyTitle("PokePulse V2.3")]
 [assembly: System.Reflection.AssemblyProduct("PokePulse")]
-[assembly: System.Reflection.AssemblyVersion("2.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.3.0.0")]
 
 static class PokePulse {
 #if PORTABLE
@@ -37,6 +37,7 @@ static class PokePulse {
    SetProcessDPIAware();Application.EnableVisualStyles();
    return Desktop.Start(args[0]=="--check-desktop",Page);
   }
+  if(args.Length==1 && args[0]=="--check-game-launcher")return GameLauncher.Check();
   if(args.Length==1 && args[0]=="--check-startup")return AutoLaunch.Check();
   if(args.Length==1 && args[0]=="--check-battle")return BattleCapture.Check();
   if(args.Length==1 && args[0]=="--check-discord-connection")return DiscordPresence.CheckConnection();
@@ -129,14 +130,16 @@ static class PokePulse {
   try{
    listener.ExclusiveAddressUse=true;
    try{listener.Start(6);}catch(SocketException){return false;}
+   using(var queue=new HeaderQueue())
    using(var discord=new DiscordPresence()){
    var battle=new BattleCapture();
    var startup=new AutoLaunch(address,Application.ExecutablePath,token,handoff);
    if(!handoff&&!watching){OpenApp(address);startup.PageSeen();}
    var idle=Stopwatch.StartNew();
    while(!AppUpdates.Updated&&(startup.Enabled||AppUpdates.Installing||idle.Elapsed.TotalMinutes<5)){
-    if(!listener.Pending()){
-     if(open.WaitOne(150)){
+    var peer=queue.Next(listener);
+    if(peer==null){
+     if(open.WaitOne(queue.HasPeers?20:80)){
       if(!startup.RestoreOpenWindow()&&!Desktop.Activate(token))OpenApp(address);
       startup.PageSeen();idle.Restart();
      }
@@ -144,7 +147,6 @@ static class PokePulse {
      continue;
     }
     try{
-     var peer=listener.AcceptTcpClient();
      bool responding=false;
      try{
       peer.ReceiveTimeout=1500;peer.SendTimeout=6000;
@@ -155,6 +157,82 @@ static class PokePulse {
    return true;
    }
   }finally{listener.Stop();}
+ }
+ // WebView2 can pre-open loopback connections without a request. Do not
+ // block other tabs, update verification or readers on an idle socket.
+ // Header parsing and command dispatch still run on a single owner thread.
+ internal sealed class HeaderQueue : IDisposable {
+  sealed class Pending {
+   public TcpClient Client;
+   public readonly Stopwatch Age=Stopwatch.StartNew();
+  }
+  readonly System.Collections.Generic.List<Pending> waiting=new System.Collections.Generic.List<Pending>();
+  readonly byte[] bytes=new byte[16384];
+  internal bool HasPeers {get{return waiting.Count!=0;}}
+  internal TcpClient Next(TcpListener listener){
+   try{
+    for(int i=0;i<8&&waiting.Count<24&&listener.Pending();i++)
+     waiting.Add(new Pending{Client=listener.AcceptTcpClient()});
+   }catch(SocketException){}
+   for(int i=0;i<waiting.Count;i++){
+    var candidate=waiting[i];
+    var peer=candidate.Client;
+    try{
+     if(candidate.Age.ElapsedMilliseconds<2500){
+      var socket=peer.Client;
+      if(!socket.Poll(0,SelectMode.SelectRead))continue;
+      int n=socket.Receive(bytes,0,bytes.Length,SocketFlags.Peek);
+      for(int at=3;at<n;at++){
+       if(bytes[at]==10&&bytes[at-1]==13&&bytes[at-2]==10&&bytes[at-3]==13){
+        waiting.RemoveAt(i);
+        return peer;
+       }
+      }
+      if(n>0&&n<bytes.Length)continue;
+     }
+    }catch(SocketException){}catch(ObjectDisposedException){}
+    waiting.RemoveAt(i--);
+    peer.Dispose();
+   }
+   return null;
+  }
+  public void Dispose(){
+   foreach(var item in waiting)item.Client.Dispose();
+   waiting.Clear();
+  }
+ }
+ static bool CheckQueue(TcpListener listener,int port,string host){
+  using(var q=new HeaderQueue())
+  using(var idle=new TcpClient())
+  using(var partial=new TcpClient())
+  using(var ready=new TcpClient()){
+   idle.Connect(IPAddress.Loopback,port);
+   partial.Connect(IPAddress.Loopback,port);
+   byte[] first=Encoding.ASCII.GetBytes("GET /test/package HTTP/1.1\r\nHost: "+host+"\r\n");
+   partial.GetStream().Write(first,0,first.Length);
+   ready.Connect(IPAddress.Loopback,port);
+   var bytes=Encoding.ASCII.GetBytes("POST /test/battle/poll HTTP/1.1\r\nHost: "+host+"\r\nOrigin: http://"+host+"\r\nContent-Length: 0\r\nX-PokePulse-Battle: en|200,6900,4200,2600\r\n\r\n");
+   ready.GetStream().Write(bytes,0,bytes.Length);
+   for(int step=0;step<2;step++){
+    if(step==1)partial.GetStream().Write(new byte[]{13,10},0,2);
+    TcpClient client=null;
+    var time=Stopwatch.StartNew();
+    while(time.ElapsedMilliseconds<1100&&(client=q.Next(listener))==null)System.Threading.Thread.Sleep(10);
+    using(client){
+     if(client==null||!client.Client.RemoteEndPoint.Equals((step==0?ready:partial).Client.LocalEndPoint))return false;
+     if(step==0){
+      var test=new byte[bytes.Length];
+      int n=client.GetStream().Read(test,0,test.Length);
+      BattleCapture.Request req;
+      if(!BattleCapture.Authorized(host,"/test/",Encoding.ASCII.GetString(test,0,n),out req))return false;
+     }else{
+      bool asyncReply;
+      if(!Respond(client,host,"/test/",out asyncReply))return false;
+     }
+    }
+   }
+   return q.HasPeers;
+  }
  }
  static bool Respond(TcpClient peer,string host,string route,out bool responding,DiscordPresence discord=null,BattleCapture battle=null,AutoLaunch startup=null){
   responding=false;
@@ -249,6 +327,7 @@ static class PokePulse {
    listener.Start();
    int port=((IPEndPoint)listener.LocalEndpoint).Port;
    string host="127.0.0.1:"+port;
+   if(!CheckQueue(listener,port,host))return 13;
    foreach(var path in new[]{"/test/","/test/keep","/test/package","/other"}){
     var receiving=Task.Run(()=>{using(var c=listener.AcceptTcpClient()){bool responding;return Respond(c,host,"/test/",out responding);}});
     using(var client=new WebClient()){

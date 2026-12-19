@@ -46,7 +46,7 @@ def change_version(path, pattern, replacement, expected_count=1):
 def build_launchers(work):
     future_source = work / 'future source'
     future_source.mkdir()
-    for source in [*ROOT.glob('*.cs'), ROOT / 'PokePulse.ico', ROOT / 'launcher.py']:
+    for source in [*ROOT.glob('*.cs'), ROOT / 'PokePulse.ico', ROOT / 'launcher.py', ROOT / 'presence-catalog.json']:
         copy2(source, future_source / source.name)
 
     title_pattern = r'AssemblyTitle\("PokePulse (V[0-9.]+)"\)'

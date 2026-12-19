@@ -1,5 +1,27 @@
 # PokePulse changelog
 
+## [V2.3](https://github.com/tntkachingg/PokePulse/releases/tag/V2.3) — December 19, 2026
+
+### Windows game launcher and help
+
+- Choose **Play PokeMMO** on the Dashboard or in General settings. Select your local **PokeMMO.exe** using the Windows file picker, then choose **Play PokeMMO** again to launch the game. Change or forget the saved path on this PC at any time. **Start with PokeMMO** remains a separate option.
+- Open **Legal & FAQ** in any of seven languages. Search 23 questions and answers, expand categories and check the privacy summary, source code, review date, game rules and legal references.
+
+### Tracking and updates
+
+- **Lens Gallery** replaces Workshops and now includes BattleLens. The sidebar keeps the previous collapse preference.
+- The game reader recognizes the alternate M in some PokeMMO window titles. Idle connections no longer block other local requests.
+
+- **BattleLens** can save calibration and continue to the tracking prompt. Starting from a practice or completed battle now takes you through battle setup and confirmation. The reader skips stale results on its first scan, retries temporary connection failures and explains when it cannot recognize battle text.
+- **Verify installed version** checks the running launcher after an interrupted restart without requesting another download. Save your work and choose **Reload now** once the update is confirmed.
+
+### Live activity and story tracking
+
+- Try a 30-second local preview in Settings before sharing game details on Discord.
+- Choose Discord activity and location separately. The Windows launcher accepts named activities and 445 built-in places. Ambiguous routes stay hidden until a region is clear.
+- Save one private story stop per character in Dashboard and Journey. Review progress manually and forget the stop whenever you want.
+- Adjust the reading areas for your layout. The reader reuses BattleLens and PulseVision scans and drops stale details when the game becomes unreadable.
+
 ## [V2.2.1](https://github.com/tntkachingg/PokePulse/releases/tag/V2.2.1) — December 19, 2026
 
 ### Maintenance and reporting

@@ -1,4 +1,31 @@
-# PokePulse V2.2.1 • PokeMMO companion for Windows
+# PokePulse V2.3 • PokeMMO companion for Windows
+
+## Play PokeMMO
+
+1. In the Windows app, select **Dashboard → Play PokeMMO**. On first use, a Windows file picker opens. You can also choose **Settings → General → Play PokeMMO → Choose PokeMMO.exe**.
+2. Select the actual **PokeMMO.exe** in your local game installation. Shortcuts and network drives are unsupported. Choosing the file saves its location.
+3. Select **Play PokeMMO** again to start the game.
+
+The path stays on this PC for your Windows user and is excluded from character backups. If you move the game, use **Change file** in General settings. **Forget path** clears the saved location and leaves your game files intact.
+
+**Play PokeMMO** opens the game from PokePulse. The optional **Start with PokeMMO** setting opens PokePulse when the game starts. You can use either independently. The standalone HTML edition has no Windows launch controls.
+
+## BattleLens and update recovery
+
+- **BattleLens** needs one visible PokeMMO window with the battle log open. Stop any PulseVision scan. In **BattleLens → Settings**, set your game language, position the log box and choose **Save calibration + Start tracking**. If a practice or completed battle is open, select the mode and format, then **Create battle**. Confirm **Start tracking**. Temporary connection failures trigger up to three retries. If the status says **Connection lost**, start tracking again.
+- **Verify installed version** checks the running launcher locally if an update loses contact during the restart. When confirmed, save your work and choose **Reload now**. If the status remains uncertain, save your work, close PokePulse and reopen **PokePulse.exe** from the same folder. Check the version before retrying.
+
+## Live PokeMMO activity and story tracking
+
+Open **Settings → General → Discord Rich Presence** in PokePulse.exe. All three new switches start off. These experimental readers use Windows text recognition on the verified game window only. No game hook, memory access, input automation or desktop capture is used. This is an independent tool. Check the game’s rules before use.
+
+1. With the readers off, select **Local preview · 30s**. Keep one PokeMMO window open and unminimized. The preview ends after 30 seconds or when you leave Settings. It sends no game readings to Discord and saves no story activity.
+2. For Discord, enable **Show PokePulse on Discord** and leave **Hide my current section** off. Choose **activity**, **location**, or both. Anyone who can see your activity may also see your shared location. **Stop reading** turns off all three readers. Regular Discord activity can still show your PokePulse section until you turn that off too.
+3. For a private record, choose **Remember my last story activity locally**. This reads activity and location even with Discord off. It keeps one place ID, story step ID and time per PokePulse character, outside exports. Check **Dashboard** or **Journey** to return to a recognized gym, Elite Four challenge or the location of a pending story objective. Mark completed objectives yourself in Journey. Completed steps drop out of view. **Forget** removes the saved stop.
+4. If your layout differs, use **Adjust reading areas**. Measure from the upper left of the game content in percentages. X and Y locate the corner, W and H are width and height. Select English or Spanish to match the installed Windows OCR language. Use a region hint for repeated route numbers. Return to Auto after changing regions.
+
+Activity and location normally need two matching readings about two seconds apart. Shared scans use the active Lens language, interval and available crop space. Discord can take a few more seconds to refresh. The preview shows the proposed text. Check your Discord profile to confirm what others see. Only built-in activity and place labels can be sent. Unclear text falls back to Playing PokeMMO and an unavailable window clears game details. Text recognition can miss brief events or mistake similar screens. It cannot determine your exact movement, intent or quest progress.
+
 
 **PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
@@ -30,7 +57,7 @@ The updater in V1.2 and earlier cannot follow the repository rename. Export a lo
 
 ## Customize the sidebar
 
-Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to hide or show its links. You can also focus a heading with Tab and press Enter or Space. Each character remembers your choices. Closing a section keeps your current page open and highlights its heading. **Settings** and **Check for updates** stay available even with all five sections closed.
+Select **Trainer**, **Explore**, **Lens Gallery**, **Resources** or **Toolkit** to hide or show its links. Open **Lens Gallery → BattleLens** for battle tracking. You can also focus a heading with Tab and press Enter or Space. Each character remembers your choices. Closing a section keeps your current page open and highlights its heading. **Settings** and **Check for updates** stay available even with all five sections closed.
 
 ## New in V2.0
 
@@ -92,11 +119,15 @@ Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to 
 
 ## Uso en español
 
+En Windows, pulsa **Panel → Jugar a PokeMMO** y elige el archivo **PokeMMO.exe** de la instalación local. Vuelve a pulsar **Jugar a PokeMMO** para abrir el juego. En **Ajustes → General** puedes cambiar el archivo u olvidar la ruta. Consulta **Aviso legal y preguntas frecuentes** para buscar respuestas en español.
+
 En el primer inicio puedes elegir **Español** en el tutorial. Pulsa **Omitir** para cerrarlo. Puedes repetirlo junto al botón de idioma y activar **Omitir todos los avisos de ayuda** en Ajustes.
 
 Selecciona **ES** en la barra superior o elige **Español** en los ajustes. En **Buscador Pokémon**, prueba `Planta, Lucha, Spore, Ataque >= 100`. Para buscar un capturador, selecciona **Pokémon de utilidad**. En **Planificador de equipo** puedes elegir compañeros que cubran debilidades. Las alertas de escritorio están desactivadas por defecto. Para recibirlas, actívalas en **Temporizadores** y mantén abierta la aplicación.
 
-## Free use and rights
+## Legal & FAQ
+
+Open **Legal & FAQ** in the sidebar, Settings or the page footer. Search all 23 questions and answers, or expand a category. The page follows your display language and includes a privacy summary, review date, app version, **View Source Code** and links to the [PokeMMO Code of Conduct](https://pokemmo.com/en/code_of_conduct/) and [Terms of Service](https://pokemmo.com/en/tos/).
 
 This independent fan project has no official affiliation or endorsement. Trademarks and artwork remain the property of their respective owners. No infringement is intended. U.S. law addresses [exclusive rights under 17 U.S.C. § 106](https://uscode.house.gov/us/usc/t17/s106/), [fair use under § 107](https://uscode.house.gov/us/usc/t17/s107/), and [confusing affiliation or sponsorship under 15 U.S.C. § 1125(a)](https://uscode.house.gov/us/usc/t15/s1125/). Fair use depends on the facts. Free distribution alone does not establish permission.
 

@@ -15,7 +15,7 @@ static class AppUpdates {
  const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
  const string Downloads="https://github.com/"+Repo+"/releases/download/";
  const int Limit=128*1024*1024;
- internal static readonly Version Bundled=new Version(2,2,1);
+ internal static readonly Version Bundled=new Version(2,3,0);
 #if PORTABLE
  internal const string Package="PokePulse-Portable.zip",Edition="portable";
 #else

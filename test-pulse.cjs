@@ -14,14 +14,21 @@ for(const id of ['view','side','bar','modal','moves','species','search','suggest
 }
 const check=async()=>{
  await start()
- assert.equal(appVersion,'V2.2.1')
+ assert.equal(appVersion,'V2.3')
  assert.equal(page,'Dashboard')
  assert.equal(profileKey,'project065-v1')
- const groups=['Trainer','Explore','Workshops','Resources','Toolkit']
+ const groups=['Trainer','Explore','Lens Gallery','Resources','Toolkit']
  assert.deepEqual(Object.keys(navs),groups)
+ assert.equal(navs['Lens Gallery'].BattleLens,'battle')
+ assert.equal(navs.Explore.BattleLens,undefined)
+ assert.equal(nav().split('data-act="go:BattleLens"').length,2)
+ assert.deepEqual(Pulse.restoreData({collapsedNav:['Explore','Workshops','Lens Gallery']}).collapsedNav,['Explore','Lens Gallery'])
+ assert.deepEqual(navClosed(['Workshops']),['Lens Gallery'])
+ assert(!nav().includes('>Workshops<'))
+ assert.match(nav(),/id="navPanel-LensGallery"[^>]*><button[^>]*data-act="go:BattleLens"/)
  const originalView=fields.view.innerHTML
  for(const [index,group] of groups.entries()){
-  const button='navToggle-'+group,panel='navPanel-'+group
+  const button='navToggle-'+navGroupId(group),panel='navPanel-'+navGroupId(group)
   assert(nav().includes('data-act="navGroup:'+group+'" aria-expanded="true" aria-controls="'+panel+'"'))
   fields[button]={setAttribute(name,value){this[name]=value}}
   fields[panel]={hidden:false}
@@ -44,14 +51,14 @@ const check=async()=>{
  assert.deepEqual(Pulse.restoreData({collapsedNav:['Trainer','Trainer','bad',12]}).collapsedNav,['Trainer'])
  assert.deepEqual(Pulse.restoreData({collapsedNav:'Explore'}).collapsedNav,[])
  state.language='es'
- assert.deepEqual(groups.map(translate),['Entrenador','Explorar','Talleres','Recursos','Herramientas'])
+ assert.deepEqual(groups.map(translate),['Entrenador','Explorar','Galería Lens','Recursos','Herramientas'])
  render()
  assert.equal((fields.side.innerHTML.match(/aria-expanded="false"/g)||[]).length,5)
  state.language='en'
  for(const group of [...groups].reverse()){
   act('navGroup:'+group)
-  assert.equal(fields['navToggle-'+group]['aria-expanded'],'true')
-  assert.equal(fields['navPanel-'+group].hidden,false)
+  assert.equal(fields['navToggle-'+navGroupId(group)]['aria-expanded'],'true')
+  assert.equal(fields['navPanel-'+navGroupId(group)].hidden,false)
  }
  assert.deepEqual(state.v2.collapsedNav,[])
  assert.equal((nav().match(/aria-expanded="true"/g)||[]).length,5)
@@ -130,6 +137,6 @@ const check=async()=>{
   }
  }
  assert.equal(requests,0)
- console.log('V2.2.1 integrated dashboard, Vision handoffs, map, profiles, backups, shiny encounters, PP, localization and search passed')
+ console.log('V2.3 integrated dashboard, Vision handoffs, map, profiles, backups, shiny encounters, PP, localization and search passed')
 }
 eval(js.slice(0,js.lastIndexOf('start().then'))+';('+check.toString()+')().catch(e=>{console.error(e);process.exitCode=1})')

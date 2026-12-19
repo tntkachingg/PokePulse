@@ -9,3 +9,25 @@
 #pulseVision button:disabled{opacity:.55;cursor:default}
 @media(max-width:740px){.visionCalibration{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:390px){.visionCoordinates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Discord activity and private story context */
+.gpPanel{border-top:1px solid var(--edge);padding-top:18px;margin-top:8px;gap:15px;min-width:0}
+.gpPanel h3{margin:0}
+.gpPanel [hidden],#gpStorySlot:empty,.gpPanel small:empty{display:none!important}
+.gpSignal{display:flex;align-items:center;gap:7px}
+.gpSignal:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
+.gpSignal[data-on=yes]:before{background:var(--accent);opacity:1}
+.gpOutput{border:1px solid var(--edge);border-left:3px solid var(--accent);padding:14px 16px;background:var(--bg);border-radius:12px;overflow-wrap:anywhere}
+.gpOutput strong{font-size:16px}
+.gpOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:12px}
+.gpOptions .field{justify-content:end;min-width:0}
+.gpOptions select{width:100%;min-width:0}
+.gpPanel summary{cursor:pointer;font-weight:600}
+.gpPanel details[open] summary{margin-bottom:12px}
+.gpPanel small,.gpMemo small{line-height:1.5}
+.gpMemo{border-left:3px solid var(--accent);flex-wrap:wrap;gap:12px}
+.gpPanel .helpSwitch{line-height:1.4}
+
+#bar #gpQuickStop[hidden]{display:none!important}
+#bar #gpQuickStop{color:var(--text);border:1px solid var(--accent);background:var(--bg);white-space:nowrap;font-size:12px;padding:6px 9px;gap:6px}
+#gpQuickStop:before{content:"";background:var(--accent);border-radius:2px;width:8px;height:8px}

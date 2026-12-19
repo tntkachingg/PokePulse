@@ -1,4 +1,15 @@
-PokePulse V2.2.1  |  Windows portable edition
+PokePulse V2.3  |  Windows portable edition
+
+Extract PokePulse-Portable.zip, then double-click PokePulse.exe. The app,
+data and illustrations are inside that one executable. Nothing needs to be
+installed in PokeMMO. The Optional folder is for extra tools.
+
+On Dashboard, choose Play PokeMMO. Select the local PokeMMO.exe file in
+your game folder, then choose Play PokeMMO again to start the game.
+Shortcuts and network drives are unsupported. In Settings > General >
+Play PokeMMO, use Change file or Forget path. The saved path stays on
+this PC for your Windows user, outside character backups. Forgetting
+the path leaves your game files intact. Start with PokeMMO is separate.
 
 Select a sidebar heading to hide or show its links. Each character keeps
 its own layout. Use Tab and Enter or Space to do this with the keyboard.
@@ -24,7 +35,11 @@ Minimize and close options apply to game-started windows.
 
 Choose BattleLens below Team planner and select Load practice battle.
 Use BattleLens tutorial for help. Game-window OCR is experimental and off
-by default. See README.md for calibration, privacy and calculation limits.
+by default. Stop PulseVision, choose the game language in BattleLens settings
+and select Save calibration + Start tracking. If practice or a finished
+battle is open, choose Create battle. Confirm Start tracking when prompted.
+Wait through up to three reconnection attempts. If the connection is lost,
+choose Start tracking again. See README.md for privacy and calculation limits.
 
 Unknown opponents start with 0 EVs and 0 IVs in all six stats and neutral
 nature. BattleLens respects your team, chosen suggested sets and manual
@@ -38,10 +53,6 @@ when a new one starts. Saved summaries exclude predictions.
 PokePulse is a free PokeMMO companion for looking up Pokémon, building
 a team, finding items and setting timers. The core guide works offline.
 
-Extract PokePulse-Portable.zip, then double-click PokePulse.exe. The app,
-data and illustrations are inside that one executable. Nothing needs to be
-installed in PokeMMO. The Optional folder is for extra tools.
-
 PokePulse remembers your last page. Change this in Settings > On startup.
 Open EV & IV grades on a Pokémon page to score and save EVs and IVs
 separately. See README.md for the grading scale.
@@ -49,6 +60,14 @@ separately. See README.md for the grading scale.
 To show your activity, sign in to Discord desktop and turn on Discord Rich
 Presence in Settings. This shares the icon of N from Pokémon Black and White,
 the current section and elapsed time. Sharing starts off.
+
+Try Live game activity in Settings > General > Discord Rich Presence.
+Start with the 30-second local preview. It reads one verified PokeMMO
+window. Sharing activity and sharing location are separate opt-ins.
+The optional story tracker works even with Discord off. Check Dashboard
+or Journey to see the last recognized story stop for this character.
+Use Forget to delete it. Stop reading turns off the three new readers.
+The README explains calibration and limitations.
 
 New users get a 14-step tutorial. Use Skip or Esc to dismiss it.
 Choose Tutorial beside the language button to replay it. Ignore all help prompts
@@ -93,7 +112,11 @@ Use the language button to select English, Spanish, Brazilian Portuguese,
 French, German, Italian or Simplified Chinese. OCR reads English or Spanish.
 New characters start with sound and desktop notifications off.
 For a locked update, close other copies and retry with the launcher open.
-If the update is already installed, save your work and choose Reload now.
+If the update status is unclear, choose Verify installed version. This
+checks the launcher without another download. Once confirmed, save your
+work and choose Reload now. If verification fails, save your work, close
+PokePulse and reopen PokePulse.exe from the same folder. Check the version
+before retrying.
 
 Optional tools
 
@@ -106,7 +129,9 @@ Optional tools
   that inner ZIP in PokeMMO Mod Management if you want the labels.
 
 PokePulse is free. There is no paid edition or activation fee.
-See Free use & rights and Sources & limits inside the app.
+Open Legal & FAQ for 23 searchable questions and answers in seven languages,
+a privacy summary, the review date, the app version, View Source Code,
+game rules and U.S. legal references. See Sources & limits for data credits.
 Icon artwork of N from Pokémon Black and White by Ken Sugimori.
 https://archives.bulbagarden.net/wiki/File:Black_White_N.png
 Pokémon and its artwork belong to their respective rights holders.
@@ -118,6 +143,10 @@ y sus datos. Elige Español en la barra superior para usar la interfaz en
 español. Repite el tutorial junto al botón de idioma o pulsa Omitir.
 Activa Omitir todos los avisos de ayuda en Ajustes. Las herramientas de la
 carpeta Optional se pueden usar por separado.
+
+En el Panel, pulsa Jugar a PokeMMO y elige PokeMMO.exe en la carpeta
+local del juego. Pulsa de nuevo Jugar a PokeMMO para iniciarlo. En
+Ajustes > General puedes cambiar el archivo u olvidar la ruta.
 
 Usa Atrás para volver. Con los avisos activados, PokePulse busca actualizaciones
 en cada inicio y a diario mientras está abierto. La primera búsqueda espera a

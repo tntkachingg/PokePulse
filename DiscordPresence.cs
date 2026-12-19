@@ -27,6 +27,25 @@ internal sealed class DiscordPresence : IDisposable {
         {"timers","Tracking timers"}, {"studio","Using Mod studio"},
         {"battle","Using BattleLens"}, {"settings","Adjusting settings"}
     };
+    // The renderer supplies short identifiers. Only the packaged catalog can
+    // supply strings for Discord, even if a page sends a malformed request.
+    static readonly Dictionary<string,Dictionary<string,string>> Catalog = LoadCatalog();
+    static Dictionary<string,Dictionary<string,string>> LoadCatalog(){
+        using(var resource=typeof(DiscordPresence).Assembly.GetManifestResourceStream("Presence.json"))
+        using(var reader=new StreamReader(resource,Encoding.UTF8)){
+            return new JavaScriptSerializer().Deserialize<Dictionary<string,Dictionary<string,string>>>(reader.ReadToEnd());
+        }
+    }
+    static bool Display(string code,out string details,out string state){
+        state="PokeMMO companion";
+        if(Sections.TryGetValue(code,out details))return true;
+        if(code.Length>100||!code.StartsWith("live.",StringComparison.Ordinal))return false;
+        string[] parts=code.Split('.');
+        if(parts.Length<2||parts.Length>3||!Catalog["activities"].TryGetValue(parts[1],out details))return false;
+        state="PokeMMO";
+        return parts.Length==2||Catalog["places"].TryGetValue(parts[2],out state);
+    }
+    static bool Known(string code){string details,state;return Display(code,out details,out state);}
     readonly string clientId,testPipe;
     internal DiscordPresence() : this(ApplicationId,null) {}
     private DiscordPresence(string id,string pipeName){clientId=id;testPipe=pipeName;}
@@ -41,7 +60,7 @@ internal sealed class DiscordPresence : IDisposable {
         var parts=header.Substring(prefix.Length,end-prefix.Length).Split('/');
         if(parts.Length!=2||!Regex.IsMatch(parts[0],@"\A[0-9a-f]{24}\z"))return false;
         string code=parts[1];
-        if(!Sections.ContainsKey(code)&&code!="close"&&code!="off"&&code!="keep"&&code!="status")return false;
+        if(!Known(code)&&code!="close"&&code!="off"&&code!="keep"&&code!="status")return false;
         bool origin=false,server=false;
         foreach(string line in header.Split(new[]{"\r\n"},StringSplitOptions.RemoveEmptyEntries)){
             int colon=line.IndexOf(':');if(colon<0)continue;
@@ -80,8 +99,8 @@ internal sealed class DiscordPresence : IDisposable {
             }
             else if(code=="keep"){
                 Window w;
-                if(windows.TryGetValue(session,out w))w.Seen=seen;
-            }else if(Sections.ContainsKey(code)&&!closed.ContainsKey(session)){
+                if(windows.TryGetValue(session,out w)&&!w.Section.StartsWith("live.",StringComparison.Ordinal))w.Seen=seen;
+            }else if(Known(code)&&!closed.ContainsKey(session)){
                 if(windows.Count==0){
                     start=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     status="waiting";
@@ -105,7 +124,10 @@ internal sealed class DiscordPresence : IDisposable {
                 else if(last==null||last.Order<w.Order)last=w;
             }
             since=start;
-            return stopping||last==null?null:last.Section;
+            if(stopping||last==null)return null;
+            // A paused web view or a hanging capture may stop refreshing the location.
+            if(last.Section.StartsWith("live.",StringComparison.Ordinal)&&clock.ElapsedMilliseconds-last.Seen>=11000)return "general";
+            return last.Section;
         }
     }
     public void Dispose(){
@@ -147,8 +169,9 @@ internal sealed class DiscordPresence : IDisposable {
     }
     static byte[] Activity(string section,long since,string nonce){
         object activity=null;
-        if(section!=null)activity=new {
-            type=0,details=Sections[section],state="PokeMMO companion",
+        string details,state;
+        if(section!=null&&Display(section,out details,out state))activity=new {
+            type=0,details=details,state=state,
             timestamps=new {start=since},assets=new {large_image=Image,large_text="PokePulse"}
         };
         return Encode(new {cmd="SET_ACTIVITY",args=new {pid=Process.GetCurrentProcess().Id,activity},nonce});
@@ -264,6 +287,18 @@ internal sealed class DiscordPresence : IDisposable {
             foreach(string code in Sections.Keys){
                 if(!Authorized(host,route,header.Replace("/dex","/"+code),out s,out c)||c!=code)return 48;
             }
+            const string live="live.wild.Kanto-route12";
+            if(!Authorized(host,route,header.Replace("/dex","/"+live),out s,out c)||c!=live)return 51;
+            string detail,place;
+            if(!Display("live.play",out detail,out place)||place!="PokeMMO"||detail!="Playing PokeMMO")return 52;
+            foreach(string bad in new[]{"live.","live.wild.","live.user","live.wild.Kanto-route12.chat","live.wild.username","live.play.a%20b","live.__proto__"})
+                if(Authorized(host,route,header.Replace("/dex","/"+bad),out s,out c))return 53;
+            using(var stale=new DiscordPresence(ApplicationId,null)){
+                long since;
+                stale.windows["a"]=new Window{Section=live,Seen=-12000};
+                stale.Update("a","keep");
+                if(stale.Current(out since)!="general")return 54;
+            }
             var name="pokepulse-test-"+Guid.NewGuid().ToString("N");
             const string testId="123456789012345678";
             using(var server=new NamedPipeServerStream(name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous)){
@@ -278,7 +313,7 @@ internal sealed class DiscordPresence : IDisposable {
                     string nonce=Field(message,"nonce");
                     var payload=(Dictionary<string,object>)message["args"];
                     var a=(Dictionary<string,object>)payload["activity"];
-                    if(Field(message,"cmd")!="SET_ACTIVITY"||String.IsNullOrEmpty(nonce)||a.Count!=5||Field(a,"details")!=Sections["dex"]||
+                    if(Field(message,"cmd")!="SET_ACTIVITY"||String.IsNullOrEmpty(nonce)||a.Count!=5||Field(a,"details")!="Battling a wild Pokémon"||Field(a,"state")!="Route 12 · Kanto"||
                        Field((Dictionary<string,object>)a["assets"],"large_image")!=Image||
                        Math.Abs(Convert.ToInt64(((Dictionary<string,object>)a["timestamps"])["start"])-DateTimeOffset.UtcNow.ToUnixTimeSeconds())>10)throw new InvalidDataException();
                     Send(server,1,Encode(new{cmd="SET_ACTIVITY",nonce}));
@@ -287,12 +322,12 @@ internal sealed class DiscordPresence : IDisposable {
                 });
                 using(var bridge=new DiscordPresence(testId,name)){
                     if(bridge.Update("a","status")!="off"||bridge.worker!=null)return 45;
-                    bridge.Update("a","dex");
+                    bridge.Update("a",live);
                     if(!SpinWait.SpinUntil(()=>bridge.Update("a","status")=="active",4000))return 46;
-                    bridge.Update("b","dex");
+                    bridge.Update("b",live);
                     if(bridge.Update("a","close")!="active")return 47;
                     if(bridge.Update("b","close")!="off"||!test.Wait(3000))return 43;
-                    if(bridge.Update("b","home")!="off"||bridge.Update("a","dex")!="off")return 50;
+                    if(bridge.Update("b","home")!="off"||bridge.Update("a",live)!="off")return 50;
                 }
             }
             return 0;

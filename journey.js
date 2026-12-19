@@ -415,6 +415,45 @@ const Journey = (() => {
       place: Places.find(region, ['Kanto','Johto'].includes(region) ? 'Indigo Plateau' : 'Pokémon League')
     }
   }
+  // Read only the published story checklist, never quest notes or trainer names.
+  function gymAliases(place){
+    if(!gymData[place.region]?.some(g=>g[0]===place.name))return []
+    const base=place.name.replace(/ (City|Town)$/,'')
+    return [place.name+' Gym',base+' Gym',place.name+' Pokémon Gym',base+' Pokémon Gym',...(spanish[place.name]?['Gimnasio de '+spanish[place.name]]:[])]
+  }
+  function storyAt(place, text) {
+    const r=place.region, progress=state.v2?.journey?.progress?.[r]
+    if(progress?.milestones?.league===true)return null
+    const lines=String(text||'').slice(0,7000).split(/\r?\n/).filter(l=>!/[<>@:\[\]]/.test(l)).map(norm)
+    const gym=gymData[r].findIndex(g=>g[0]===place.name)
+    if(gym>=0 && progress?.badges?.[gym]!==true){
+      const leader=gymData[r][gym][1].split(' / ').map(norm)
+      if(lines.some(line=>/^(?:gym leader|leader|lider de gimnasio|lider) /.test(line)&&leader.some(n=>(' '+line+' ').includes(' '+n+' '))||
+        gymAliases(place).some(name=>line===norm(name))))return 'gym'+gym
+    }
+    if(['Indigo Plateau','Pokémon League'].includes(place.name)&&lines.some(l=>/^(?:elite four|alto mando)\b/.test(l)))return 'league'
+    const checklist=milestones[r].find(row=>row[1]<=Object.values(progress?.badges||{}).filter(v=>v===true).length&&progress?.milestones?.[row[0]]!==true)
+    if(checklist&&Places.find(r,checklist[2])?.id===place.id)return checklist[0]
+    return null
+  }
+  function storyLabel(place,id) {
+    const r=place.region, p=state.v2?.journey?.progress?.[r]
+    if(p?.milestones?.league===true)return ''
+    if(id==='league'&&['Indigo Plateau','Pokémon League'].includes(place.name))return t('Elite Four challenge','Desafío del Alto Mando')
+    if(/^gym[0-7]$/.test(id)){
+      const i=Number(id.slice(3)),gym=gymData[r][i]
+      if(gym[0]===place.name&&p?.badges?.[i]!==true)return t('Gym challenge','Desafío de gimnasio')+' · '+gym[1]
+      return ''
+    }
+    const row=milestones[r].find(m=>m[0]===id&&Places.find(r,m[2])?.id===place.id)
+    return row&&p?.milestones?.[id]!==true?t('Story stop','Parada de historia')+' · '+titleFor(row):''
+  }
+  function openStory(region){
+    if(!regions.includes(region))return
+    const data=journal()
+    data.region=region;data.section='story'
+    save();go('Journey')
+  }
   function setCurrent(place) {
     const data = journal()
     data.current = place.id
@@ -762,7 +801,7 @@ const Journey = (() => {
       regions.map(region => fieldButton(regionName(region), 'region', region, {pressed: region === data.region})).join('') +
       '</nav><nav class="journey-sections" aria-label="' + t('Journey sections', 'Secciones de Viaje') + '">' +
       Object.entries(sections).map(([section, labels]) => fieldButton(t(...labels), 'section', section, {pressed: section === data.section})).join('') +
-      '</nav>' + panel(data, info) + sources() + '</div>'
+      '</nav>' + (typeof GamePresence!=='undefined'?GamePresence.storySlot():'') + panel(data, info) + sources() + '</div>'
   }
   function redraw(trigger) {
     const root = document.getElementById('journey-view')
@@ -892,5 +931,5 @@ const Journey = (() => {
   document.addEventListener('input', input)
   document.addEventListener('submit', submit)
 
-  return {view, summary, focus, ingest, selectSection(k){if(Object.hasOwn(sections,k))journal().section=k}}
+  return {view, summary, focus, ingest, storyAt, storyLabel, openStory, aliases, gymAliases, selectSection(k){if(Object.hasOwn(sections,k))journal().section=k}}
 })()

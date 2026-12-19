@@ -1,4 +1,4 @@
-"""Build and test PokePulse V2.2.1 using the bundled data snapshot."""
+"""Build and test PokePulse V2.3 using the bundled data snapshot."""
 from pathlib import Path
 import os
 import subprocess
@@ -29,6 +29,7 @@ sys.stdout.buffer.write(report)
 with ZipFile('dist/testout.zip') as test:
     assert test.testzip() is None and test.read('info.xml') == b'test'
 launcher = compile_windows(root)
+run(str(launcher), '--check-game-launcher', creationflags=subprocess.CREATE_NO_WINDOW)
 run(str(launcher), '--check-startup', creationflags=subprocess.CREATE_NO_WINDOW)
 run(str(launcher), '--check-battle', creationflags=subprocess.CREATE_NO_WINDOW)
 run(str(launcher), '--check-discord', creationflags=subprocess.CREATE_NO_WINDOW)

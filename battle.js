@@ -201,12 +201,12 @@ const BL=(()=>{
   delete b.pendingHit
   fn(b);done()
  }
- function setup(){
+ function setup(trackAfter=false){
   E.pop(t('New battle','Nuevo combate'),`<div class="two">${select(t('Mode','Modo'),'blMode',['PvP','PvE'],current().mode)}
    ${E.labelled(t('Format','Formato'),'blFormat',{1:t('Singles','Individual'),2:t('Doubles','Dobles')},current().doubles?2:1)}</div>
    <label class="helpSwitch"><input id="blTeamImport" type="checkbox" ${state.team.length?'checked':'disabled'}>${t('Load Team Planner','Cargar el planificador')} (${state.team.length}/6)</label>
    <p>${t('Loads saved moves and training where available. Suggested sets fill gaps. Adjust them in Edit. A new battle stops capture and replaces unsaved events.','Carga movimientos y entrenamiento guardados. Las estrategias sugeridas completan los datos. Usa Editar para ajustarlos. Un nuevo combate para la lectura y sustituye eventos sin guardar.')}</p>
-   ${btn(t('Create battle','Crear combate'),'blCreate','check','btn primary')}`)
+   ${btn(t('Create battle','Crear combate'),trackAfter?'blCreate:track':'blCreate','check','btn primary')}`)
  }
  function moveEntry(b,s,i,id){
   const m=b.teams[s][i],slot=BPP.moves(m).find(x=>x.id===id)
@@ -254,20 +254,24 @@ const BL=(()=>{
    case 'blPlan':
     if(discard()){replaceLive(C.planned(C.create()));go('BattleLens')}
     return
+   case 'blSaveTrack':
    case 'blTrack':
     if(R.running){R.stop();delete current().pendingHit;return render()}
     if(!viaLauncher){tab='settings';render();return toast(t('Capture requires PokePulse.exe. Manual entry works here.','Usa PokePulse.exe para leer el juego. Aquí puedes introducir datos a mano.'))}
-    if(current().sample||current().ended)return setup()
+    if(tab==='settings'&&$('blMap')&&!R.saveRegions(false,true))return
+    if(current().sample||current().ended)return setup(true)
     E.pop(t('Read the PokeMMO window?','¿Leer la ventana de PokeMMO?'),`<p>${t('Check that the selected area shows only battle messages. Reading continues while you use other PokePulse tabs. Stop anytime. No desktop capture or game commands.','Comprueba que la zona muestre solo mensajes de combate. La lectura continúa en otras pestañas. Puedes detenerla cuando quieras. Sin capturar el escritorio ni enviar órdenes.')}</p><p>${t('Experimental. Review current game rules before competitive use.','Experimental. Revisa las reglas del juego antes de usarlo en competición.')}</p><div class="wrap">${btn(t('Start tracking','Iniciar lectura'),'blConfirmTrack','scope','btn primary')}${btn(t('Calibrate first','Calibrar primero'),'blCalibrate','','chip')}</div>`);return
    case 'blCalibrate':tab='settings';return done()
-   case 'blConfirmTrack':R.start();tab='live';return done()
+   case 'blConfirmTrack':R.start();if(R.running)tab='live';return done()
    case 'blGeometry':case 'blDefaults':return R.saveRegions(k==='blDefaults')
    case 'blFloat':return BFloat.open()
    case 'blNew':return setup()
    case 'blCreate':{
     if(!discard())return
     const x=C.create($('blMode').value,$('blFormat').value==='2')
-    return replaceLive($('blTeamImport').checked?C.planned(x):x)
+    replaceLive($('blTeamImport').checked?C.planned(x):x)
+    if(v==='track')return action('blTrack')
+    return
    }
    case 'blDemo':if(discard())replaceLive(C.demo());return
    case 'blLoad':return change(x=>{if(!x.teams[0].length)C.planned(x)})

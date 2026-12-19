@@ -27,10 +27,12 @@ function discordCard(){
   <label class="helpSwitch"><input type="checkbox" id="privatePresence" ${state.v2?.privatePresence?'checked':''}>${t('Hide my current section on Discord','Ocultar mi sección actual en Discord')}</label>
   <div class="presenceStatus"><img src="data:image/png;base64,@@PROGRAM_ICON@@" alt=""><div class="stack tight"><b>PokePulse</b><small id="discordStatus" role="status">${discordMessage()}</small></div></div>
   <p>${t('Shares the app icon, section and elapsed time with Discord desktop. Your searches, Pokémon, stats, notes and team stay private.','Comparte el icono, la sección y el tiempo transcurrido con Discord de escritorio. Tus búsquedas, Pokémon, estadísticas, notas y equipo siguen siendo privados.')}</p>
+  ${typeof GamePresence!=='undefined'?GamePresence.view():''}
   <div id="discordDownload" ${discordStatus==='unsupported'?'':'hidden'}>${ext(releasesURL+'latest/download/PokePulse-Portable.zip',t('Download for Windows','Descargar para Windows'))}</div>`,'stack tight')
 }
 function updateDiscordUI(status){
  discordStatus=status
+ if(typeof GamePresence!=='undefined')GamePresence.refresh()
  if(!$('discordEnabled'))return
  $('discordEnabled').disabled=!canShare()
  $('discordEnabled').checked=canShare()&&discordEnabled
@@ -43,7 +45,8 @@ function discordRequest(code){
 async function syncDiscord(force=false,command=''){
  if(!discordSession||discordClosed)return
  if(command==='off')discordNeedsOff=true
- const section=discordEnabled&&Object.hasOwn(discordSections,page)?state.v2?.privatePresence?'general':discordSections[page]:'status'
+ const live=typeof GamePresence!=='undefined'?GamePresence.code():''
+ const section=discordEnabled&&Object.hasOwn(discordSections,page)?state.v2?.privatePresence?'general':live||discordSections[page]:'status'
  if(!force&&section===discordSection)return
  discordSection=section
  const ticket=++discordTicket
@@ -70,6 +73,7 @@ function toggleDiscord(value){
  discordEnabled=value
  if(value)discordNeedsOff=false
  try{localStorage.setItem(discordPref,value?'yes':'no')}catch{}
+ if(typeof GamePresence!=='undefined'){if(value)GamePresence.reconcile();else GamePresence.masterOff()}
  updateDiscordUI(value?'waiting':'off')
  syncDiscord(true,value?'':'off')
 }
@@ -83,10 +87,12 @@ function startDiscord(){
   if(e.key!==discordPref&&e.key!==null)return
   try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{discordEnabled=e.newValue==='yes'}
   if(discordEnabled)discordNeedsOff=false
+  if(typeof GamePresence!=='undefined'){if(discordEnabled)GamePresence.reconcile();else GamePresence.masterOff()}
   syncDiscord(true,discordEnabled?'':'off')
  })
  window.addEventListener('pagehide',()=>{
   discordClosed=true
+  if(typeof GamePresence!=='undefined')GamePresence.end()
   ++discordTicket
   if(discordEnabled||discordNeedsOff)discordRequest('close').catch(()=>{})
  })
@@ -96,6 +102,7 @@ function startDiscord(){
    discordSession=newDiscordSession()
    discordInFlight=null
    try{discordEnabled=localStorage.getItem(discordPref)==='yes'}catch{}
+   if(typeof GamePresence!=='undefined')GamePresence.start()
    syncDiscord(true)
   }
  })
@@ -108,4 +115,5 @@ function startDiscord(){
   const keep=document.hidden&&discordEnabled&&['waiting','active','rejected'].includes(discordStatus)
   syncDiscord(true,keep?'keep':'')
  },15000)
+ if(typeof GamePresence!=='undefined')GamePresence.start()
 }

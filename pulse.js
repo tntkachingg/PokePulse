@@ -272,10 +272,11 @@ const Pulse=(()=>{
   const timers=state.timers.filter(x=>x.until>Date.now()).sort((x,y)=>x.until-y.until)
   return `<div class="stack ppDashboard" translate="no">
   <div class="between">${title(label('Dashboard'))}<div class="wrap">${btn(t('Characters','Personajes'),'go:Settings','team','chip')}${btn(editing?t('Done','Listo'):t('Customize','Personalizar'),'pulse:edit','settings','chip')}</div></div>
+  ${typeof GamePresence!=='undefined'&&!h.hidden.includes('Journey')?GamePresence.storySlot():''}
   <div class="pulseSplit ppFirst">
    <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse ${appVersion}</span><h2>${t('Your session','Tu sesión')}</h2>
     <div id="ppSession" class="ppTime">${time(playSeconds())}</div>
-    <div class="wrap">${btn(playStart?t('End session','Finalizar sesión'):t('Start play timer','Iniciar cronómetro'),'pulse:play','clock','btn primary')}${btn(t('Overlay','Ventana'),'pulse:overlay','window','chip')}</div>
+    <div class="wrap">${typeof PlayGame==='undefined'?'':PlayGame.button()}${btn(playStart?t('End session','Finalizar sesión'):t('Start play timer','Iniciar cronómetro'),'pulse:play','clock',typeof window.pokePulseGame==='function'?'btn':'btn primary')}${btn(t('Overlay','Ventana'),'pulse:overlay','window','chip')}</div>
     <small>${t('Logged play','Tiempo jugado')} · ${time(h.seconds)} · ${btn(t('History','Historial'),'pulse:stats','','accent')}</small></div>
     <div class="ppArt" aria-hidden="true">${pic(D[state.team[0]||65],'ppHeroMon')}</div></section>
    ${card(heading('check',t('Today’s objectives','Objetivos de hoy'))+goals,'stack tight ppGoals')}
@@ -357,7 +358,7 @@ const Pulse=(()=>{
  document.addEventListener('change',async e=>{
   const el=e.target,h=config()
   if(el.dataset?.ppDone){toggle(h.done,el.dataset.ppDone);return}
-  if(el.id==='privatePresence'){state.v2.privatePresence=el.checked;save();syncDiscord(true)}
+  if(el.id==='privatePresence'){state.v2.privatePresence=el.checked;if(el.checked&&typeof GamePresence!=='undefined')GamePresence.masterOff();save();syncDiscord(true)}
   if(el.id?.startsWith('ppKey-')){
    const name=el.id.slice(6)
    if(!Object.hasOwn(routes,name))return

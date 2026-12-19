@@ -1,5 +1,5 @@
 // A release can only come from the public PokePulse repository.
-const appVersion='V2.2.1'
+const appVersion='V2.3'
 const channel='tntkachingg/PokePulse'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'
@@ -9,6 +9,14 @@ const launcherRoute=typeof location!=='undefined'&&location.origin==='http://127
 const viaLauncher=!!launcherRoute
 const windowsZIPs={portable:'PokePulse-Portable.zip',windows:'PokePulse-Windows.zip'}
 const releaseNotes={
+ 'V2.3':[
+  ['Choose PokeMMO.exe in Settings and use Play PokeMMO from your Dashboard. The path stays on this PC.','Elige PokeMMO.exe en Ajustes y usa Jugar a PokeMMO desde el Panel. La ruta queda en este equipo.'],
+  ['Search Legal & FAQ in all seven languages for privacy answers, game rules and source links.','Busca en Aviso legal y preguntas frecuentes en los siete idiomas para consultar la privacidad, las reglas y el código fuente.'],
+  ['BattleLens is now in Lens Gallery and recovers from temporary connection problems. After a launcher restart, verify an update without downloading it again.','BattleLens ahora está en Galería Lens y se recupera de fallos temporales de conexión. Tras reiniciar el lanzador, comprueba la actualización sin volver a descargarla.'],
+  ['Try a 30-second local preview of live PokeMMO activity in Settings → Discord Rich Presence.','Prueba la vista previa local de 30 segundos en Ajustes → Discord Rich Presence.'],
+  ['Choose activity and location independently. Both are off by default. Only recognized labels are shared.','Activa la actividad y la ubicación por separado. Ambas están desactivadas de inicio. Solo se comparten etiquetas reconocidas.'],
+  ['Live activity can share a game-window scan with BattleLens or PulseVision.','La actividad puede usar la misma captura de PokeMMO que BattleLens o PulseVision.']
+ ],
  'V2.2.1':[
   ['Use Report a bug below Settings to open a public thread on GitHub.','Usa Informar de un error debajo de Ajustes para abrir un hilo público en GitHub.'],
   ['Improved update recovery, character backups and sound preferences.','Mejoramos la recuperación de actualizaciones, las copias de personajes y las preferencias de sonido.'],
@@ -49,6 +57,7 @@ const lastVersionWithoutNotes='V1.2.1'
 let showReleaseNotes=false
 let updateBusy=false,installing=false,updateResult=null,updateError='',updateTicket=0
 let packageInfo=null,installedUpdate='',installError='',startupCheckPending=false
+let verification=null,verifying=false
 const versionParts=s=>typeof s==='string'&&/^[Vv]?(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){1,2}$/.test(s)?s.replace(/^[Vv]/,'').split('.').map(Number):null
 function newerVersion(tag,current=appVersion){
  const a=versionParts(tag),b=versionParts(current)
@@ -202,15 +211,22 @@ async function probeLauncher(first){
 }
 function installFailureText(){
  const t=helpText
+ if(verification)return t('The launcher may have restarted during the update. Verify the installed version without downloading again. If it stays unavailable, save your work, close PokePulse and reopen PokePulse.exe from the same folder.','Es posible que el iniciador se haya reiniciado durante la actualización. Comprueba la versión instalada sin volver a descargarla. Si sigue sin responder, guarda tu trabajo, cierra PokePulse y abre PokePulse.exe desde la misma carpeta.')
+ if(installError==='same')return t('The launcher still reports the earlier version. Save your work, close PokePulse and reopen PokePulse.exe before retrying.','El iniciador sigue indicando la versión anterior. Guarda tu trabajo, cierra PokePulse y vuelve a abrir PokePulse.exe antes de reintentar.')
+ if(installError==='failed')return t('The launcher could not finish the update. Save your work and restart PokePulse before retrying.','El iniciador no pudo completar la actualización. Guarda tu trabajo y reinicia PokePulse antes de reintentar.')
  if(packageInfo?.status==='recovery')return t(
   'PokePulse could not restore every package file. Close the launcher and restore the previous installation from the retained .previous files or its Windows ZIP.',
   'PokePulse no pudo restaurar todos los archivos del paquete. Cierra el iniciador y restaura la instalación anterior desde los archivos .previous conservados o desde su ZIP de Windows.')
  return installError==='locked'?
   t('Windows is holding a package file open or the folder is read-only. Close WikiLens or other copies, check folder permissions, then retry. A verified download can be reused while this launcher stays open.','Windows mantiene abierto un archivo o la carpeta es de solo lectura. Cierra WikiLens u otras copias, revisa los permisos y vuelve a intentarlo. El iniciador abierto puede reutilizar la descarga verificada.'):
-  t('Could not confirm installation. Check again to verify the running version before retrying.','No se pudo confirmar la instalación. Vuelve a comprobar la versión en uso antes de reintentar.')
+  t('The launcher declined the update request. Save your work, restart PokePulse and check for updates again.','El iniciador rechazó la solicitud de actualización. Guarda tu trabajo, reinicia PokePulse y busca actualizaciones de nuevo.')
 }
 function updateContent(){
  const t=helpText
+ if(verifying)return '<p role="status">'+t('Verifying the installed version…','Comprobando la versión instalada…')+'</p>'
+ if(verification)return '<p role="alert">'+installFailureText()+'</p>'+
+  btn(t('Verify installed version','Comprobar versión instalada'),'verifyUpdate','check','btn primary')+
+  btn(t('Export local backup','Exportar copia local'),'backup','down','chip')
  if(installing)return '<p role="status">'+t('Installing the Windows update. You can keep working in this tab.','Se está instalando la actualización de Windows. Puedes seguir trabajando en esta pestaña.')+'</p>'
  const reloadVersion=pendingReload()
  if(reloadVersion)return `<div class="row mint">${ic('check')}<b>PokePulse ${esc(reloadVersion)} ${t('is installed','está instalado')}</b></div>
@@ -234,6 +250,7 @@ function updateContent(){
    t('Could not verify the latest release. Check your connection and try again.','No se pudo verificar la última versión. Comprueba tu conexión e inténtalo de nuevo.')
   return '<p role="alert">'+message+'</p>'+btn(t('Try again','Reintentar'),'checkUpdates','update','btn')
  }
+ if(!updateResult&&installError)return '<p role="alert">'+installFailureText()+'</p>'+btn(t('Check for updates','Buscar actualizaciones'),'checkUpdates','update','btn')
  if(!updateResult)return ''
  const current=installedVersion()
  if(!newerVersion(updateResult.tag,current))return '<div class="row mint">'+ic('check')+'<b>'+t("You're up to date.",'Ya tienes la última versión.')+'</b></div><p>'+t('Installed','Instalada')+' · '+esc(current)+'</p>'
@@ -254,7 +271,7 @@ function updateDialog(){
  dialog(helpText('PokePulse updates','Actualizaciones de PokePulse'),'<div id="updateBody" translate="no" role="status" class="stack">'+updateContent()+'</div>')
 }
 function viewUpdate(){
- if(installing||pendingReload()||packageInfo?.edition==='legacy'||Object.keys(updateResult?.files||{}).length)updateDialog()
+ if(verification||installing||pendingReload()||packageInfo?.edition==='legacy'||Object.keys(updateResult?.files||{}).length)updateDialog()
  else return checkUpdates(true)
 }
 function refreshUpdates(){
@@ -265,7 +282,10 @@ function refreshUpdates(){
  const t=helpText
  const reloadVersion=pendingReload()
  let message='',prompt=''
- if(installing){
+ if(verification){
+  message=t('Verify the installed version of PokePulse','Comprueba la versión instalada de PokePulse')
+  prompt=t('Verify update','Comprobar actualización')
+ }else if(installing){
   message=t('Installing a PokePulse update','Instalando una actualización de PokePulse')
   prompt=t('Installing…','Instalando…')
  }
@@ -303,6 +323,7 @@ function canAutoInstall(tag){
  return state.updateAlerts!==false&&state.autoInstall!==false&&!sameVersion(tag,state.autoInstallAttempt)
 }
 async function checkUpdates(manual=false,startupPackage){
+ if(verification){if(manual)return verifyUpdate();return}
  if(updateBusy||installing||pendingReload()){if(manual)updateDialog();return}
  if(!manual&&(state.updateAlerts===false||$('tutorial')?.open))return
  const checkRelease=manual||startupCheckPending||dueForCheck(Date.now())
@@ -379,19 +400,58 @@ async function waitForPackage(tag,edition,baseline){
   if(['failed','locked','recovery'].includes(info.status))throw Error(info.status)
   waiting=info.status==='installing'?0:waiting+1
  }
- throw Error('install')
+ throw Error('unconfirmed')
+}
+function confirmInstallation(){
+ if(newerVersion(packageInfo.version)){if(!installedUpdate&&typeof SoundDesk!=='undefined')SoundDesk.play('update');installedUpdate=packageInfo.version}
+ if(!newerVersion(state.availableTag,packageInfo.version)){
+  state.availableTag=''
+  saveUpdateFields('availableTag')
+ }
+}
+// Verification is a local GET only. A missed handoff must never enqueue a
+// repeat download or overwrite the user's current tab without confirmation.
+async function verifyUpdate(){
+ if(!viaLauncher||!verification||verifying||installing||updateBusy)return
+ const {edition,version}=verification
+ verifying=true
+ updateDialog();refreshUpdates()
+ try{
+  let live=await probeLauncher()
+  if(live.edition!==edition||newerVersion(version,live.version))return
+  if(['installing','updated'].includes(live.status)&&!newerVersion(live.version,version)){
+   live=await waitForPackage(null,edition,version)
+  }
+  packageInfo=live
+  verification=null
+  if(newerVersion(live.version,version)){
+   installError=''
+   confirmInstallation()
+  }else{
+   installError=['failed','locked','recovery'].includes(live.status)?live.status:'same'
+  }
+ }catch(e){
+  if(['failed','locked','recovery'].includes(e.message)){
+   verification=null;installError=e.message
+  }
+ }finally{
+  verifying=false;refreshUpdates()
+ }
 }
 async function requestInstall(tag,file){
  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000)
  try{
   const response=await fetch('./install/'+tag,{method:'POST',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',
    headers:{'X-PokePulse-Update':file.hash},signal:abort.signal})
+  // The previous session URL can vanish as a newly installed launcher starts.
+  // A missing route or transient server error still needs local confirmation.
+  if(response.status===404||response.status>=500)throw Error('unconfirmed')
   if(response.status!==202&&response.status!==409)throw Error('install')
  }finally{clearTimeout(timeout)}
 }
 async function installUpdate(automatic=false,attach=false){
  const tag=updateResult?.tag,file=packageUpdateFile()
- if(!viaLauncher||!packageInfo||packageInfo.status==='recovery'||installing||updateBusy||pendingReload())return
+ if(!viaLauncher||!packageInfo||packageInfo.status==='recovery'||installing||updateBusy||pendingReload()||verification)return
  if(!attach&&(!file||!newerVersion(tag,installedVersion())||(automatic&&!canAutoInstall(tag))))return
  const {edition,version}=packageInfo
  installing=true;installError=''
@@ -418,11 +478,10 @@ async function installUpdate(automatic=false,attach=false){
    }
    packageInfo=await waitForPackage(watching?null:tag,edition,version)
   }
-  if(newerVersion(packageInfo.version)){if(!installedUpdate&&typeof SoundDesk!=='undefined')SoundDesk.play('update');installedUpdate=packageInfo.version}
-  state.availableTag=''
-  saveUpdateFields('availableTag')
+  confirmInstallation()
  }catch(e){
   installError=e.message||'install'
+  if(!['locked','failed','recovery','install'].includes(installError))verification={edition,version}
   if(!$('modal')?.open)toast(installFailureText())
  }finally{
   installing=false;refreshUpdates()

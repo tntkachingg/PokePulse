@@ -32,9 +32,10 @@ def compile_windows(destination, payload=None, test_updates=False):
     core,forms,loader=webview_files()
     args.extend(['/r:'+str(core),'/r:'+str(forms)])
     args.extend('/resource:'+str(f)+','+f.name+',private' for f in (core,forms,loader))
+    args.append('/resource:'+str(root/'presence-catalog.json')+',Presence.json,private')
     if test_updates:
         args.append('/define:UPDATE_TEST')
     if payload is not None:
         args.extend(['/define:PORTABLE','/resource:'+str(payload)+',PokePulse.html,private'])
-    subprocess.run([*args,str(root/'PokePulse.cs'),str(root/'Desktop.cs'),str(root/'AppUpdates.cs'),str(root/'PackageInstaller.cs'),str(root/'DiscordPresence.cs'),str(root/'BattleCapture.cs'),str(root/'AutoLaunch.cs')],cwd=root,check=True,timeout=90)
+    subprocess.run([*args,str(root/'PokePulse.cs'),str(root/'Desktop.cs'),str(root/'GameLauncher.cs'),str(root/'AppUpdates.cs'),str(root/'PackageInstaller.cs'),str(root/'DiscordPresence.cs'),str(root/'BattleCapture.cs'),str(root/'AutoLaunch.cs')],cwd=root,check=True,timeout=90)
     return exe

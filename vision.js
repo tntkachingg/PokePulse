@@ -283,5 +283,5 @@ const PulseVision=(()=>{
  document.addEventListener('pointercancel',endDrag)
  document.addEventListener('lostpointercapture',endDrag)
  if(typeof window.addEventListener==='function')window.addEventListener('pagehide',()=>{stop();draft='';latest='';edited=false})
- return {view,mounted,stop,get running(){return mode==='wild'||(page==='PulseVision'&&!!mode)}}
+ return {view,mounted,stop,get counting(){return mode==='wild'},get running(){return mode==='wild'||(page==='PulseVision'&&!!mode)}}
 })()

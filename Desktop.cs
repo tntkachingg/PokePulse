@@ -131,20 +131,32 @@ internal static class DesktopUi {
  // No live profile, external pages, update checks, Discord or game capture in this test.
  static async Task ServeTest(TcpListener loop,Func<Stream> page){
   try{
+   using(var queue=new PokePulse.HeaderQueue())
    while(true){
-    using(var client=await loop.AcceptTcpClientAsync())
+    using(var client=queue.Next(loop)){
+    if(client==null){await Task.Delay(15).ConfigureAwait(false);continue;}
     using(var stream=client.GetStream())
     using(var text=new StreamReader(stream,Encoding.ASCII,false,1024,true)){
      var head=await text.ReadLineAsync();
      if(head==null)continue;
-     while(!String.IsNullOrEmpty(await text.ReadLineAsync())){}
+     string line;
+     var headers=new StringBuilder(head+"\r\n");
+     while(!String.IsNullOrEmpty(line=await text.ReadLineAsync()))headers.Append(line+"\r\n");
+     if(head.StartsWith("POST /check/battle/poll ",StringComparison.Ordinal)){
+      var host="127.0.0.1:"+((IPEndPoint)loop.LocalEndpoint).Port;
+      BattleCapture.Request req;
+      bool valid=BattleCapture.Authorized(host,"/check/",headers.ToString()+"\r\n",out req);
+      var msg=Encoding.ASCII.GetBytes("HTTP/1.1 "+(valid?"204 No Content":"403 Forbidden")+"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+      await stream.WriteAsync(msg,0,msg.Length);
+      continue;
+     }
      using(var input=page()){
-      var header=Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Security-Policy: connect-src 'none'\r\nConnection: close\r\nContent-Length: "+input.Length+"\r\n\r\n");
+      var header=Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Security-Policy: connect-src 'self'\r\nConnection: close\r\nContent-Length: "+input.Length+"\r\n\r\n");
       await stream.WriteAsync(header,0,header.Length);
       await input.CopyToAsync(stream);
      }
     }
-   }
+   }}
   }catch(ObjectDisposedException){}catch(SocketException){}catch(IOException){}
  }
  internal static int Run(string uri,string sdk,string profile,bool test,Func<Stream> page){
@@ -183,6 +195,7 @@ internal static class DesktopUi {
      await view.EnsureCoreWebView2Async(env);
      Guard(view,form,address,false,test);
      var core=view.CoreWebView2;
+     await GameLauncher.Attach(core,form,address,test);
      core.DocumentTitleChanged+=(a,b)=>{
       var title=core.DocumentTitle;
       if(title.StartsWith("PokePulse ",StringComparison.Ordinal)&&title.Length<110)form.Text=title;
@@ -210,6 +223,18 @@ internal static class DesktopUi {
        await Task.Delay(240);
        if(!loaded)continue;
        if(await core.ExecuteScriptAsync("!!(document.querySelector('#tutorial[open] #tourNext') && document.querySelector('#side .nav') && document.title.includes('PokePulse'))")=="true"){
+        await core.ExecuteScriptAsync(@"(async()=>{
+          try {
+           const cases=['status','pick','play','forget'], out=[];
+           for(const k of cases)out.push((await window.pokePulseGame(k)).status);
+           const read=await fetch('./battle/poll',{method:'POST',headers:{'X-PokePulse-Battle':'en|200,6900,4200,2600'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+           window.integrationResult=out.join(',')+','+read.status;
+          }catch(e){window.integrationResult='error'}
+        })()");
+        for(int w=0;w<65&&await core.ExecuteScriptAsync("!!window.integrationResult")!="true";w++)await Task.Delay(100);
+        string actual=await core.ExecuteScriptAsync("window.integrationResult");
+        Console.Error.WriteLine("Game bridge and local reader "+actual);
+        if(actual!="\"unconfigured,cancelled,unconfigured,cleared,204\""){code=20;break;}
         var result=await core.ExecuteScriptAsync("(()=>{document.querySelector('[data-act=tourSkip]').click();document.querySelector('[data-act=\"go:Settings\"]').click();return !!document.querySelector('#language')})()");
         if(result=="true"){
          var mixer=await core.ExecuteScriptAsync("(()=>{document.querySelector('[data-audio-tab=sounds]').click();return document.querySelectorAll('#audioDesk [data-effect]').length})()");
@@ -217,8 +242,23 @@ internal static class DesktopUi {
          if(code==0){
           var support=await core.ExecuteScriptAsync(@"(()=>{
            document.querySelector('[data-audio-tab=general]').click();
+           if(!document.querySelector('#playGameSettings #playGameBrowse'))return false;
+           const legal=document.querySelector('#side [data-act=""disclosure""]');
+           if(!legal)return false;
+           legal.click();
+           const faq=document.querySelector('#modal[open] #legalFAQ');
+           if(!faq||faq.querySelectorAll('.faqItem').length!==23||!faq.querySelector('#faq-theft').open)return false;
+           const query=faq.querySelector('#faqSearch');
+           query.value='PokeMMO.exe';query.dispatchEvent(new Event('input',{bubbles:true}));
+           if(!faq.querySelector('#faq-play').open||faq.querySelector('#faq-play').hidden)return false;
+           faq.querySelector('#faqClear').click();
+           if(query.value||faq.querySelectorAll('.faqGroup[hidden]').length)return false;
+           document.querySelector('#modal').close();
            const key=document.getElementById('developerKey');
            if(!key || key.type!=='password')return false;
+            const panel=document.getElementById('gpPreview');
+            if(!panel || !panel.querySelector('#gpTrial') || panel.querySelector('#gpActivity').checked || panel.querySelector('#gpLocation').checked)return false;
+            if(panel.querySelectorAll('input[type=number]').length!==12)return false;
            document.querySelector('[data-act=""support:report""]').click();
            const link=document.getElementById('reportLink');
            if(!link || !link.closest('dialog[open]') || link.target!=='_blank')return false;

@@ -6,9 +6,9 @@ const latest='https://api.github.com/repos/tntkachingg/PokePulse/releases/latest
 const versionKey='pokepulse-last-running-version'
 // Simulate a second window, a retry after a lock, a missed response, and launcher restart.
 async function checkInstallRecovery(){
- for(const mode of ['stale','lost','unavailable','transient','attached','partial','lock','recovery','normal','recheck']){
+ for(const mode of ['stale','lost','unavailable','transient','attached','partial','lock','recovery','normal','recheck','handoff','older','restart-lock']){
   const tag='V5.6',current='V2.1',hash='a'.repeat(64)
-  let version=mode==='stale'?tag:current,posts=0,probes=0,reads=0,reloads=0
+  let version=mode==='stale'?tag:current,posts=0,probes=0,reads=0,reloads=0,connection=true
   const fields={updateNotice:{},sidebarUpdate:{},settingsUpdate:{}}
   const data=new Map()
   const state={autoInstall:false,updateAlerts:true,language:'en'}
@@ -24,16 +24,20 @@ async function checkInstallRecovery(){
     }
     if(url==='./package'){
      probes++
-     if(mode==='unavailable'||(mode==='transient'&&probes===1))throw Error('offline')
+     if(!connection||mode==='unavailable'||(mode==='transient'&&probes===1))throw Error('offline')
      if(mode==='recheck'&&probes===2)version=tag
      if(mode==='attached'&&probes>=3)version=tag
      const status=mode==='attached'&&version!==tag?'installing':
-      mode==='lock'&&posts===1?'locked':mode==='recovery'&&posts>0?'recovery':'idle'
+      (mode==='lock'||mode==='restart-lock')&&posts===1?'locked':mode==='recovery'&&posts>0?'recovery':'idle'
      return {ok:true,json:async()=>({edition:'windows',version,status})}
     }
     assert.equal(url,'./install/'+tag)
     assert.equal(opt.headers['X-PokePulse-Update'],hash)
     posts++
+    if(['handoff','older','restart-lock'].includes(mode)&&posts===1){
+     connection=false
+     return {status:202}
+    }
     if((mode==='lock'||mode==='recovery')&&posts===1)return {status:202}
     version=tag
     if(mode==='lost')throw Error('restart interrupted POST')
@@ -53,6 +57,27 @@ async function checkInstallRecovery(){
    assert.match(run('updateContent()'),/Install Windows update/)
    assert.doesNotMatch(run('updateContent()'),/download href/)
    await Promise.all([run('installUpdate()'),run('installUpdate()')])
+   if(['handoff','older','restart-lock'].includes(mode)){
+    assert.match(run('updateContent()'),/Verify installed version/)
+    assert.match(run('updateContent()'),/reopen PokePulse.exe/)
+    assert.doesNotMatch(run('updateContent()'),/Retry installation|Install Windows update/)
+    assert.match(fields.updateNotice.innerHTML,/Verify the installed version/)
+    await run('installUpdate()')
+    await run('checkUpdates(true)')
+    assert.equal(posts,1)
+    assert.equal(reads,1)
+    assert.match(run('updateContent()'),/Verify installed version/)
+    connection=true
+    if(mode==='handoff')version=tag
+    await Promise.all([run('verifyUpdate()'),run('verifyUpdate()')])
+    assert.equal(posts,1)
+    assert.equal(reads,1)
+    if(mode==='older'||mode==='restart-lock'){
+     assert.match(run('updateContent()'),mode==='older'?/earlier version/:/holding a package file/)
+     assert.match(run('updateContent()'),/Retry installation/)
+     await run('installUpdate()')
+    }
+   }
    if(mode==='recovery'){
     assert.match(run('updateContent()'),/could not restore every package file/)
     assert.doesNotMatch(run('updateContent()'),/Retry installation|Install Windows update/)
@@ -66,7 +91,7 @@ async function checkInstallRecovery(){
    }
   }
   await new Promise(resolve=>setImmediate(resolve))
-  assert.equal(posts,['stale','attached','recheck'].includes(mode)?0:mode==='lock'?2:1,mode)
+  assert.equal(posts,['stale','attached','recheck'].includes(mode)?0:['lock','older','restart-lock'].includes(mode)?2:1,mode)
   assert.match(run('updateContent()'),/Reload now/,mode)
   assert.match(fields.updateNotice.innerHTML,/Reload now/,mode)
   assert.equal(reloads,0)
@@ -111,7 +136,7 @@ async function scenario(edition,options={}){
     if(options.autoDisabledDuringProbe&&packageReads===2)saved.autoInstall=false
     if(options.alreadyAttemptedDuringProbe&&packageReads===2)saved.autoInstallAttempt=tag.toLowerCase()
     if(edition==='legacy')return {status:404}
-    if(!posts.length||options.status===502)return {ok:true,json:async()=>({edition,version:run('appVersion'),status:'idle'})}
+    if(!posts.length||[403,404,502].includes(options.status))return {ok:true,json:async()=>({edition,version:run('appVersion'),status:'idle'})}
     if(options.locked)return {ok:true,json:async()=>({edition,version:run('appVersion'),status:'locked'})}
     if(!reads++)throw Error('handoff in progress')
     return {ok:true,json:async()=>({edition,version:tag,status:'idle'})}
@@ -186,8 +211,16 @@ async function scenario(edition,options={}){
  assert.equal(saved.timers[0].name,'A')
  assert.equal(saved.language,'es')
  assert.equal(reloads,0)
- if(options.locked||options.status===502){
-  assert.match(run('updateContent()'),options.locked?/holding a package file/:/Could not confirm/)
+ if([404,502].includes(options.status)){
+  assert.match(run('updateContent()'),/Verify installed version/)
+  assert.doesNotMatch(run('updateContent()'),/Retry installation/)
+  await run('verifyUpdate()')
+  assert.match(run('updateContent()'),/earlier version/)
+  assert.equal(posts.length,1)
+  assert.equal(releaseReads,1)
+  assertPrompts(true)
+ }else if(options.locked||options.status===403){
+  assert.match(run('updateContent()'),options.locked?/holding a package file/:/declined the update request/)
   assertPrompts(true)
   offline=true
   await run('checkUpdates(true)')
@@ -239,6 +272,14 @@ async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,
  return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
 }
 async function checkChangelog(){
+ const v23=await changelog({version:'V2.3',previous:'V2.2.1',launcherVersion:'V2.3.0'})
+ assert.match(v23.html,/Play PokeMMO/)
+ assert.match(v23.html,/Legal & FAQ/)
+ assert.match(v23.html,/BattleLens is now in Lens Gallery and recovers from temporary connection problems/)
+ assert.match(v23.html,/verify an update/)
+ v23.translate()
+ assert.match(v23.html,/preguntas frecuentes/)
+ v23.dismiss()
  const patch=await changelog({version:'V2.2.1',previous:'V2.2',launcherVersion:'V2.2.1'})
  assert.match(patch.html,/Report a bug/)
  patch.translate()
@@ -313,6 +354,8 @@ async function checkChangelog(){
  await scenario('windows',{alreadyAttemptedDuringProbe:true})
  await scenario('portable',{locked:true})
  await scenario('portable',{status:409})
+ await scenario('portable',{status:403})
+ await scenario('windows',{status:404})
  await scenario('windows',{status:502})
  await checkInstallRecovery()
  await checkChangelog()

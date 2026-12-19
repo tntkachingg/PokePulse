@@ -85,13 +85,20 @@ internal sealed class BattleCapture {
 
     static bool TrySelection(string value, out Request request) {
         request = null;
-        if (String.IsNullOrEmpty(value) || value.Length > 101) return false;
+        if (String.IsNullOrEmpty(value) || value.Length > 195) return false;
         var parts = value.Split('|');
         string language = parts[0];
+        int live = 0;
+        if (language.StartsWith("live", StringComparison.Ordinal)) {
+            if (language.Length < 8 || language[4] < '1' || language[4] > '3' || language[5] != '-') return false;
+            live = language[4] - '0';
+            language = language.Substring(6);
+        }
+        int primary = parts.Length - 1 - live;
         bool vision = language.StartsWith("vision-", StringComparison.Ordinal);
         if (vision) language = language.Substring(7);
-        if (vision && parts.Length != 2) return false;
-        if (parts.Length < 2 || parts.Length > 5 || (language != "en" && language != "es" && language != "auto")) return false;
+        if (primary < 0 || primary > 4 || (vision && primary != 1)) return false;
+        if (parts.Length < 2 || (language != "en" && language != "es" && language != "auto")) return false;
         var regions = new Rectangle[parts.Length - 1];
         long area = 0;
         for (int i = 1; i < parts.Length; i++) {
@@ -103,10 +110,13 @@ internal sealed class BattleCapture {
             }
             var region = new Rectangle(numbers[0], numbers[1], numbers[2], numbers[3]);
             if (region.Width == 0 || region.Height == 0 || region.Right > Units || region.Bottom > Units) return false;
-            area += (long)region.Width * region.Height;
+            long cropArea = (long)region.Width * region.Height;
+            if (i > primary && cropArea > (long)Units * Units * 35 / 100) return false;
+            if (vision && i == 1 && cropArea > (long)Units * Units * 3 / 4) return false;
+            area += cropArea;
             regions[i - 1] = region;
         }
-        if (area >= Units * Units || (vision && area > (long)Units * Units * 3 / 4)) return false;
+        if (area >= Units * Units) return false;
         request = new Request { Language = language, Regions = regions, Vision = vision };
         return true;
     }
@@ -364,6 +374,11 @@ internal sealed class BattleCapture {
 
     static bool GameWindow(string title, string windowClass) {
         if (windowClass != "GLFW30" && windowClass != "LWJGL") return false;
+        // Some PokeMMO windows use a Cyrillic capital Em in the title.
+        // Match only the seven-character game prefix. Inspect still verifies
+        // the window class, executable, ownership and process identity.
+        if (title.Length >= 7 && (title[4] == '\u041C' || title[5] == '\u041C'))
+            title = title.Substring(0,7).Replace('\u041C','M') + title.Substring(7);
         return title == "PokeMMO" || title.StartsWith("PokeMMO - ", StringComparison.Ordinal) ||
             title.StartsWith("PokeMMO | ", StringComparison.Ordinal) || title.StartsWith("PokeMMO [", StringComparison.Ordinal);
     }
@@ -482,7 +497,17 @@ internal sealed class BattleCapture {
                 Request rejected;
                 if (Authorized(host, route, bad, out rejected)) return 80;
             }
+            string combined = vision.Replace("vision-es","live2-vision-es").Replace("5000,5000", "5000,5000|0,0,3800,1400|0,7000,10000,3000");
+            if (!Authorized(host, route, combined, out request) || !request.Vision || request.Regions.Length != 3) return 85;
+            string liveOnly = header.Replace(regionHeader, "X-PokePulse-Battle: live1-en|0,0,3800,1400");
+            if (!Authorized(host, route, liveOnly, out request) || request.Vision || request.Regions.Length != 1) return 86;
+            foreach (string bad in new[] {combined.Replace("live2-", "live3-"), liveOnly.Replace("live1-", "live0-"),
+              liveOnly.Replace("live1-", "live4-"), liveOnly.Replace("live1-", "live2-"), liveOnly.Replace("live1-", "live1/"),
+              liveOnly.Replace("3800,1400", "10000,3501"), combined.Replace("5000,5000", "9700,9600")})
+                if (Authorized(host, route, bad, out request)) return 87;
             if (!Authorized(host, route, header, out request) || request.Vision) return 81;
+            if (!GameWindow("PokeM\u041CO", "GLFW30") || !GameWindow("Poke\u041CMO", "LWJGL") ||
+                GameWindow("PokeM\u041CO", "Chrome_WidgetWin_1") || GameWindow("PokeM\u041CO browser", "GLFW30")) return 88;
             if (!GameWindow("PokeMMO", "GLFW30") || !GameWindow("PokeMMO - Player", "GLFW30") ||
                 GameWindow("PokeMMO browser", "GLFW30") || GameWindow("PokeMMO", "Chrome_WidgetWin_1")) return 72;
             const string game = @"C:\Games\PokeMMO\PokeMMO.exe", java = @"C:\Games\PokeMMO\jre\bin\javaw.exe";
