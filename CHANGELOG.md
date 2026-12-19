@@ -1,5 +1,11 @@
 # PokePulse changelog
 
+## [V2.1](https://github.com/tntkachingg/PokePulse/releases/tag/V2.1) · December 18, 2026
+
+- Collapse or expand Trainer, Explore, Workshops, Resources and Toolkit independently with a click, Enter or Space. The current page stays open.
+- Each character remembers the layout across launches and backups. A highlighted heading marks the current page when its links are hidden.
+- Settings and Check for updates remain available. In Spanish, Workshops is now **Talleres** and Toolkit remains **Herramientas**.
+
 ## [V2.0](https://github.com/tntkachingg/PokePulse/releases/tag/V2.0) · December 18, 2026
 
 - Customize **Dashboard**, track daily goals, log play sessions, switch character profiles and restore recent automatic backups.

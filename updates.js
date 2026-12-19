@@ -1,5 +1,5 @@
 // A release can only come from the public PokePulse repository.
-const appVersion='V2.0'
+const appVersion='V2.1'
 const channel='tntkachingg/PokePulse'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'
@@ -9,6 +9,10 @@ const launcherRoute=typeof location!=='undefined'&&location.origin==='http://127
 const viaLauncher=!!launcherRoute
 const windowsZIPs={portable:'PokePulse-Portable.zip',windows:'PokePulse-Windows.zip'}
 const releaseNotes={
+ 'V2.1':[
+  ['Select a sidebar heading to hide or show its links.','Selecciona un encabezado de la barra lateral para ocultar o mostrar sus enlaces.'],
+  ['Each character remembers which sections you closed. Settings and updates always stay available.','Cada personaje recuerda qué secciones cerraste. Ajustes y actualizaciones siguen disponibles.']
+ ],
  'V2.0':[
   ['Set up your dashboard, profiles and compact overlay.','Personaliza el panel, los perfiles y la ventana flotante.'],
   ['Track hunts, boxes, breeding costs, prices and routes with the new tools.','Registra búsquedas, cajas, costes de crianza, precios y rutas.'],

@@ -1,4 +1,4 @@
-"""Build and test PokePulse V2.0 using the bundled data snapshot."""
+"""Build and test PokePulse V2.1 using the bundled data snapshot."""
 from pathlib import Path
 import os
 import subprocess

@@ -1,4 +1,4 @@
-# PokePulse V2.0
+# PokePulse V2.1
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and a guided tour in English and Spanish.
 
@@ -6,7 +6,11 @@ Free PokeMMO companion with an offline Pokédex, build and move search, team pla
 
 Extract the ZIP and open **PokePulse.exe**. If you're upgrading, export a backup in **Settings** first. Keep using the same browser profile.
 
-## Explore V2.0
+## Customize the sidebar
+
+Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to hide or show its links. You can also focus a heading with Tab and press Enter or Space. Each character remembers your choices. Closing a section keeps your current page open and highlights its heading. **Settings** and **Check for updates** stay available even with all five sections closed.
+
+## Explore PokePulse
 
 - **Dashboard** lets you reorder or hide cards, set daily goals and log your sessions. Use **Ctrl + K** to search. Configure Alt + number shortcuts in Settings. The compact overlay uses picture-in-picture where supported and a separate window elsewhere.
 - **Journey** starts from **Plan route** on a location. Choose a starting point, check milestones and follow the suggested connections. The five maps are schematic. They cover known travel corridors, so some trips still need manual planning. Confirm arrival after a ferry crossing.

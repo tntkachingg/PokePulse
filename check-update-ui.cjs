@@ -158,6 +158,12 @@ async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,
  return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
 }
 async function checkChangelog(){
+ const v21=await changelog({version:'V2.1',previous:'V2.0',launcherVersion:'V2.1.0'})
+ assert.match(v21.html,/sidebar heading/)
+ v21.translate()
+ assert.match(v21.html,/barra lateral/)
+ v21.dismiss()
+ assert.equal(v21.html,'')
  const v2=await changelog({version:'V2.0',previous:'V1.3',launcherVersion:'V2.0.0'})
  assert.match(v2.html,/PulseVision/)
  v2.translate()

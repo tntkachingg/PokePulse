@@ -40,6 +40,7 @@ const Pulse=(()=>{
    out[name]=clean[name]
   }
   if(out.shiny)ShinyLens.validate(out.shiny)
+  out.collapsedNav=navClosed(clean.collapsedNav)
   out.privatePresence=clean.privatePresence===true
   return out
  }
@@ -255,7 +256,7 @@ const Pulse=(()=>{
   return `<div class="stack ppDashboard" translate="no">
   <div class="between">${title(label('Dashboard'))}<div class="wrap">${btn(t('Characters','Personajes'),'go:Settings','team','chip')}${btn(editing?t('Done','Listo'):t('Customize','Personalizar'),'pulse:edit','settings','chip')}</div></div>
   <div class="pulseSplit ppFirst">
-   <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse V2.0</span><h2>${t('Your session','Tu sesión')}</h2>
+   <section class="card ppBanner"><div class="stack tight"><span class="eyebrow">${esc(state.name)} · PokePulse V2.1</span><h2>${t('Your session','Tu sesión')}</h2>
     <div id="ppSession" class="ppTime">${time(playSeconds())}</div>
     <div class="wrap">${btn(playStart?t('End session','Finalizar sesión'):t('Start play timer','Iniciar cronómetro'),'pulse:play','clock','btn primary')}${btn(t('Overlay','Ventana'),'pulse:overlay','window','chip')}</div>
     <small>${t('Logged play','Tiempo jugado')} · ${time(h.seconds)} · ${btn(t('History','Historial'),'pulse:stats','','accent')}</small></div>
@@ -276,7 +277,7 @@ const Pulse=(()=>{
  }
  function mounted(){
   status()
-  const side=$('side'),row=side?.querySelector?.('.nav.active')
+  const side=$('side'),row=side?.querySelector?.('.navtitle.currentGroup[aria-expanded="false"], .nav.active')
   if(row&&side.clientHeight&&row.offsetTop+row.offsetHeight>side.scrollTop+side.clientHeight)side.scrollTop=row.offsetTop-side.clientHeight*.6
   if(row&&row.offsetTop<side.scrollTop)side.scrollTop=Math.max(0,row.offsetTop-30)
  }

@@ -53,6 +53,7 @@ case 'pickMember':addPartner(n);break
 case 'teammates':suggestPartners();break
 case 'go':if(v==='Wiki')wikiTab='Items';go(v);break
 case 'saveStrings':textExport();break
+case 'navGroup':return toggleNavGroup(v)
 case 'menu':$('side').classList.toggle('open');break
 case 'pk':openP(n);break
 case 'loc':if(page=='Pokémon finder')zone=findRequest().r;else zone='All regions';openP(n,'Locations');break

@@ -1,10 +1,14 @@
-# PokePulse V2.0 • PokeMMO companion for Windows
+# PokePulse V2.1 • PokeMMO companion for Windows
 
 **PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
 ## Upgrade from V1.2 or earlier
 
 The updater in V1.2 and earlier cannot follow the repository rename. Export a local backup in Settings and download the new Windows ZIP once. Close the old app windows and allow up to five minutes for the old launcher to exit. Extract the ZIP and run **PokePulse.exe** from that folder using the same Windows account and browser profile. If you move to another profile, restore your backup in Settings. Import replaces the current lists and preferences. [Get the latest release](https://github.com/tntkachingg/PokePulse/releases/latest)
+
+## Customize the sidebar
+
+Select **Trainer**, **Explore**, **Workshops**, **Resources** or **Toolkit** to hide or show its links. You can also focus a heading with Tab and press Enter or Space. Each character remembers your choices. Closing a section keeps your current page open and highlights its heading. **Settings** and **Check for updates** stay available even with all five sections closed.
 
 ## New in V2.0
 

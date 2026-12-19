@@ -1,5 +1,5 @@
 const es=Object.create(null)
-words('Search everything…|Buscar en todo…|Dashboard|Panel|Journey|Viaje|Workshops|Herramientas|Trainer|Entrenador|Compact overlay|Ventana flotante')
+words('Search everything…|Buscar en todo…|Dashboard|Panel|Journey|Viaje|Workshops|Talleres|Trainer|Entrenador|Compact overlay|Ventana flotante')
 function languageNote(){return `<p>${state.language==='es'?'La interfaz está en español. La base de datos, los nombres de movimientos y habilidades, los informes y algunas guías se conservan en inglés.':'Choose a display language. Game data, move and ability names, reports and some guides stay in English.'}</p>`}
 function words(block){
  for(let line of block.trim().split(/\r?\n/)){

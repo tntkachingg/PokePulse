@@ -2,11 +2,19 @@
 :root{--edge:var(--line)}
 aside{scrollbar-width:thin}
 aside .nav{padding:7px 10px;gap:10px;margin-bottom:1px;font-size:13px;min-height:31px}
-aside .navtitle{margin:15px 10px 5px;font-size:10px}
+#side .navtitle{flex:none;width:100%;min-height:30px;justify-content:space-between;gap:6px;padding:5px 10px;margin:5px 0 1px;border-radius:8px;font-size:10px;line-height:1.4;color:var(--muted)}
+#side .navtitle:hover{color:var(--fg);background:var(--soft)}
+#side .navtitle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#side .navtitle svg{flex:none;transition:transform .15s ease}
+#side .navtitle[aria-expanded="true"] svg{transform:rotate(90deg)}
+#side .navtitle.currentGroup[aria-expanded="false"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#side .navPanel{flex:none}
+#side .navPanel[hidden]{display:none}
+@media(pointer:coarse){#side .navtitle{min-height:40px}}
+@media(prefers-reduced-motion:reduce){#side .navtitle svg{transition:none}}
 aside .logo{padding-block:16px 6px}
 aside .foot{padding-top:10px}
 aside .nav svg{width:16px;height:16px}
-aside .navtitle:first-of-type{margin-top:10px}
 #bar .find{min-width:65px}
 #bar #ppVisionLight{color:var(--mint);animation:none}
 #bar #ppVisionLight[hidden]{display:none}

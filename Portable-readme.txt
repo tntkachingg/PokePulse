@@ -1,4 +1,8 @@
-PokePulse V2.0  |  Windows portable edition
+PokePulse V2.1  |  Windows portable edition
+
+Select a sidebar heading to hide or show its links. Each character keeps
+its own layout. Use Tab and Enter or Space to do this with the keyboard.
+Settings and Check for updates stay available.
 
 Start in Dashboard to arrange shortcuts and track daily goals. Use Settings
 to switch characters and back up your progress. Open Journey to plan a route.

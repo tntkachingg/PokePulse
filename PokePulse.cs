@@ -11,10 +11,10 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("PokePulse V2.0")]
+[assembly: System.Reflection.AssemblyTitle("PokePulse V2.1")]
 [assembly: System.Reflection.AssemblyProduct("PokePulse")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
 
 static class PokePulse {
 #if PORTABLE

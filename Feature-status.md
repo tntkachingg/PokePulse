@@ -1,6 +1,8 @@
-# PokePulse V2.0 • Feature coverage
+# PokePulse V2.1 • Feature coverage
 
 Companion features run in PokePulse. An experimental export is a file for testing, with no promise of client compatibility. An entry marked partial covers only the named subset. This release does not implement the entire list.
+
+V2.1 adds five independently collapsible sidebar sections, saved per character and included in backups.
 
 V2.0 adds Dashboard, character profiles, Journey, ShinyLens, BoxLens, BreedingLens, MarketLens, PulseVision and BattleLens strategy tools. See [README.md](README.md) for workflows and limits. The numbered table below retains the original feature list.
 
