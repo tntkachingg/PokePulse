@@ -15,14 +15,14 @@ using System.Web.Script.Serialization;
 internal sealed class DiscordPresence : IDisposable {
     const string ApplicationId = "1583612109764300865";
     // Use the versioned PNG from the project. No per-install asset upload.
-    const string Image = "https://raw.githubusercontent.com/tntkachingg/PokePulse/V1.2.1/PokePulse-discord.png";
+    const string Image = "https://raw.githubusercontent.com/tntkachingg/PokePulse/V1.3/PokePulse-discord.png";
     static readonly Dictionary<string,string> Sections = new Dictionary<string,string> {
         {"builds","Reviewing Pokémon builds"}, {"dex","Exploring the Pokédex"},
         {"find","Using the Pokémon finder"}, {"team","Planning a team"},
         {"guide","Reading the field guide"}, {"types","Comparing type matchups"},
         {"wiki","Browsing the Wiki"}, {"calc","Using calculators"},
         {"timers","Tracking timers"}, {"studio","Using Mod studio"},
-        {"settings","Adjusting settings"}
+        {"battle","Using BattleLens"}, {"settings","Adjusting settings"}
     };
     readonly string clientId,testPipe;
     internal DiscordPresence() : this(ApplicationId,null) {}

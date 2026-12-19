@@ -1,13 +1,13 @@
 // Session navigation restores views, never saved teams, settings, notes or timers.
 const trail=[]
 const routesWithHistory=new Set(['go','pk','loc','tab','role','saved','wiki','lookup','find',
- 'guideWild','guide','routes','calc','berry','startBerry','wikiTab','readItem','fullItem'])
+ 'blTab','blPair','guideWild','guide','routes','calc','berry','startBerry','wikiTab','readItem','fullItem'])
 function backControl(){
  const label=helpText('Back','Atrás')
  return '<button id="pageBack" class="chip" aria-label="'+label+'" title="'+label+'" data-act="pageBack" '+(trail.length?'':'disabled')+'>'+ic('left',17)+'<span>'+label+'</span></button>'
 }
 function currentRoute(){
- const sub={
+ const sub={BattleLens:[BL.tab],
   'Pokémon builds':[id,tab,role],
   'Pokédex':[dexF],
   'Pokémon finder':[query,chosenJob],
@@ -23,7 +23,7 @@ function captureView(){
  for(const el of $('view')?.querySelectorAll('#calc input[id], #calc select[id], #timerName, #hours, #mins, #mv0, #mv1, #mv2, #mv3, #gradePanel input, #gradePanel select')||[]){
   fields[el.id]=el.value
  }
- const view={page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
+ const view={battleTab:BL.tab,page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
   wikiIdx,mFilter,itemQ,itemCat,secondType,availability,bounds,wantedMoves,orderBy,direction,
   utilityOpen,chosenJob,railLeft,railQuery,berryName,trained,evPick,routeQ,unavailableQ,
   wikiTab,feedFilter,chartTypes,atlas,term:state.history[wikiIdx]}
@@ -42,6 +42,7 @@ function previousPage(){
   wikiIdx,mFilter,itemQ,itemCat,secondType,availability,bounds,wantedMoves,orderBy,direction,
   utilityOpen,chosenJob,railLeft,railQuery,berryName,trained,evPick,routeQ,unavailableQ,
   wikiTab,feedFilter,chartTypes}=view)
+ BL.restoreTab(view.battleTab)
  Object.assign(atlas,view.atlas)
  if(view.term&&state.history[wikiIdx]!==view.term)wikiIdx=state.history.lastIndexOf(view.term)
  render()
@@ -83,6 +84,7 @@ function changeResume(enabled){
 function rememberPage(){
  if(state.resumePage===false||!canSave)return
  const dest={page,id,tab,role}
+ if(page==='BattleLens')dest.battleTab=BL.tab
  if(page==='Field guide')Object.assign(dest,{guide,evPick})
  if(page==='Calculators')Object.assign(dest,{toolsTab,trained,berryName})
  if(page==='Wiki')Object.assign(dest,{wikiTab,item:atlas.chosen,wikiIdx})
@@ -100,6 +102,7 @@ function restorePage(){
   if(!Number.isInteger(d.id)||!D[d.id])return
   id=d.id
   page=d.page
+  if(page==='BattleLens')BL.restoreTab(d.battleTab)
   if(profileTabs.includes(d.tab))tab=d.tab
   role=Number.isInteger(d.role)&&d.role>=0&&d.role<builds(D[id]).length?d.role:0
   if(page==='Pokémon builds'&&tab==='Locations'&&regions.includes(d.region))zone=d.region

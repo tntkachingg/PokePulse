@@ -23,6 +23,7 @@ function teamToggle(n){if(!D[n])return toast('Choose a listed Pokémon first.');
 function setFind(q){clearFinder();query=q;zone='All regions';kind='Any type';ability='Any ability';stat='Any stat';minimum=0;mode='All routes';go('Pokémon finder')}
 function dispatchAction(action){
 let pos=action.indexOf(':'),k=pos<0?action:action.slice(0,pos),v=pos<0?'':action.slice(pos+1),n=Number(v)
+if(k.startsWith('bl'))return BL.action(k,v)
 if(k==='tutorial'||k.startsWith('tour'))return tourAction(k)
 if(k!='compareGo'&&k!='paint'&&$('modal').open)$('modal').close();$('suggest').innerHTML=''
 switch(k){

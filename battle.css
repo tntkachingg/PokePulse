@@ -1,0 +1,73 @@
+/* Theme variables come from the main PokePulse interface. */
+.blRoot{--ally:var(--accent);--foe:#f3ad78;--edge:color-mix(in srgb,var(--accent) 27%,var(--line));gap:17px;min-width:0}
+.blRoot>*{min-width:0}
+.blRoot h2 small,.blRoot h3 small{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:0}
+.blNav{display:flex;overflow:auto;gap:23px;scrollbar-width:thin;border-bottom:1px solid var(--line)}
+.blNav button{padding:7px 2px 13px;color:var(--muted);white-space:nowrap;font-weight:600;border-bottom:2px solid transparent}
+.blNav button[aria-current],.blNav button:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.blStatus{width:8px;height:8px;border-radius:50%;background:#8b91a0;flex-shrink:0;display:inline-block}
+.blStatus.on{background:var(--mint);box-shadow:0 0 0 3px #58cb9024}
+.blStatus.wait{background:#ffcc68}.blStatus.error{background:#ff717d}
+.blPill{display:inline-flex;align-items:center;gap:7px;font-size:12px;border-radius:16px;padding:5px 10px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.blMini{display:grid;gap:5px;text-align:left;justify-content:stretch;background:var(--soft);width:100%;padding:10px 12px;border-radius:12px;margin:8px 0;color:var(--fg);font-size:12px}
+.blMini span{display:flex;align-items:center;gap:6px}.blMini b{margin-left:auto}.blMini img{height:23px;width:23px;object-fit:contain}
+.blWelcome,.blGuide{padding:clamp(15px,2.2vw,25px);border:1px solid var(--edge);border-radius:16px;background:radial-gradient(ellipse at right 15%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 62%),var(--panel)}
+.blWelcome{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.blWelcome p{max-width:57ch}.blWelcome .cap{color:var(--accent)}.blWelcome h2{font-size:24px;letter-spacing:-.8px}
+.blWelcome .wrap{margin-top:7px}
+.blDuel{display:flex;align-items:center;justify-content:center;gap:3px;flex:0 1 38%;padding-right:1vw;color:var(--accent);font-size:18px;font-weight:800;font-style:italic}
+.blDuelPic{width:clamp(76px,10vw,138px);height:125px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 9px 8px #0004)}
+.blDuelPic:first-child{transform:scaleX(-1)}
+.blGuide{background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 7%,transparent),transparent 72%),var(--panel)}
+.blGuide .between>.wrap>b{display:flex;align-items:center;gap:7px;color:var(--accent)}
+.blGuide select{max-width:100%;min-width:0;font-size:13px;padding:6px 10px;border-color:var(--edge)}
+.blExplain{display:grid;grid-template-columns:auto 1fr;gap:14px;margin:5px 0}
+.blExplain>span{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--soft);color:var(--accent)}
+.blExplain p{font-size:14px;max-width:94ch;line-height:1.6;margin-top:5px}
+.blMeter,.blHealth{height:5px;border-radius:8px;background:var(--line);overflow:hidden;flex-grow:1}
+.blMeter i,.blHealth i{display:block;background:var(--accent);height:100%;border-radius:inherit}
+.blHealth{height:7px}.blHealth i{background:var(--mint)}.blHealth i.mid{background:#efbf64}.blHealth i.low{background:#fe7683}
+.blField{padding:10px 13px;border:1px solid var(--line);background:var(--panel);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.blField svg{color:var(--accent)}
+.blTeam{--team:var(--ally);display:flex;flex-direction:column;gap:12px;border-top:2px solid color-mix(in srgb,var(--team) 65%,var(--line));padding:clamp(14px,1.6vw,22px)}
+.blTeam.side1{--team:var(--foe)}.blTeam h3{color:var(--team)}.blTeam h3 small{margin-left:6px}
+.blRoster{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.blRoster>*{background:var(--bg);border:1px solid var(--line);border-radius:10px;min-width:0;overflow:hidden;position:relative;color:var(--muted);height:clamp(38px,5vw,62px)}
+.blRoster>button:hover,.blRoster>button.selected{background:color-mix(in srgb,var(--team) 12%,var(--bg));border-color:var(--team);color:var(--team)}
+.blRoster .pic{width:95%;height:95%}.blRoster i{position:absolute;bottom:0;left:0;height:2px;background:var(--team)}
+.blRoster .fainted img{opacity:.45;filter:grayscale(100%)}.blRoster .blPlus{border-style:dashed}
+.blNoMon{display:grid;place-items:center;text-align:center;color:var(--muted);gap:8px;padding:28px 8px;flex:1;align-content:center}
+.blNoMon strong{color:var(--fg);font-size:16px}.blNoMon p{max-width:32ch}
+.blFace{display:grid;grid-template-columns:clamp(64px,8.3vw,112px) 1fr;gap:12px;align-items:center}
+.blPortrait{border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--team) 15%,transparent),transparent 72%);aspect-ratio:1;display:grid;place-items:center}
+.blSprite{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.side0 .blSprite{transform:scaleX(-1)}.blFace h2{font-size:19px;overflow-wrap:anywhere}
+.blAttributes{display:grid;grid-template-columns:1fr 1fr minmax(55px,.6fr);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;gap:8px;margin:12px 0}
+.blAttributes small,.blAttributes b{display:block;font-size:12px;overflow-wrap:anywhere}.blAttributes small{color:var(--muted)}
+.blMoves{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.blMoves>button{font-size:13px;min-width:0;justify-content:flex-start;text-align:left;background:var(--soft);border-radius:10px;border:1px solid var(--line);gap:7px;padding:9px}
+.blMoves>button:hover{border-color:var(--team)}.blMove small{display:block;font-size:11px;color:var(--muted)}
+.blMove>b{margin-left:auto;font-size:13px;text-align:right;white-space:nowrap}.blMove>.type{flex-shrink:0}
+.blMoves>.blRecord{border-style:dashed;justify-content:center;color:var(--muted);min-height:46px}
+.blFighter+.blFighter{border-top:1px solid var(--line);padding-top:12px}
+.blLog{max-height:320px;overflow:auto}.blLog>div{display:flex;gap:20px;align-items:center;padding:9px 1px;border-top:1px solid var(--line);font-size:13px}
+.blLog b{min-width:32px;color:var(--accent)}
+.blSetup{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);align-items:center;gap:20px}
+.blMap{position:relative;border:1px solid var(--edge);border-radius:10px;background:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),var(--bg);background-size:10% 10%;aspect-ratio:16/9;overflow:hidden}
+.blMap span{display:grid;place-items:center;position:absolute;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 25%,transparent);font-weight:bold}
+.blFour,.blStatsGrid,.blMoveForm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:7px}
+.blMoveForm{grid-template-columns:2fr 1fr 1fr}
+.blFour input,.blFour select,.blStatsGrid input,.blMoveForm input{padding:8px 6px;min-width:0}
+.blStatsGrid{align-items:center}.blStatsGrid b{font-size:12px}
+.blEditor #blValidation:empty{display:none}
+.blRoot #blBody{scroll-margin-top:90px}
+.blMoves>button:has(.warn){border-color:color-mix(in srgb,#ed9662 40%,var(--line))}
+.blForecast{font-size:11px;color:var(--mint);font-weight:600;display:block}
+.blFighter .blMoves>button>span{min-width:0;overflow-wrap:anywhere}
+.blModeNote{font-size:13px;padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted)}
+#blHelpHeading{outline:none}
+.blEditor details summary{color:var(--accent);margin:0 0 8px}
+@media(max-width:680px){.blNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.blNav button{padding:9px 1px}.blNav [aria-current]{background:var(--soft);border-radius:7px 7px 0 0}.blNav button{font-size:12px}}
+@media(max-width:1150px){.blMoves{grid-template-columns:1fr}.blMove>b small{display:inline}.blFace h2{font-size:17px}.blNav{gap:16px}}
+@media(max-width:780px){.blSetup{grid-template-columns:1fr}.blDuel{display:none}.blExplain{grid-template-columns:1fr}.blExplain>span{display:none}.blNav{gap:18px}.blNav button{font-size:13px}.blGuide .wrap{min-width:0}.blGuide select{width:100%}.blFour{grid-template-columns:1fr 1fr}.blFace{grid-template-columns:76px 1fr}}
+@media(max-width:480px){.blRoot .chip{padding:7px}.blRoot .btn{font-size:12px}.blHeading h1{font-size:26px}.blRoot .blTeam{padding:12px}.blRoster{gap:3px}.blStatsGrid{grid-template-columns:58px repeat(3,minmax(0,1fr))}}

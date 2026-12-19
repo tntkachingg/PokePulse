@@ -1,0 +1,51 @@
+.blThreat{display:grid;gap:14px;min-width:0}
+.blAlert{display:grid;gap:9px;min-width:0;padding:14px;background:linear-gradient(110deg,var(--wash),transparent 65%),var(--panel)}
+.blAlert>.between{flex-wrap:wrap;gap:8px}
+.blAlertRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.blAlertLine{display:grid;gap:3px;align-content:center;text-align:left;min-width:0;overflow-wrap:anywhere;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.blAlertLine span{color:var(--mint);font-size:12px;font-weight:600}
+.blAlertLine:first-child span{color:var(--fg)}
+button.blAlertLine:is(:hover,:focus-visible){border-color:var(--accent);background:var(--wash)}
+@media(max-width:600px){.blAlertRows{grid-template-columns:minmax(0,1fr)}}
+.blThreatColumns{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.blThreatPanel,.blThreatGrid{display:grid;gap:11px;min-width:0}
+.blThreatHeading{display:flex;align-items:center;gap:9px}
+.blThreatHeading>svg{color:var(--accent);flex:none}
+.blThreatEntry,.blThreatReserve{display:grid;gap:8px;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:var(--soft)}
+.blThreatEntry{background:linear-gradient(155deg,var(--wash),transparent 70%),var(--soft)}
+.blThreatIdentity{display:flex;align-items:center;min-width:0;gap:9px}
+.blThreatIdentity>div:first-of-type{min-width:0;overflow-wrap:anywhere}
+.blThreatIdentity h3{font-size:16px;line-height:1.2}
+.blThreatSprite{display:inline-block;object-fit:contain;image-rendering:pixelated;width:41px;height:41px;flex:none}
+.blThreatScore{display:flex;align-items:baseline;gap:2px;margin-left:auto;white-space:nowrap}
+.blThreatScore strong{color:var(--bl-tone);font-size:24px;font-weight:700;line-height:1}
+.blThreat [data-tone]{--bl-tone:var(--accent)}
+.blThreat [data-tone=answer]{--bl-tone:var(--mint)}
+.blThreat [data-tone=revenge]{--bl-tone:var(--accent)}
+.blThreat [data-tone=contested]{--bl-tone:light-dark(#854e00,#eec183)}
+.blThreat [data-tone=risk]{--bl-tone:light-dark(#a82d47,#ff9daf)}
+.blThreat [data-tone=unknown]{--bl-tone:var(--muted)}
+.blThreatBar{overflow:hidden;background:var(--line);height:4px;border-radius:99px}
+.blThreatBar i{display:block;height:100%;background:var(--bl-tone);border-radius:inherit}
+.blThreatFactors{display:flex;flex-wrap:wrap;gap:5px}
+.blThreatFactors:empty{display:none}
+.blThreatFactors span{border:1px solid var(--line);background:var(--panel);padding:2px 7px;border-radius:7px;font-size:11.5px}
+.blThreatResponse{display:grid;gap:4px;min-height:48px;text-align:left;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--panel)}
+.blThreatResponse span{font-size:12px;color:var(--muted);line-height:1.45}
+.blThreatResponse:hover,.blThreatCell:hover{border-color:var(--focus);background:var(--wash)}
+.blThreatGridScroll{overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--focus) transparent;border:1px solid var(--line);border-radius:10px}
+.blThreatGridScroll table{border-spacing:0;width:100%;text-align:left}
+.blThreatGridScroll th,.blThreatGridScroll td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.blThreatGridScroll th{min-width:105px;padding-inline:9px;font-size:12px;background:var(--panel);line-height:1.3}
+.blThreatGridScroll thead th:first-child,.blThreatGridScroll tbody th{position:sticky;left:0;z-index:1;border-right:1px solid var(--line);background:var(--soft)}
+.blThreatGridScroll th img{display:block;width:29px;height:29px;margin:0 0 3px}
+.blThreatGridScroll th small{display:block;margin-top:3px;font-size:11px}
+.blThreatGridScroll tbody tr:last-child>*{border-bottom:0}
+.blThreatCell{display:grid;gap:2px;min-height:63px;width:100%;border:1px solid color-mix(in srgb,var(--bl-tone) 22%,var(--line));border-radius:7px;padding:6px 8px;background:color-mix(in srgb,var(--bl-tone) 8%,var(--panel));text-align:left}
+.blThreatCell>b{color:var(--bl-tone);font-size:11.5px;line-height:1.25}
+.blThreatCell span{display:flex;justify-content:space-between;gap:6px;color:var(--muted);font-size:10.5px}
+.blThreatCell strong{color:var(--fg);white-space:nowrap}
+.blThreatCell:focus-visible,.blThreatResponse:focus-visible,.blThreatGridScroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.blThreatNote{font-size:12px;padding-inline:4px}
+@media(max-width:850px){.blThreatColumns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){.blThreatPanel,.blThreatGrid{padding:12px}.blThreatGridScroll th{min-width:91px}.blThreatGridScroll :is(th,td){padding-inline:5px}.blThreatCell{padding-inline:5px}}

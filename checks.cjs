@@ -257,7 +257,10 @@ query='move:Psychic';assert(findRequest().move.some(m=>m.id===94));query='';asse
  const assertPrompts=(visible)=>{
   for(const el of prompts){
    assert.equal(el.hidden,!visible)
-   if(visible)assert.match(el.innerHTML,/class="updateFurret"/)
+   if(visible){
+    assert.match(el.innerHTML,/<span class="furretPeek" aria-hidden="true">/)
+    assert.match(el.innerHTML,/<svg class="updateFurret"/)
+   }else assert.equal(el.innerHTML,'')
   }
  }
  let apiHits=0

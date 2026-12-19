@@ -1,6 +1,32 @@
-# PokePulse V1.2.1
+# PokePulse V1.3
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and a guided tour in English and Spanish.
+
+**New in V1.3** | Explore BattleLens with a practice match, compare damage and threats, and find teammates using StratDex pairing data. [Read the release notes](CHANGELOG.md).
+
+## Find a teammate
+
+Select a member in **Team planner → Find a teammate**. The offline snapshot covers 141 species or forms and lists up to six partners per entry from [PokeMMO StratDex](https://mmoshowdown.com/dex/tiers/), retrieved December 18, 2026. Each percentage describes how often that partner appeared alongside the selected Pokémon in the displayed PokeMMO Showdown tier. Sample sizes vary. Use the source links to check current data. A pairing does not guarantee a win or establish eligibility for another tier. The local type recommendations also work for Pokémon outside the snapshot.
+
+## Try BattleLens
+
+Open **BattleLens** directly below **Team planner**. Its own 15-part English and Spanish tutorial opens on first use unless you chose **Ignore all help prompts**. Replay it, skip it or jump to a topic at any time. **Load practice battle** creates a local matchup without reading the game.
+
+- **Live battle** tracks both parties, switches, HP, moves, PP ranges, status, boosts and field effects. Use **Edit**, **Next turn**, **Undo** or **Paste battle text** to correct missed information. Select PvE in **New battle** for wild encounter warnings and catch estimates. The catch rate is a manual input.
+- **ThreatLens** ranks opponents by urgency. The alert in **Live battle** highlights the opponent whose strongest modeled hits would remove the greatest average share of your remaining team’s HP. It shows the most exposed teammate and a response when possible. Select either move to check the damage. A switch candidate can withstand the modeled entry damage and hits before acting. A free switch avoids taking a hit on entry. Check for unrevealed moves, items and abilities.
+- **Damage** compares rolls, priority, Speed and KO chances for landed moves. It also shows the current opponent stat ranges and offers **Reset estimates**. In **Infer EVs and IVs**, enter exact HP losses from comparable hits and choose **Find possible stats**. For supported moves, **Use for this battle** applies the observation to the opponent estimate.
+- **Simulator** copies live data for independent changes. **History** saves up to 50 summaries on this device only when you choose **Finish & save**. Unsaved battles and simulations end when you close the page. History and capture calibration are separate from Settings backups.
+- **Settings** calibrates the battle-log region and optional printed HP percentages. Select the game text language and install its Windows OCR language pack. Open one visible game window and use **Start tracking** in the Windows launcher. The capture stays active while browsing other app sections. Use **Stop tracking** to end it. **Pop out** opens a read-only companion window.
+
+Unknown opponents start with 0 EVs and 0 IVs in all six stats and a neutral nature. BattleLens respects your team's data, suggested sets you choose and the values you enter in **Edit**. Keep the estimate box checked when entering a guess.
+
+In singles, BattleLens updates the possible opponent stats when a known direct move matches an observed HP drop. Hits you deal help estimate HP and Defense or Special Defense. Hits you receive help estimate Attack or Special Attack. Later damage calculations, ThreatLens rankings and KO chances use one feasible example near the middle of the ranges. The listed KO odds describe that example. Damage alone does not identify Speed or a unique EV and IV spread. HP rounding, missing item information and unknown builds can leave multiple possibilities. Doubles tracks two active Pokémon per side and calculates damage for one attacker and one defender at a time.
+
+Opponent stat estimates stay in memory during the current battle. Finishing the battle or starting another clears them. Saved summaries and exports exclude predictions.
+
+The reader is experimental. It uses the verified PokeMMO window and never falls back to a desktop capture. OCR can miss events, nicknames, wrapped text or changes between readings. It sends no game commands and saves neither screenshots nor raw chat to history. Some moves and effects are unsupported. Manually verify the estimates and check [PokeMMO's rules](https://support.pokemmo.com/knowledgebase/article/penalty-policy) before using live assistance. This project makes no claim of staff approval.
+
+After an in-app upgrade, the new page shows a short dismissible summary once when the installed version and previous-version evidence match. Fresh installs and update checks alone do not trigger it.
 
 [Portable Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Portable.zip) · [Full Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Windows.zip) · [Browser edition](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse.html) · [Changelog](CHANGELOG.md)
 

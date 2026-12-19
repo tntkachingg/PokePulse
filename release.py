@@ -1,6 +1,11 @@
 import zipfile,hashlib,struct,xml.etree.ElementTree as ET,json,re
 from pathlib import Path
 out=Path('dist')
+# V1.2.1 validates the full-edition page title in the first 4 KiB, before installation.
+tag=re.search(r'AssemblyTitle\("PokePulse (V[0-9.]+)"\)',Path('PokePulse.cs').read_text('utf8'))[1]
+page=(out/'PokePulse.html').read_bytes()
+assert f'<title>PokePulse {tag} \u00b7 PokeMMO companion</title>'.encode('utf8') in page[:4096], 'Place the release title before the embedded icon'
+assert f"const appVersion='{tag}'".encode() in page
 def put(z,f,n=None):
  z.write(f,n or Path(f).name)
 with zipfile.ZipFile(out/'PokePulse-Labels.zip') as z:
@@ -17,7 +22,7 @@ assert 'All checks passed' in Path('results.txt').read_text(encoding='utf8')
 with zipfile.ZipFile(out/'PokePulse-Windows.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
  for f in ['Start-here.md','Feature-status.md','README.md','CHANGELOG.md','PokePulse.exe',out/'PokePulse.html',out/'PokePulse-Labels.zip']:put(z,f)
  put(z,'PokePulse.exe','WikiLens.exe')
- for f in ['app.html','data.gz','catalog.gz','design.css','tutorial.css','trades.json','vanities.json','catalog.py','PokePulse.cs','AppUpdates.cs','PackageInstaller.cs','check-packages.py','check-update-ui.cjs','DiscordPresence.cs','CHANGELOG.md','launcher.py','PokePulse.ico','PokePulse-tab.png','PokePulse-discord.png','Portable-readme.txt','package-portable.py','labels.ps1','release.py','labels.json','checks.cjs','results.txt','build.py','prepare.py','Start-here.md','Feature-status.md','README.md','Build-Windows.py','label-art.json',*sorted(Path('.').glob('*.js'))]:put(z,f,'source/'+Path(f).as_posix())
+ for f in ['app.html','data.gz','catalog.gz','design.css','tutorial.css','planner-stratdex.css',*sorted(Path('.').glob('battle*.css')),*sorted(Path('.').glob('test-battle*.cjs')),'BattleCapture.cs','trades.json','vanities.json','catalog.py','PokePulse.cs','AppUpdates.cs','PackageInstaller.cs','check-packages.py','check-update-ui.cjs','DiscordPresence.cs','CHANGELOG.md','launcher.py','PokePulse.ico','PokePulse-tab.png','PokePulse-discord.png','Portable-readme.txt','package-portable.py','labels.ps1','release.py','labels.json','checks.cjs','results.txt','build.py','prepare.py','Start-here.md','Feature-status.md','README.md','Build-Windows.py','label-art.json',*sorted(Path('.').glob('*.js'))]:put(z,f,'source/'+Path(f).as_posix())
 with zipfile.ZipFile(out/'PokePulse-Windows.zip') as z:
  assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))
  assert z.read('PokePulse.html')==(out/'PokePulse.html').read_bytes()

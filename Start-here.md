@@ -1,10 +1,18 @@
-# PokePulse V1.2.1 • PokeMMO companion for Windows
+# PokePulse V1.3 • PokeMMO companion for Windows
 
 **PokePulse is free.** There is no paid edition or activation fee. If someone charged you to access the program, you were scammed. Keep your receipt and contact your payment provider.
 
 ## Upgrade from V1.2 or earlier
 
 The updater in V1.2 and earlier cannot follow the repository rename. Export a local backup in Settings and download the new Windows ZIP once. Close the old app windows and allow up to five minutes for the old launcher to exit. Extract the ZIP and run **PokePulse.exe** from that folder using the same Windows account and browser profile. If you move to another profile, restore your backup in Settings. Import replaces the current lists and preferences. [Get the latest release](https://github.com/tntkachingg/PokePulse/releases/latest)
+
+## New in V1.3
+
+- Open **BattleLens** below **Team planner** and choose **Load practice battle**. Follow the English or Spanish tutorial to explore live tracking, PP, damage, ThreatLens and the simulator.
+- After a direct hit in singles, check **Damage** for estimated opponent stats. Estimates clear when the battle ends. Use **Finish & save** to keep a local summary without predictions.
+- Windows game-window reading is experimental and starts off. Check the text language, calibrate the regions in BattleLens settings and verify missed events manually. See [README.md](README.md) for details.
+- Open **Team planner** and choose **Find a teammate** to compare StratDex usage, resistances and shared weaknesses.
+- After an in-app update, a short summary shows what changed.
 
 ## New in V1.2.1
 

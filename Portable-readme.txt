@@ -1,4 +1,18 @@
-PokePulse V1.2.1  |  Windows portable edition
+PokePulse V1.3  |  Windows portable edition
+
+New in V1.3: BattleLens, ThreatLens and StratDex teammate suggestions.
+Choose BattleLens below Team planner and select Load practice battle.
+Use BattleLens tutorial for help. Game-window OCR is experimental and off
+by default. See README.md for calibration, privacy and calculation limits.
+
+Unknown opponents start with 0 EVs and 0 IVs in all six stats and neutral
+nature. BattleLens respects your team, chosen suggested sets and manual
+entries. In singles, matching a direct attack to lost HP refines opponent
+stat estimates for Damage, ThreatLens and KO chances. In Damage, check or
+reset the ranges. For supported moves, enter exact HP lost in Infer EVs
+and IVs and choose Use for this battle. Rounding, unknown items and hidden
+builds can affect these estimates. They clear at the end of the battle or
+when a new one starts. Saved summaries exclude predictions.
 
 PokePulse is a free PokeMMO companion for looking up Pokémon, building
 a team, finding items and setting timers. The core guide works offline.

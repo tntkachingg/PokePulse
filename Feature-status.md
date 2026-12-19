@@ -1,8 +1,10 @@
-# PokePulse V1.2.1 • Feature coverage
+# PokePulse V1.3 • Feature coverage
 
 Companion features run in PokePulse. An experimental export is a file for testing, with no promise of client compatibility. An entry marked partial covers only the named subset. This release does not implement the entire list.
 
-V1.2.1 introduces the PokePulse name and an icon of N from Pokémon Black and White. With update alerts on, the app checks at every launch and daily while open. Its first check waits for the tutorial to finish or close. The Furret notice above **Check for updates** stays visible until the update is installed.
+V1.3 adds BattleLens, a practice battle, ThreatLens and damage estimates, optional Windows game-window reading and StratDex teammate suggestions. Window reading is experimental. See [README.md](README.md) for supported inputs and limitations.
+
+V1.2.1 introduced the PokePulse name and an icon of N from Pokémon Black and White. With update alerts on, the app checks at every launch and daily while open. Its first check waits for the tutorial to finish or close. The Furret notice above **Check for updates** stays visible until the update is installed.
 
 On Windows, the launcher selects the matching ZIP, verifies the download, replaces the required files and restarts on the same local address when automatic installation is on. V1.2 and earlier need a one-time download from the renamed repository. See [README.md](README.md) for the migration steps.
 

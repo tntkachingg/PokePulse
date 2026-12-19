@@ -11,10 +11,10 @@ using Windows.Storage.Streams;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-[assembly: System.Reflection.AssemblyTitle("PokePulse V1.2.1")]
+[assembly: System.Reflection.AssemblyTitle("PokePulse V1.3")]
 [assembly: System.Reflection.AssemblyProduct("PokePulse")]
-[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
 
 static class PokePulse {
 #if PORTABLE
@@ -33,6 +33,7 @@ static class PokePulse {
  static string Edge=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),@"Microsoft\Edge\Application\msedge.exe");
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [STAThread] public static int Main(string[] args) {
+  if(args.Length==1 && args[0]=="--check-battle")return BattleCapture.Check();
   if(args.Length==1 && args[0]=="--check-discord-connection")return DiscordPresence.CheckConnection();
   if(args.Length==1 && args[0]=="--check-discord")return DiscordPresence.Check();
 #if UPDATE_TEST
@@ -111,6 +112,7 @@ static class PokePulse {
    listener.ExclusiveAddressUse=true;
    try{listener.Start(6);}catch(SocketException){return false;}
    using(var discord=new DiscordPresence()){
+   var battle=new BattleCapture();
    if(!handoff)OpenApp("http://"+host+route);
    var idle=Stopwatch.StartNew();
    while(!AppUpdates.Updated&&(AppUpdates.Installing||idle.Elapsed.TotalMinutes<5)){
@@ -118,16 +120,21 @@ static class PokePulse {
      if(open.WaitOne(150)){OpenApp("http://"+host+route);idle.Restart();}
      continue;
     }
-    try{using(var peer=listener.AcceptTcpClient()){
-     peer.ReceiveTimeout=1500;peer.SendTimeout=6000;
-     if(Respond(peer,host,route,discord))idle.Restart();
-    }}catch(IOException){}catch(SocketException){}
+    try{
+     var peer=listener.AcceptTcpClient();
+     bool responding=false;
+     try{
+      peer.ReceiveTimeout=1500;peer.SendTimeout=6000;
+      if(Respond(peer,host,route,out responding,discord,battle))idle.Restart();
+     }finally{if(!responding)peer.Dispose();}
+    }catch(IOException){}catch(SocketException){}
    }
    return true;
    }
   }finally{listener.Stop();}
  }
- static bool Respond(TcpClient peer,string host,string route,DiscordPresence discord=null){
+ static bool Respond(TcpClient peer,string host,string route,out bool responding,DiscordPresence discord=null,BattleCapture battle=null){
+  responding=false;
   var stream=peer.GetStream();
   var header=new StringBuilder();
   var limit=Stopwatch.StartNew();
@@ -139,6 +146,13 @@ static class PokePulse {
   }
   string h=header.ToString();
   if(!h.EndsWith("\r\n\r\n"))return false;
+  BattleCapture.Request request;
+  if(battle!=null && BattleCapture.Authorized(host,route,h,out request)){
+   Task<string> answer=battle.Poll(request);
+   if(answer.IsCompleted)Reply(stream,"200 OK",answer.GetAwaiter().GetResult());
+   else{responding=true;ReplyBattle(peer,stream,answer);}
+   return true;
+  }
   string session,section;
   if(discord!=null && DiscordPresence.Authorized(host,route,h,out session,out section)){
    var data=Encoding.ASCII.GetBytes(discord.Update(session,section));
@@ -165,6 +179,12 @@ static class PokePulse {
   if(size>0)using(var file=Page())file.CopyTo(stream);
   return ok;
  }
+ static async void ReplyBattle(TcpClient peer,NetworkStream stream,Task<string> answer){
+  using(peer){
+   try{Reply(stream,"200 OK",await answer.ConfigureAwait(false));}
+   catch(IOException){}catch(SocketException){}catch(ObjectDisposedException){}
+  }
+ }
  static void Reply(NetworkStream stream,string code,string json){
   var data=Encoding.UTF8.GetBytes(json);
   var head=Encoding.ASCII.GetBytes("HTTP/1.1 "+code+"\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Type: application/json\r\nX-Content-Type-Options: nosniff\r\nContent-Length: "+data.Length+"\r\n\r\n");
@@ -177,7 +197,7 @@ static class PokePulse {
    int port=((IPEndPoint)listener.LocalEndpoint).Port;
    string host="127.0.0.1:"+port;
    foreach(var path in new[]{"/test/","/test/keep","/test/package","/other"}){
-    var receiving=Task.Run(()=>{using(var c=listener.AcceptTcpClient())return Respond(c,host,"/test/");});
+    var receiving=Task.Run(()=>{using(var c=listener.AcceptTcpClient()){bool responding;return Respond(c,host,"/test/",out responding);}});
     using(var client=new WebClient()){
      client.Proxy=null;
      try{
@@ -196,6 +216,9 @@ static class PokePulse {
  public static async Task<string> Recognize(Bitmap img){
   var engine=OcrEngine.TryCreateFromUserProfileLanguages();
   if(engine==null)throw new InvalidOperationException("Windows OCR language unavailable. Type the name instead.");
+  return await Recognize(img,engine,false);
+ }
+ internal static async Task<string> Recognize(Bitmap img,OcrEngine engine,bool preserveLines){
   using(var stream=new InMemoryRandomAccessStream()){
    using(var ms=new MemoryStream()){
     img.Save(ms,ImageFormat.Png);
@@ -204,7 +227,14 @@ static class PokePulse {
    stream.Seek(0);
    var decoder=await Win<Windows.Graphics.Imaging.BitmapDecoder>(Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream));
    using(var bitmap=await Win<SoftwareBitmap>(decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied))){
-    return (await Win<OcrResult>(engine.RecognizeAsync(bitmap))).Text.Trim();
+    var result=await Win<OcrResult>(engine.RecognizeAsync(bitmap));
+    if(!preserveLines)return result.Text.Trim();
+    var text=new StringBuilder();
+    foreach(var line in result.Lines){
+     if(text.Length>0)text.Append('\n');
+     text.Append(line.Text);
+    }
+    return text.ToString().Trim();
    }
   }
  }

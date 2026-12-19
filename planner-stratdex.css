@@ -1,0 +1,40 @@
+dialog:has(.plannerPartnerPanel) {
+  width: min(780px, 94vw);
+}
+
+.plannerPartnerPanel .field {
+  max-width: 19rem;
+}
+
+.plannerPartnerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 10px;
+}
+
+.plannerPartnerCard {
+  padding: 12px;
+}
+
+.plannerPartnerCard .pic {
+  width: 36px;
+  height: 36px;
+}
+
+.plannerPartnerUsage {
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.plannerPartnerLink,
+.plannerPartnerSource {
+  font-size: 13px;
+}
+
+.plannerPartnerLink a,
+.plannerPartnerSource a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

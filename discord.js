@@ -1,6 +1,6 @@
 // The local launcher accepts only these section codes. Discord opt-in is
 // device-specific and cannot be enabled by restoring a backup.
-const discordSections={'Pokémon builds':'builds','Pokédex':'dex','Pokémon finder':'find','Team planner':'team','Field guide':'guide','Type chart':'types',Wiki:'wiki',Calculators:'calc',Timers:'timers','Mod studio':'studio',Settings:'settings'}
+const discordSections={BattleLens:'battle','Pokémon builds':'builds','Pokédex':'dex','Pokémon finder':'find','Team planner':'team','Field guide':'guide','Type chart':'types',Wiki:'wiki',Calculators:'calc',Timers:'timers','Mod studio':'studio',Settings:'settings'}
 const discordPref='project065-discord'
 let discordSession='',discordEnabled=false,discordStatus='unsupported',discordSection='',discordTicket=0,discordClosed=false
 function discordMessage(){

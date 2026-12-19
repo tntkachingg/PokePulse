@@ -18,5 +18,5 @@ def compile_windows(destination, payload=None, test_updates=False):
         args.append('/define:UPDATE_TEST')
     if payload is not None:
         args.extend(['/define:PORTABLE','/resource:'+str(payload)+',PokePulse.html,private'])
-    subprocess.run([*args,str(root/'PokePulse.cs'),str(root/'AppUpdates.cs'),str(root/'PackageInstaller.cs'),str(root/'DiscordPresence.cs')],cwd=root,check=True,timeout=90)
+    subprocess.run([*args,str(root/'PokePulse.cs'),str(root/'AppUpdates.cs'),str(root/'PackageInstaller.cs'),str(root/'DiscordPresence.cs'),str(root/'BattleCapture.cs')],cwd=root,check=True,timeout=90)
     return exe

@@ -1,5 +1,15 @@
 # PokePulse changelog
 
+## [V1.3](https://github.com/tntkachingg/PokePulse/releases/tag/V1.3) · December 18, 2026
+
+- Team planner suggests partners from PokeMMO StratDex alongside type coverage and shared weaknesses.
+- Live battle highlights the opponent with the highest estimated team damage, the teammate most at risk and a potential response. Select a move to open Damage.
+- Added BattleLens below Team planner, with a bilingual tutorial and a practice battle.
+- Added opt-in PokeMMO window reading for Windows, manual logging, PP ranges, field counters, wild encounter estimates and local battle history.
+- Added ThreatLens, a matchup grid, damage and stat estimates, a separate simulator and a detachable summary.
+- Unknown BattleLens opponents start with 0 EVs, 0 IVs and a neutral nature. In singles, direct hits paired with HP loss refine opponent stat estimates for damage, ThreatLens and KO chances. Damage shows the ranges, lets you reset them and can apply exact HP observations for supported moves. Estimates clear when the battle ends or a new one starts and stay out of saved summaries.
+- Added a brief, dismissible changelog after a verified upgrade and refreshed the Furret update prompt.
+
 ## [V1.2.1](https://github.com/tntkachingg/PokePulse/releases/tag/V1.2.1) · December 18, 2026
 
 - Renamed the companion and repository to PokePulse. The app, Windows executables, browser tab and Discord Rich Presence use the new icon of N from Pokémon Black and White.

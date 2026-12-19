@@ -3,6 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=fs.readFileSync('updates.js','utf8')
 const host='http://127.0.0.1:50665', session='0'.repeat(32)
 const latest='https://api.github.com/repos/tntkachingg/PokePulse/releases/latest'
+const versionKey='pokepulse-last-running-version'
 async function scenario(edition,options={}){
  const tag='V4.12.3', posts=[],files=['PokePulse.html','PokePulse-Portable.zip','PokePulse-Windows.zip']
  const result={tag_name:tag,draft:false,prerelease:false,assets:files.map((name,i)=>({
@@ -11,17 +12,17 @@ async function scenario(edition,options={}){
  }))}
  let reads=0,releaseReads=0,packageReads=0,dialogs=0,reloads=0,offline=!!options.offline,scheduled
  let saved={team:[25,65],notes:{p:'private'},timers:[{name:'A'}],language:'es'}
+ const preferences=new Map()
  const state={updateChecked:Date.now(),updateAlerts:options.alerts!==false,autoInstall:options.auto!==false}
  if(offline)state.availableTag=tag
  const path=`/${edition==='legacy-route'?'project065':'pokepulse'}/${session}/`
- const furret={id:162},fields={updateNotice:{},sidebarUpdate:{},settingsUpdate:{},tutorial:{open:!!options.tutorial}}
+ const fields={updateNotice:{},sidebarUpdate:{},settingsUpdate:{},tutorial:{open:!!options.tutorial}}
  const c=vm.createContext({
   location:{origin:edition==='web'?'file://':host,pathname:path,reload(){reloads++}},
   state,icons:{},canSave:true,AbortController,clearTimeout(){},setInterval(fn){scheduled=fn},setTimeout(fn,ms){if(ms===2000)queueMicrotask(fn)},
-  D:{162:furret},pic(species,css){assert.equal(species,furret);return `<img class="${css}" alt="">`},
   $:id=>fields[id]||null,dialog(){dialogs++},toast(){},esc:String,ic:()=>'',sq:()=>'',btn:n=>n,helpText:a=>a,
   save(){throw Error('must not overwrite another tab')},
-  localStorage:{getItem(k){assert.equal(k,'project065-v1');return JSON.stringify(saved)},setItem(k,v){assert.equal(k,'project065-v1');saved=JSON.parse(v)}},
+  localStorage:{getItem(k){return k==='project065-v1'?JSON.stringify(saved):preferences.get(k)||null},setItem(k,v){if(k==='project065-v1')saved=JSON.parse(v);else preferences.set(k,v)}},
   fetch:async(url,opt)=>{
    assert.equal(opt.credentials,'omit')
    assert.equal(opt.redirect,'error')
@@ -51,7 +52,10 @@ async function scenario(edition,options={}){
   for(const id of ['sidebarUpdate','settingsUpdate']){
    const button=fields[id]
    assert.equal(button.hidden,!visible,id)
-   if(visible)assert.match(button.innerHTML,/class="updateFurret"/)
+   if(visible){
+    assert.match(button.innerHTML,/<span class="furretPeek" aria-hidden="true">/)
+    assert.match(button.innerHTML,/<svg class="updateFurret"/)
+   }else assert.equal(button.innerHTML,'')
   }
  }
  run(source)
@@ -121,6 +125,76 @@ async function scenario(edition,options={}){
   assert.equal(reloads,1)
  }
 }
+async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,language='en',edition='windows',storage}={}){
+ const saved=storage||new Map()
+ if(previous)saved.set(versionKey,previous)
+ let html='',dismiss,packageReads=0,releaseReads=0,focuses=0
+ const view={
+  insertAdjacentHTML(position,content){
+   assert.equal(position,'afterbegin')
+   html=content
+   fields.releaseNotes={lang:content.match(/ lang="(en|es)"/)[1],remove(){delete fields.releaseNotes;html=''}}
+  },
+  querySelector(selector){assert.equal(selector,'h1');return {hasAttribute:()=>false,focus(){focuses++}}}
+ }
+ const fields={view,updateNotice:{},dismissReleaseNotes:{addEventListener(event,fn){assert.equal(event,'click');dismiss=fn}}}
+ const state={language,updateAlerts:false,autoInstallAttempt:attempt,availableTag:tag}
+ const c=vm.createContext({
+  state,icons:{},canSave:true,AbortController,setInterval(){},setTimeout(){},clearTimeout(){},
+  location:{origin:edition==='web'?'file://':host,pathname:`/pokepulse/${session}/`},
+  $:id=>fields[id]||null,esc:String,ic:()=>'',btn:n=>n,helpText:(en,es)=>state.language==='es'?es:en,
+  localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},
+  fetch:async url=>{
+   if(url===latest){releaseReads++;throw Error('network unavailable')}
+   assert.equal(url,'./package');packageReads++
+   return {ok:true,json:async()=>({edition,version:launcherVersion||version,status:'idle'})}
+  }
+ })
+ const run=code=>vm.runInContext(code,c)
+ run(source.replace(/^const appVersion=.*$/m,`const appVersion='${version}'`))
+ await run('startUpdateChecks()')
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(releaseReads,0)
+ return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
+}
+async function checkChangelog(){
+ const release=await changelog({version:'V1.3',attempt:'V1.3',launcherVersion:'V1.3.0'})
+ assert.match(release.html,/What’s new in PokePulse V1\.3/)
+ assert.match(release.html,/StratDex/)
+ assert.equal((await changelog({version:'V1.4',previous:'V1.3'})).html,'')
+ const fresh=await changelog()
+ assert.equal(fresh.html,'');assert.equal(fresh.packageReads,0);assert.equal(fresh.saved.get(versionKey),'V1.3.0')
+ const available=await changelog({tag:'V1.3.0'})
+ assert.equal(available.html,'');assert.equal(available.packageReads,0)
+ const failed=await changelog({version:'V1.2.1',attempt:'V1.3.0'})
+ assert.equal(failed.html,'');assert.equal(failed.packageReads,0)
+ const mismatch=await changelog({attempt:'V1.3.0',launcherVersion:'V1.2.1'})
+ assert.equal(mismatch.html,'');assert.equal(mismatch.packageReads,1);assert.equal(mismatch.saved.has(versionKey),false)
+ const upgraded=await changelog({attempt:'v1.3',edition:'portable'})
+ assert.match(upgraded.html,/What’s new in PokePulse V1\.3\.0/)
+ assert.match(upgraded.html,/aria-labelledby="releaseNotesTitle"/)
+ assert.match(upgraded.html,/<button type="button"[^>]*>Dismiss<\/button>/)
+ for(const feature of [/turns/,/ThreatLens/,/damage ranges/,/tutorial/])assert.match(upgraded.html,feature)
+ assert.equal(upgraded.packageReads,1)
+ upgraded.translate()
+ assert.match(upgraded.html,/lang="es"/)
+ assert.match(upgraded.html,/Novedades de PokePulse V1\.3\.0/)
+ assert.match(upgraded.html,/>Cerrar<\/button>/)
+ upgraded.dismiss()
+ assert.equal(upgraded.html,'');assert.equal(upgraded.focuses,1)
+ upgraded.translate();assert.equal(upgraded.html,'')
+ const reopened=await changelog({attempt:'V1.3.0',storage:upgraded.saved})
+ assert.equal(reopened.html,'');assert.equal(reopened.packageReads,0)
+ const dev=await changelog({version:'V1.2.1',previous:'V1.1',attempt:'V1.2.1'})
+ assert.equal(dev.html,'');assert.equal(dev.saved.get(versionKey),'V1.2.1')
+ const next=await changelog({version:'V1.3.0',storage:dev.saved,edition:'web',language:'es'})
+ assert.match(next.html,/Novedades de PokePulse V1\.3\.0/)
+ assert.equal(next.packageReads,0)
+ const downgrade=await changelog({version:'V1.2.1',storage:next.saved})
+ assert.equal(downgrade.html,'');assert.equal(downgrade.saved.get(versionKey),'V1.3.0')
+ const secondLaunch=await changelog({storage:next.saved})
+ assert.equal(secondLaunch.html,'')
+}
 ;(async()=>{
  for(const ed of ['windows','portable','legacy','legacy-route','web'])await scenario(ed)
  await scenario('windows',{tutorial:true})
@@ -130,5 +204,6 @@ async function scenario(edition,options={}){
  await scenario('portable',{locked:true})
  await scenario('portable',{status:409})
  await scenario('windows',{status:502})
- console.log('Updater UI passed launch and daily checks, tutorial deferral, edition selection, opt-out, legacy, handoff, reload, failure notices and browser data preservation')
+ await checkChangelog()
+ console.log('Updater UI passed launch and daily checks, tutorial deferral, edition selection, opt-out, legacy, handoff, reload, failure notices, browser data preservation and one-time bilingual release notes')
 })().catch(e=>{console.error(e);process.exitCode=1})

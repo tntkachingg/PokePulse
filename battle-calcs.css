@@ -1,0 +1,30 @@
+.blCalcPair { align-items: start; }
+.blCalcDirection { min-width: 0; }
+.blCalcDirection h3 { margin: 0; }
+.blCalcMetrics { display: flex; flex-wrap: wrap; gap: .65rem 1.1rem; }
+.blCalcMetrics b { font-variant-numeric: tabular-nums; }
+.blCalcNotes { margin: 0; padding-inline-start: 1.15rem; color: var(--muted); font-size: .85rem; }
+.blCalcNotes li + li { margin-block-start: .25rem; }
+.blCalcTable { max-height: 18rem; overflow: auto; }
+.blCalcTable table { width: 100%; border-collapse: collapse; text-align: start; font-variant-numeric: tabular-nums; }
+.blCalcTable td, .blCalcTable th { padding: .35rem .5rem; text-align: start; border-bottom: 1px solid var(--line); }
+.blCalcPrediction {
+  display: grid;
+  gap: .5rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--edge, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+}
+.blCalcPredictionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+}
+.blCalcPredictionHead > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; }
+.blCalcEstimates { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin: 0; }
+.blCalcEstimates dt { font-size: .8rem; font-weight: 600; }
+.blCalcEstimates dd { margin: 0; font-variant-numeric: tabular-nums; }
+.blCalcEstimates dd b { color: var(--fg); }
