@@ -758,8 +758,9 @@ const Journey = (() => {
 
   function questRows(data) {
     const list = data.quests.filter(quest => quest && quest.region === data.region)
-    const query = key(filters.quests)
-    const rows = list.filter(quest => !query || key(quest.title + ' ' + quest.note).includes(query)).map(quest => {
+    const fold=typeof searchFold==='function'?searchFold:key
+    const query = fold(filters.quests)
+    const rows = list.filter(quest => !query || fold(quest.title + ' ' + quest.note).includes(query)).map(quest => {
       const place = Places.get(quest.place)
       return '<li class="journey-check-row"><label><input type="checkbox" data-journey-check="quest" value="' + esc(quest.id) +
         '"' + (quest.done ? ' checked' : '') + '><span><b translate="no">' + esc(quest.title) + '</b>' +
@@ -837,7 +838,10 @@ const Journey = (() => {
     const {journeyAction: action, journeyValue: value} = control.dataset
     const data = journal()
     if (action === 'region' && regions.includes(value)) data.region = value
-    else if (action === 'section' && Object.hasOwn(sections, value)) data.section = value
+    else if (action === 'section' && Object.hasOwn(sections, value)) {
+      if(typeof trackPaneChange==='function')trackPaneChange(()=>{data.section=value})
+      else data.section=value
+    }
     else if (['pin','plan'].includes(action)) return focus(value, control)
     else if (action === 'arrive' && Places.get(value)) {
       setCurrent(Places.get(value))
@@ -931,5 +935,5 @@ const Journey = (() => {
   document.addEventListener('input', input)
   document.addEventListener('submit', submit)
 
-  return {view, summary, focus, ingest, storyAt, storyLabel, openStory, aliases, gymAliases, selectSection(k){if(Object.hasOwn(sections,k))journal().section=k}}
+  return {view, summary, collection:()=>journal().dex, focus, ingest, storyAt, storyLabel, openStory, aliases, gymAliases, selectSection(k){if(Object.hasOwn(sections,k))journal().section=k}}
 })()

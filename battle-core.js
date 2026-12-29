@@ -52,7 +52,11 @@ const BCore=(()=>{
   return i
  }
  function planned(b){
-  for(const n of state.team)if(D[n])add(b,mon(n,0,true,true))
+  const loaded=typeof Vault!=='undefined'?Vault.active():[]
+  for(const [index,n] of state.team.entries())if(D[n]){
+   const member=mon(n,0,true,true)
+   add(b,loaded[index]?Vault.applySet(member,loaded[index]):member)
+  }
   return b
  }
  function advance(b,to){

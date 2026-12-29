@@ -1,4 +1,4 @@
-"""Build the portable Windows package from the existing V2.3 release."""
+"""Build the portable Windows package from the existing V2.4 release."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib

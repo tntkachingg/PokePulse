@@ -1,0 +1,55 @@
+/* Shared planning and review panels follow the selected character theme. */
+.vtPanel,.vtReport{--vtTint:color-mix(in srgb,var(--accent) 8%,var(--panel));min-width:0}
+.vtPanel{padding:17px;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:16px;background:linear-gradient(112deg,var(--vtTint),var(--panel) 85%)}
+.vtPanel>.between,.vtRow,.vtEntry>.between{gap:10px;flex-wrap:wrap}
+.vtPanel>.row{flex-wrap:wrap}
+.vtPanel .row h2,.vtPanel h2,.vtPanel h3,.vtEntry b{margin:0}
+.vtPanel summary,.vtHistory summary{cursor:pointer;line-height:1.55;color:var(--accent);font-weight:650;overflow-wrap:anywhere}
+.vtPanel details[open]>summary,.vtHistory[open]>summary{margin-bottom:11px}
+.vtPanel details+details,.vtHistory+.vtHistory{padding-top:10px;border-top:1px solid var(--line)}
+.vtPanel .vtRow{border-top:1px solid var(--line);padding-top:10px}
+.vtRow>div:first-child{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.vtStrip{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:3px 0}
+.vtMon{width:35px;height:35px;object-fit:contain;flex:none}
+.vtEntry{padding:10px 12px;border-radius:13px;border:1px solid var(--line);background:var(--soft);display:grid;gap:7px}
+.vtDialog,.vtGrid>*,.vtStats>*,.vtNumbers>*,.vtEntry,.vtMetrics>*{min-width:0}
+.vtGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(173px,100%),1fr));gap:12px}
+.vtGrid input,.vtStats input,.vtGrid select,.vtDialog input,.vtDialog textarea{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.vtDialog textarea{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 Consolas,monospace;resize:vertical}
+.vtStats{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 12px}
+.vtNumbers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;font-variant-numeric:tabular-nums}
+.vtNumbers small,.vtNumbers b,.vtKind{display:block;font-size:11px;line-height:1.6}
+.vtMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px}
+.vtMetrics>div{display:grid;gap:6px;padding:12px;background:var(--vtTint);border:1px solid var(--line);border-radius:12px;align-content:start;overflow-wrap:anywhere}
+.vtMetrics strong{color:var(--accent);font-size:17px;font-variant-numeric:tabular-nums}
+.vtCosts .vtGrid{margin:12px 0}
+.vtPanel .scroll{max-width:100%;overflow:auto}
+.vtPanel th,.vtPanel td{text-align:left;vertical-align:middle}
+.vtPanel td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:128px}
+.vtActions{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding-top:10px}
+#vtError:empty{display:none}
+@media(max-width:600px){.vtPanel{padding:12px}.vtPanel .chip{padding:7px}.vtNumbers{grid-template-columns:repeat(3,minmax(0,1fr))}.vtPanel .vtRow .wrap{gap:6px}.vtPanel .vtStrip{gap:1px}}
+
+.lab,.lab *,.labAssess,.labAssess *{min-width:0;overflow-wrap:anywhere}
+.lab .between,.labStop,.labLine,.labMetric label{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.labFields,.labStats,.labTiles,.labAssess{display:grid;gap:12px;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+.labFields select,.labFields input,.labEV input{width:100%}
+.labTiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));align-items:stretch}
+.labTiles article,.labMetric,.labStats>div{display:grid;gap:8px}
+.labStats>div,.labAssess details{padding:14px;background:color-mix(in srgb,var(--accent) 5%,var(--panel));border:1px solid var(--line);border-radius:13px}
+.labStats b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.lab progress,.labAssess progress{display:block;width:100%;height:9px;accent-color:var(--accent)}
+.lab details summary,.labAssess summary{cursor:pointer;font-weight:650}
+.lab details[open] summary,.labAssess details[open] summary{margin-bottom:10px}
+.labAssess:has(details[open]){grid-template-columns:1fr}
+.labAssess{align-items:start}
+.labAssess article,.labMetric,.labStop{border-top:1px solid var(--line);padding:12px 0}
+.labAssess article:first-of-type,.labMetric:first-of-type{margin-top:12px}
+.labLine{margin-top:6px;font-size:.88rem}
+.labLine small{max-width:72%;text-align:right}
+.labEV{display:grid;align-items:center;gap:8px;grid-template-columns:0.8fr repeat(3,1fr)}
+.lab .vtMon{width:36px;height:36px;object-fit:contain}
+.labStop .wrap{max-width:100%}
+.lab input[type=checkbox]{accent-color:var(--accent)}
+#tlResult{scroll-margin-top:94px}
+@media(max-width:650px){.labStats,.labFields{grid-template-columns:repeat(2,minmax(0,1fr))}.labEV input{padding:8px 4px}.labEV b{font-size:.78rem}.labLine small{text-align:left;max-width:100%}}

@@ -1,9 +1,15 @@
-# PokePulse V2.3 • Feature coverage
+# PokePulse V2.4 • Feature coverage
 
-## V2.3 feature coverage
+## V2.4 feature coverage
 
 | Feature | Availability and limits |
 | :--- | :--- |
+| Team Vault | Save 60 teams per character, share PP-T1 codes, import supported Showdown sets and restore up to ten prior versions per team. |
+| Team review | Check move sources, abilities, five ratings and BoxLens inventory. Tier bans and move combinations still need review. |
+| DexLens | Filter Journey catch marks and plan up to five areas using the bundled encounter catalog. |
+| RouteLens | Plan gym routes across five regions. Record wins in MarketLens and estimate income from your own times and costs. |
+| TrainingLens | Estimate EV and experience targets. Check horde sizes, multipliers and access in game. |
+| Session tools | Review BattleLens history, FarmLens profitability and Dashboard session recaps based on recorded activity. |
 | Play PokeMMO | Windows desktop. The Dashboard and General settings open a file picker for a local PokeMMO.exe. A separate click starts the game. Change or forget the saved path per Windows user. Character backups exclude it. Start with PokeMMO is independent. |
 | Legal & FAQ | All editions, seven languages. Includes 23 searchable answers, collapsible categories, a privacy summary, app version, review date, source link, game rules and legal references. |
 | BattleLens tracking | Windows desktop. Save calibration and continue to confirmation, including after practice. The reader ignores older results in the initial scan, reports unrecognized text and retries temporary disconnections up to three times. |

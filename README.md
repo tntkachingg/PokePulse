@@ -1,10 +1,46 @@
-# PokePulse V2.3
+# PokePulse V2.4
 
 Free PokeMMO companion with an offline Pokédex, build and move search, team planning, an item Wiki, calculators, timers, and guided tutorials in seven languages.
 
 [Portable Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Portable.zip) · [Full Windows ZIP](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse-Windows.zip) · [Browser edition](https://github.com/tntkachingg/PokePulse/releases/latest/download/PokePulse.html) · [Changelog](CHANGELOG.md)
 
-**New in V2.3** · [Launch PokeMMO](#play-pokemmo) from the Dashboard, [share game activity on Discord](#live-pokemmo-activity-and-story-tracking) or keep a private reminder of your last story stop. Search **Legal & FAQ** for answers about privacy, game rules and updates.
+**New in V2.4** · Save and share teams in [Team Vault](#team-vault-in-v24), check which Pokémon you already have and plan catches, gym runs and training in the [Lens Gallery](#team-review-and-the-lens-gallery).
+
+## Team Vault in V2.4
+
+Upgrading from V2.3? Export a backup in Settings, then use Check for updates. For a manual installation, close PokePulse, extract the ZIP to a separate folder and run PokePulse.exe. Both Windows editions use your existing local profile.
+
+In Team planner, open Team Vault and choose Import. Paste this example, then select Preview. You should see Garchomp, Skarmory and Gyarados.
+
+PP-T1-AwG9Mg0DCExpZmUgT3JiBABZAVEBvADyBPwAAAD8Hx8fHx8fAOMyAwELTXVzY2xlIEJhbmQEAZ0BugGUAA4E_AAAAPwfHx8fHx8AgjINAQlMZWZ0b3ZlcnMEAV0AfwBZAacE_AAAAPwfHx8fHx99qhlb
+
+Choose Save team to keep a copy without changing your lineup. Choose Load to use the sets in the planner and BattleLens. Use Share, then PokePulse and Copy, to share the same sets with another PokePulse user. PP-T1 codes require V2.4 or later.
+
+## Team review and the Lens Gallery
+
+Open Team planner and choose Import to preview a PokePulse code or Showdown text. You can inspect an imported team before deciding whether to load it.
+
+- **Legality check** traces moves through earlier evolutions, including egg moves, level requirements, tutors and machines. Review any missing source, hidden ability or event-only item. The local catalog cannot confirm current tier bans, simultaneous move legality or every unlock condition.
+- **Team ratings** list uncovered attacking types and weaknesses with no resistant teammate. The remaining three scores count speed options, hazard placement and removal, and sources of recovery. These are planning targets. They do not predict win probability.
+- **Build this team** compares all six sets with BoxLens. It assigns each inventory entry once, including pre-evolutions. Review the proposed links before choosing Create plans. Existing budgets and checklist progress stay with the project.
+- **Folders and history** are local to the character. Type a folder name or choose a preset. Save changes to a named team under its existing name to keep up to ten prior versions. History shows what will change before a restore. Shared codes omit names, folders, inventory, history and prices.
+- **DexLens** shares catch marks with Journey’s Living Dex. Filter by region, number or species. The route picks up to five areas covering the most remaining species at each step. Conditions and rarity still apply. This is a coverage estimate and may require additional travel. Add from BoxLens is optional.
+- **RouteLens** starts with 42 leader stops across five regions. Toggle regions, skip a stop or change the order with the arrows. Supply your own payouts, costs and times, then choose Recalculate. Log win also updates MarketLens. Unverified stops have no recorded cooldown.
+- **TrainingLens** uses team targets or a default set. Review your starting EVs before recalculating. Unknown BoxLens values start at zero. The plan separates horde battles, individual encounters and any remainder. Check horde size, multiplier and access in game. Experience estimates use the standard growth curve and your XP per fight. Do not add EV and XP fight counts if the battles overlap.
+
+Use one window for a character when possible. If two windows edit the same record, reopen the character to see the latest saved state. Export a backup before transferring profiles.
+
+### Data behind the estimates
+
+The local PokePulse species, move, encounter and item catalogs supply the lookups. TrainingLens uses [experience groups by National Pokédex number](https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_by_experience_type) and [cumulative experience by level](https://bulbapedia.bulbagarden.net/wiki/Experience). Consult the [PokeMMO rematch rules](https://support.pokemmo.com/knowledgebase/article/trainer-and-gym-leader-rematches) for current gym requirements.
+
+## More planning tools
+
+- **Team Vault** in Team planner saves up to 60 named teams per character. PP-T1 codes contain the ordered species, levels, items, abilities, natures, moves, EVs and IVs. They exclude local names and notes. Codes work offline. Anyone with the code can read the sets. The checksum detects copying errors. Basic Showdown text also works for supported sets.
+- **Development plans** start with Plan build in Team planner. Review where to catch the Pokémon, track its target set and costs in BoxLens, then use BreedingLens to estimate a route. If you have a priced route for the same target, you can apply its cost to that plan.
+- **Battle analytics** in BattleLens → History summarizes recorded matches. Filter by mode or lineup to compare outcomes, opposing Pokémon and first faints. Win rate counts decided matches only.
+- **FarmLens** in MarketLens → Farming compares net earnings per hour and estimates time to a goal. Mark completed runs to include them in session totals. Leave estimates unchecked.
+- **Session recap** opens when you end a play session on the Dashboard. It summarizes recorded progress and transactions during the session. Missing activity cannot be reconstructed.
 
 ## Windows desktop and first launch
 

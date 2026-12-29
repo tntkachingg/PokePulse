@@ -1,5 +1,5 @@
 // A release can only come from the public PokePulse repository.
-const appVersion='V2.3'
+const appVersion='V2.4'
 const channel='tntkachingg/PokePulse'
 const releasesURL='https://github.com/'+channel+'/releases/'
 const latestURL='https://api.github.com/repos/'+channel+'/releases/latest'
@@ -9,6 +9,12 @@ const launcherRoute=typeof location!=='undefined'&&location.origin==='http://127
 const viaLauncher=!!launcherRoute
 const windowsZIPs={portable:'PokePulse-Portable.zip',windows:'PokePulse-Windows.zip'}
 const releaseNotes={
+ 'V2.4':[
+  ['Open Team Vault in Team planner to save teams in folders, restore revisions and share PP-T1 codes.','Abre la Bóveda de equipos en el Planificador para guardar equipos en carpetas, restaurar versiones y compartir códigos PP-T1.'],
+  ['Review move sources and team ratings. Build this team checks BoxLens for Pokémon you already own.','Revisa el origen de los movimientos y las puntuaciones del equipo. Consulta en BoxLens qué Pokémon ya tienes para formarlo.'],
+  ['Plan catches in DexLens, gym runs in RouteLens and EVs and levels in TrainingLens. Find all three in Lens Gallery.','Planifica capturas con DexLens, gimnasios con RouteLens y EV y niveles con TrainingLens. Encontrarás los tres en la Galería Lens.'],
+  ['Review battle history, compare earnings in FarmLens and see your recap when you end a session.','Revisa el historial de combates, compara ganancias en FarmLens y consulta el resumen al terminar una sesión.']
+ ],
  'V2.3':[
   ['Choose PokeMMO.exe in Settings and use Play PokeMMO from your Dashboard. The path stays on this PC.','Elige PokeMMO.exe en Ajustes y usa Jugar a PokeMMO desde el Panel. La ruta queda en este equipo.'],
   ['Search Legal & FAQ in all seven languages for privacy answers, game rules and source links.','Busca en Aviso legal y preguntas frecuentes en los siete idiomas para consultar la privacidad, las reglas y el código fuente.'],

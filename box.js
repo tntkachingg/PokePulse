@@ -53,14 +53,14 @@ const BoxLens=(()=>{
   if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})}
  }
  function persist(message=''){
-  save()
+  const persisted=save()
   update()
-  if(message)toast(message)
+  if(message&&persisted!==false)toast(message)
  }
  function inventory(){return entries().map(row=>({...row,ivs:[...row.ivs],evs:[...row.evs],moves:[...row.moves]}))}
  function breeders(){
   return inventory().filter(row=>row.breeder&&!row.shiny&&row.box!=='Party'&&row.gender&&!D[row.species].e.includes('Cannot Breed'))
-   .map(row=>({...row,ha:!!D[row.species].a[2]&&D[row.species].a[2]!=='--'&&key(row.ability)===key(D[row.species].a[2])}))
+   .map(row=>({...row,ha:!!distinctHidden(D[row.species])&&key(row.ability)===key(distinctHidden(D[row.species]))}))
  }
  function summary(){
   const bag=entries(),all=plans()
@@ -88,16 +88,18 @@ const BoxLens=(()=>{
     moves:(Array.isArray(row.moves)?row.moves:[]).slice(0,4).map(v=>str(v,60)).filter(Boolean),breeder:row.breeder===true,shiny:row.shiny===true,cost:clamp(row.cost,999999999)}
   })
   box.plans=(Array.isArray(box.plans)?box.plans:[]).filter(row=>row&&Number.isSafeInteger(row.species)&&D?.[row.species]&&unique(row.id,'plan')).map(row=>{
-   const list=builds(D[row.species])
+   const custom=checkedSet(row.custom,row.species)
+   const list=custom?[asBuild(custom)]:builds(D[row.species])
    const role=clamp(row.role,list.length-1)??0
    const done={}
    list.forEach((build,i)=>{
-    const allowed=[...stepKeys,...build[5].map(n=>'m'+n)]
+    const allowed=[...stepKeys,...(custom?['level']:[]),...build[5].map(n=>'m'+n)]
     done[i]=Object.fromEntries(allowed.filter(k=>row.done?.[i]?.[k]===true).map(k=>[k,true]))
    })
    const ancestry=family(D[row.species]).map(stage=>stage.id)
    const entryId=box.entries.find(x=>x.id===row.entryId&&ancestry.includes(x.species))?.id||''
-   return {id:row.id,species:row.species,entryId,role,done}
+   const budget=Array.from({length:4},(_,i)=>clamp(row.budget?.[i],999999999))
+   return {id:row.id,species:row.species,entryId,role,done,...(custom?{custom:PulseCode.encode([custom])}:{}),...(budget.some(x=>x!==null)?{budget}:{})}
   })
   box.costs=Object.fromEntries(Object.entries(box.costs||{}).filter(([k])=>/^\d{1,6}$/.test(k)&&D?.[k]).map(([k,v])=>[k,Array.from({length:4},(_,i)=>clamp(v?.[i],999999999))]))
   box.serial=Array.from(seen,id=>Number(id.split('-')[1])).reduce((max,n)=>Math.max(max,n),clamp(box.serial,999999999999)||0)
@@ -296,8 +298,9 @@ const BoxLens=(()=>{
    <div class="wrap">${localButton(t('Edit','Editar'),'edit',row.id,'chip','settings')}${localButton(t('Plan build','Planear estrategia'),'planEntry',row.id,'chip','build')}${localButton(t('Remove','Quitar'),'remove',row.id)}</div></article>`
  }
  function listResults(){
-  const q=key(query)
-  const visible=entries().filter(row=>(!filter||row.box===filter)&&(!q||[keyName(row),row.name,row.box].some(s=>key(s).includes(q))))
+  const fold=typeof searchFold==='function'?searchFold:key
+  const q=fold(query)
+  const visible=entries().filter(row=>(!filter||row.box===filter)&&(!q||[keyName(row),row.name,row.box].some(s=>fold(s).includes(q))))
   return `<div class="boxInventoryGrid">${visible.map(entryCard).join('')}</div>${!visible.length?`<p class="empty">${entries().length?t('No Pokémon match your filters.','Ningún Pokémon coincide con tus filtros.'):t('Add a Pokémon or review an import to start your inventory.','Añade un Pokémon o revisa una importación para iniciar tu inventario.')}</p>`:''}`
  }
  function inventoryView(){
@@ -323,18 +326,26 @@ const BoxLens=(()=>{
  const berryNames=['Pomeg Berry','Kelpsy Berry','Qualot Berry','Hondew Berry','Grepa Berry','Tamato Berry']
  const stepKeys=['species','nature','ability','item','ivs','evs']
  const sourceFor=plan=>findEntry(plan.entryId)
- const targetFor=plan=>builds(D[plan.species])[plan.role]||builds(D[plan.species])[0]
+ function checkedSet(code,id){
+  if(!code||typeof PulseCode==='undefined')return null
+  const a=PulseCode.decode(code)
+  if(a.length!==1||a[0].id!==id)throw Error('Invalid project')
+  return a[0]
+ }
+ const asBuild=m=>['Team Vault · Lv. '+m.level,m.nature,m.ability,m.item||'No held item',m.ev,m.moves]
+ const targetFor=plan=>plan.custom?asBuild(checkedSet(plan.custom,plan.species)):builds(D[plan.species])[plan.role]||builds(D[plan.species])[0]
  function relevantIVs(b){return b[4].map((v,i)=>v>=100?i:-1).filter(i=>i>=0)}
  function checklist(plan){
   const p=D[plan.species],b=targetFor(plan),row=sourceFor(plan),current=plan.done?.[plan.role]||{}
-  const relevant=relevantIVs(b)
+  const custom=checkedSet(plan.custom,plan.species),relevant=custom?[0,1,2,3,4,5]:relevantIVs(b)
   const ivs=row?.ivs,evs=row?.evs
-  const marks={species:row?.species===p.id,nature:key(row?.nature)===key(b[1]),ability:key(row?.ability)===key(b[2]),
-   item:row&&(key(row.item)===key(b[3])||(!row.item&&b[3]==='No held item')),ivs:relevant.length>0&&relevant.every(i=>ivs?.[i]===31),
+  const marks={level:!!custom&&row?.level>=custom.level,species:row?.species===p.id,nature:key(row?.nature)===key(b[1]),ability:key(row?.ability)===key(b[2]),
+   item:row&&(b[3]==='No held item'?!row.item:(typeof searchFold==='function'?searchFold(row.item)===searchFold(b[3]):key(row.item)===key(b[3]))),ivs:relevant.length>0&&relevant.every(i=>ivs?.[i]===(custom?custom.iv[i]:31)),
    evs:evs?.every((n,i)=>n!==null&&n===b[4][i])}
-  const required=stepKeys.filter(k=>k!=='ivs'||relevant.length)
-  const labels={species:p.n,nature:`${t('Nature','Naturaleza')} · ${b[1]}`,ability:`${t('Ability','Habilidad')} · ${b[2]}`,
-   item:`${t('Held item','Objeto equipado')} · ${b[3]}`,ivs:`31 IV · ${relevant.map(i=>stats()[i]).join(' / ')}`,evs:t('Target EV spread','Reparto de EV objetivo')}
+  const required=stepKeys.filter(k=>(k!=='ability'||b[2])&&(k!=='ivs'||relevant.length))
+  if(custom)required.splice(1,0,'level')
+  const labels={level:'Lv. '+custom?.level,species:p.n,nature:`${t('Nature','Naturaleza')} · ${b[1]}`,ability:`${t('Ability','Habilidad')} · ${b[2]}`,
+   item:`${t('Held item','Objeto equipado')} · ${b[3]}`,ivs:custom?'IV · '+custom.iv.join(' / '):`31 IV · ${relevant.map(i=>stats()[i]).join(' / ')}`,evs:t('Target EV spread','Reparto de EV objetivo')}
   const goals=required.map(id=>({id,label:labels[id],auto:!!marks[id]}))
   for(const mid of b[5])if(V[mid])goals.push({id:'m'+mid,label:V[mid].n,auto:!!row?.moves.some(m=>key(m)===key(V[mid].n))})
   return goals.map(step=>({...step,done:step.auto||current[step.id]===true}))
@@ -342,7 +353,7 @@ const BoxLens=(()=>{
  function findOrCreatePlan(species,which=0,entryId=''){
   const list=builds(D[species])
   const role=list[which]?which:0
-  let plan=plans().find(x=>x.species===species&&x.entryId===entryId)
+  let plan=plans().find(x=>!x.custom&&x.species===species&&x.entryId===entryId)
   if(!plan){plan={id:newId('plan'),species,entryId,role,done:{}};store().plans.push(plan)}
   else plan.role=role
   panel='build'
@@ -356,6 +367,79 @@ const BoxLens=(()=>{
   save()
   go('BoxLens')
   return true
+ }
+ function buildAll(matches){
+  activate()
+  const box=store(),previous=box.plans,serial=box.serial
+  box.plans=previous.map(x=>({...x}))
+  const targets=matches.map(({m,row})=>{
+   const custom=PulseCode.encode([m])
+   let plan=plans().find(r=>r.custom===custom)
+   if(!plan){
+    plan={id:newId('plan'),species:m.id,entryId:row?.id||'',role:0,done:{},custom}
+    box.plans.push(plan)
+   }else if(row)plan.entryId=row.id
+   return plan
+  })
+  if(!save()){box.plans=previous;box.serial=serial;return}
+  $('modal').close()
+  panel='build';planId=targets[0].id;go('BoxLens')
+ }
+ function fromVault(m){
+  if(!m)return
+  activate()
+  const code=PulseCode.encode([m])
+  let x=plans().find(r=>r.custom===code)
+  if(!x){
+   x={id:newId('plan'),species:m.id,entryId:'',role:0,done:{},custom:code}
+   store().plans.push(x)
+   if(!save()){store().plans.pop();return}
+  }
+  panel='build';planId=x.id;go('BoxLens')
+ }
+ function applyBreedPrice(id,role,species,cost){
+  const plan=findPlan(id)
+  if(!plan||plan.role!==role||plan.species!==species||!Number.isSafeInteger(cost)||cost<0||cost>999999999)return toast(ppLabel('Unavailable'))
+  if(!confirm(ppLabel('applyCost')+' · '+yen(cost)+'?'))return
+  const prev=plan.budget
+  const next=[...(prev||store().costs[species]||Array(4).fill(null))]
+  next[0]=cost;plan.budget=next
+  if(!save()){plan.budget=prev;return}
+  panel='build';planId=id;go('BoxLens')
+  const section=document.querySelector?.('.vtCosts')
+  if(section){section.open=true;section.scrollIntoView({block:'center'})}
+ }
+ function project(k){
+  const plan=findPlan(planId)
+  if(!plan)return
+  const b=targetFor(plan)
+  if(k==='breed'){
+   const custom=checkedSet(plan.custom,plan.species)
+   const iv=custom?custom.iv:ST.map((_,i)=>relevantIVs(b).includes(i)?31:null)
+   return BreedingLens.fromPlan(plan.species,b,iv,plan.id,plan.role)
+  }
+  if(k!=='cost')return
+  const inputs=costLabels().map((_,i)=>$('vtCost'+i))
+  if(inputs.some(el=>!el||!el.reportValidity()))return
+  const prev=plan.budget
+  plan.budget=inputs.map(el=>el.value===''?null:Number(el.value))
+  if(!save()){plan.budget=prev;return}
+  update();toast(ppLabel('Saved'))
+ }
+ function production(plan,p,b){
+  const chain=family(p),start=chain[0]||p,spot=start.l?.[0],t=ppLabel
+  const local=plan.budget||store().costs[plan.species]||[]
+  const prices=costLabels().map((_,i)=>local[i]??(i===1?(b[3]==='No held item'?0:MarketLens.lastPrice(b[3])):null))
+  const candidates=breeders().filter(x=>chain.some(p=>p.id===x.species)||x.species===132)
+  return `<div class="vtPanel stack" translate="no">
+   <div class="between"><h3>${t('Development plan')}</h3><span class="tag">${t('Breeders')} · ${candidates.length}</span></div>
+   <div class="wrap">${chain.map(s=>`<button class="chip" data-act="loc:${s.id}">${pic(s,'itm')}${esc(s.n)}</button>`).join(' → ')}</div>
+   <small>${spot?esc(spot.slice(0,3).join(' · ')):t('Check locations')}</small>
+   <div class="wrap">${btn(t('Catch locations'),'loc:'+start.id,'map','chip')}${btn('BreedingLens','project:breed','right','chip')}${btn('MarketLens','jump:MarketLens:prices:'+(b[3]==='No held item'?'':b[3]),'bag','chip')}</div>
+   <details class="vtCosts"><summary>${t('Budget')} · ${costTotal([prices])}</summary>
+   <p>${t('costHint')}</p><div class="vtGrid">${costLabels().map((s,i)=>`<label class="field">${s}<input type="number" id="vtCost${i}" min="0" max="999999999" step="1" placeholder="—" value="${prices[i]??''}"></label>`).join('')}</div>
+   ${btn(t('Save budget'),'project:cost','check','chip')}</details>
+  </div>`
  }
  function moveSteps(p,b,row){
   const stages=family(p),last=stages.length-1,start=Math.max(0,stages.findIndex(s=>s.id===row?.species))
@@ -449,9 +533,10 @@ const BoxLens=(()=>{
   const row=sourceFor(plan),p=D[plan.species],b=targetFor(plan),all=builds(p),stages=family(p).map(s=>s.id)
   const eligible=entries().filter(x=>stages.includes(x.species))
   const steps=checklist(plan),done=steps.filter(step=>step.done).length
-  const ivTargets=relevantIVs(b)
+  const ivTargets=plan.custom?[]:relevantIVs(b)
   return card(`<div class="between boxToolbar"><div class="row">${pic(p)}<div><h2>${esc(p.n)}</h2><small>${esc(translate(b[0]))}</small></div></div>${localButton(t('Remove plan','Quitar plan'),'removePlan',plan.id)}</div>
-  <div class="boxFormGrid">${selectBox(t('Target build','Estrategia objetivo'),'role',all.map((x,i)=>[i,translate(x[0])]),plan.role,'boxPlanRole')}
+  ${typeof ppLabel!=='undefined'?production(plan,p,b):''}
+   <div class="boxFormGrid">${plan.custom?`<span class="tag">${esc(b[0])}</span>`:selectBox(t('Target build','Estrategia objetivo'),'role',all.map((x,i)=>[i,translate(x[0])]),plan.role,'boxPlanRole')}
   ${selectBox(t('Inventory Pokémon','Pokémon del inventario'),'source',[['',t('Planning only','Solo planificación')],...eligible.map(x=>[x.id,showName(x)+' · '+boxName(x.box)])],plan.entryId,'boxPlanSource')}</div>
   <div class="wrap">${row?localButton(t('Edit inventory entry','Editar entrada del inventario'),'edit',row.id,'chip','settings'):''}${itemLink(b[3])}
   ${b[8]?`<small>${t('Generated draft','Propuesta generada')}</small>`:''}</div>
@@ -465,7 +550,7 @@ const BoxLens=(()=>{
   if(plan)planId=plan.id
   return card(`<h2>${t('Build preparation','Preparación de estrategias')}</h2><form class="boxToolbar wrap" data-box-form="plan">
   ${input(t('Target species','Especie objetivo'),'species','','list="species" required maxlength="60"')}${submit(t('Add build plan','Añadir plan'))}${errorArea()}</form>
-  ${choices.length?`<div class="wrap">${choices.map(x=>localButton(keyName(x)+(sourceFor(x)?.name?' · '+sourceFor(x).name:''),'choosePlan',x.id,x===plan?'chip on':'chip')).join('')}</div>`:''}`,'stack')+(plan?planSummary(plan):'')
+  ${choices.length?`<div class="wrap">${choices.map(x=>localButton(keyName(x)+(x.custom?' · '+targetFor(x)[1]:'')+(sourceFor(x)?.name?' · '+sourceFor(x).name:''),'choosePlan',x.id,x===plan?'chip on':'chip')).join('')}</div>`:''}`,'stack')+(plan?planSummary(plan):'')
  }
  const teamIds=()=>[...new Set(state.team.filter(id=>D[id]))].slice(0,6)
  const costLabels=()=>[t('Acquire or breed','Obtener o criar'),t('Held item','Objeto equipado'),t('Moves','Movimientos'),t('Other','Otros')]
@@ -639,7 +724,10 @@ const BoxLens=(()=>{
   activate()
   const {boxAction:action,boxRef:ref}=button.dataset
   switch(action){
-  case 'panel':panel=ref;return update()
+  case 'panel':
+   if(typeof trackPaneChange==='function')trackPaneChange(()=>{panel=ref})
+   else panel=ref
+   return update()
   case 'add':editing='new';return update('boxEdit')
   case 'edit':editing=ref;panel='inventory';return update('boxEdit')
   case 'cancelEdit':editing=null;return update()
@@ -649,8 +737,14 @@ const BoxLens=(()=>{
   case 'syncApply':{
    const next=syncIDs()
    if(!next.length)return
+   const before=state.team,code=state.v2.vault?.active
    state.team=next
-   save()
+   if(state.v2.vault)state.v2.vault.active=''
+   if(save(false,'lineup')===false){
+    state.team=before
+    if(state.v2.vault)state.v2.vault.active=code
+    return
+   }
    $('modal').close()
    render()
    return toast(t('Team planner updated.','Equipo del planificador actualizado.'))
@@ -684,7 +778,8 @@ const BoxLens=(()=>{
    return persist(t('Plan removed.','Plan eliminado.'))
   }
  })
- return {view,ingest,inventory,breeders,summary,openPlan,
-  openSection(k,q=''){if(['inventory','build','cost'].includes(k)){activate();panel=k;filter='';query=q}}
+ return {view,ingest,inventory,breeders,summary,openPlan,project,buildAll,fromVault,applyBreedPrice,
+  routeState:()=>[panel,query,filter,planId],
+  openSection(k,q='',where='',selected=''){if(['inventory','build','cost'].includes(k)){activate();panel=k;filter=where;query=q;if(selected&&findPlan(selected))planId=selected}}
  }
 })()

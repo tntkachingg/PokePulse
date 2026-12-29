@@ -1,4 +1,16 @@
-# PokePulse V2.3 • PokeMMO companion for Windows
+# PokePulse V2.4 • PokeMMO companion for Windows
+
+## Team Vault in V2.4
+
+Upgrading from V2.3? Export a backup in Settings, then use Check for updates. For a manual installation, close PokePulse, extract the ZIP to a separate folder and run PokePulse.exe. Both Windows editions use your existing local profile.
+
+Look under Team planner for the team checker, ratings, inventory matching and history. Open Lens Gallery for DexLens, RouteLens and TrainingLens. The README explains the estimates and their limits.
+
+In Team planner, open Team Vault and choose Import. Paste this example, then select Preview. You should see Garchomp, Skarmory and Gyarados.
+
+PP-T1-AwG9Mg0DCExpZmUgT3JiBABZAVEBvADyBPwAAAD8Hx8fHx8fAOMyAwELTXVzY2xlIEJhbmQEAZ0BugGUAA4E_AAAAPwfHx8fHx8AgjINAQlMZWZ0b3ZlcnMEAV0AfwBZAacE_AAAAPwfHx8fHx99qhlb
+
+Choose Save team to keep a copy without changing your lineup. Choose Load to use the sets in the planner and BattleLens. Use Share, then PokePulse and Copy, to share the same sets with another PokePulse user. PP-T1 codes require V2.4 or later.
 
 ## Play PokeMMO
 

@@ -18,6 +18,7 @@ internal sealed class DiscordPresence : IDisposable {
     const string Image = "https://raw.githubusercontent.com/tntkachingg/PokePulse/V1.3/PokePulse-discord.png";
     static readonly Dictionary<string,string> Sections = new Dictionary<string,string> {
         {"home","Viewing the dashboard"}, {"journey","Planning a route"}, {"general","Using PokePulse"},
+        {"collection","Tracking Pokédex progress"}, {"training","Planning EV training"}, {"reruns","Planning gym reruns"},
         {"vision","Using PulseVision"}, {"box","Organizing boxes"}, {"market","Reviewing market listings"},
         {"shiny","Shiny hunting"}, {"breeding","Planning a breeding project"},
         {"builds","Reviewing Pokémon builds"}, {"dex","Exploring the Pokédex"},

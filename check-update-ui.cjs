@@ -272,6 +272,14 @@ async function changelog({version='V1.3.0',previous,attempt,tag,launcherVersion,
  return {get html(){return html},get focuses(){return focuses},packageReads,saved,dismiss:()=>dismiss(),translate(){state.language='es';run('refreshUpdates()')}}
 }
 async function checkChangelog(){
+ const v24=await changelog({version:'V2.4',previous:'V2.3',launcherVersion:'V2.4.0'})
+ assert.match(v24.html,/Team Vault/)
+ assert.match(v24.html,/PP-T1/)
+ assert.match(v24.html,/DexLens.*RouteLens.*TrainingLens/)
+ v24.translate()
+ assert.match(v24.html,/capturas/)
+ v24.dismiss()
+ assert.equal(v24.html,'')
  const v23=await changelog({version:'V2.3',previous:'V2.2.1',launcherVersion:'V2.3.0'})
  assert.match(v23.html,/Play PokeMMO/)
  assert.match(v23.html,/Legal & FAQ/)

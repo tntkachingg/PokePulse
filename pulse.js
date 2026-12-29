@@ -10,7 +10,7 @@ const Pulse=(()=>{
   Journey:{map:['Map','GPS','Mapa'],story:['Badges','Story','Medallas','Historia'],quests:['Quests','Misiones'],dex:['Living Dex','OT','Collection optimizer'],hidden:['Hidden items','Objetos ocultos']},
   BattleLens:{strategy:['Strategy','Switches','Speed tracker','Estrategia','Sweeper','Boss prep'],history:['Replay','Historial','Battle history'],threats:['Threats','ThreatLens'],damage:['Damage','Daño']},
   BoxLens:{inventory:['Inventory','Party','IVs','EVs','Inventario'],build:['Training plan','Build checklist','EV routes'],cost:['Team costs','Coste del equipo']},
-  MarketLens:{prices:['GTL','Precios','Prices'],gym:['Gym reruns','Gimnasios'],profit:['Profit','Beneficio'],farming:['Farming','Farmeo'],berries:['Berries','Berry plots','Bayas'],portfolio:['Portfolio','Cartera'],pickup:['Pickup','Recogida']}
+  MarketLens:{prices:['GTL','Precios','Prices'],gym:['Gym reruns','Gimnasios'],profit:['Profit','Beneficio'],farming:['Farming','Farmeo','FarmLens'],berries:['Berries','Berry plots','Bayas'],portfolio:['Portfolio','Cartera'],pickup:['Pickup','Recogida']}
  }
  function jump(code){
   const [target,sub,...fields]=code.split(':')
@@ -42,6 +42,8 @@ const Pulse=(()=>{
    if(!clean[name]||typeof clean[name]!=='object'||Array.isArray(clean[name]))throw Error('invalid section')
    out[name]=clean[name]
   }
+  if(clean.expedition)out.expedition=Expedition.clean(clean.expedition)
+  if(clean.vault)out.vault=Vault.clean(clean.vault)
   if(clean.sounds)out.sounds=SoundDesk.clean(clean.sounds)
   if(out.shiny)ShinyLens.validate(out.shiny)
   out.tourSeen=seenGuides(clean.tourSeen)
@@ -150,8 +152,9 @@ const Pulse=(()=>{
  function playSeconds(){return playStart?Math.max(0,Math.floor((Date.now()-playStart)/1000)):0}
  function stopPlay(){
   const h=config(),n=playSeconds()
-  if(playStart&&n>0){h.seconds+=n;h.sessions.unshift({at:playStart,n});h.sessions.length=Math.min(60,h.sessions.length)}
-  playStart=0;save()
+  const recap=typeof Insights==='undefined'?null:Insights.finish(playStart)
+  if(playStart&&(n>0||recap)){h.seconds+=n;h.sessions.unshift({at:playStart,n,...(recap?{recap}:{})});h.sessions.length=Math.min(60,h.sessions.length)}
+  playStart=0;save();return recap
  }
  const time=n=>[Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
  function switchTo(newId){
@@ -161,7 +164,7 @@ const Pulse=(()=>{
    if(newId==='new'){
     name=$('ppName')?.value.trim().slice(0,32)
     if(!name)return toast(t('Enter a character name.','Escribe un nombre.'))
-    if(index.ids.some(i=>norm(name)===norm(profileName(i))))return toast(t('Choose a unique name.','Elige otro nombre.'))
+    if(index.ids.some(i=>displayNorm(name)===displayNorm(profileName(i))))return toast(t('Choose a unique name.','Elige otro nombre.'))
     if(!confirm(t('Create this character and reload? Finish any unsaved battle first.','¿Crear el personaje y recargar? Guarda primero los combates.')))return
    }else if(!index.ids.includes(newId)||newId===profileId||!confirm(t('Switch character and reload? Finish any unsaved battle first.','¿Cambiar de personaje y recargar? Guarda primero los combates.')))return
    stopPlay()
@@ -169,7 +172,7 @@ const Pulse=(()=>{
    const latest=readCharacters()
    let created
    if(name){
-    if(latest.ids.some(i=>norm(name)===norm(profileName(i))))return toast(t('Choose a unique name.','Elige otro nombre.'))
+    if(latest.ids.some(i=>displayNorm(name)===displayNorm(profileName(i))))return toast(t('Choose a unique name.','Elige otro nombre.'))
     newId=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')
     const key='project065-v1-'+newId
     if(latest.ids.includes(newId)||localStorage.getItem(key)!==null)throw Error()
@@ -200,15 +203,24 @@ const Pulse=(()=>{
   e.preventDefault();act('go:'+action[0]);return true
  }
  function search(q){
-  const query=key(q)
+  const query=searchFold(q)
   if(!query||/^\d+$/.test(query))return []
   const res=[],add=(name,k,desc)=>{
-   if(typeof name==='string'&&key(name).includes(query))res.push([name,'go:'+k,desc||label(k),key(name)===query])
+   if(typeof name==='string'&&searchFold(name).includes(query))res.push([name,'go:'+k,desc||label(k),searchFold(name)===query])
   }
-  for(const k of Object.keys(routes))add(label(k),k,t('Section','Sección'))
+  for(const k of Object.keys(routes)){
+   add(label(k),k,t('Section','Sección'))
+   if(translate(k)!==label(k))add(translate(k),k,t('Section','Sección'))
+  }
+  add('Team Vault','Team planner')
+  for(const [name,k] of [['Catch route','DexLens'],['Travel order','RouteLens'],['Training route','TrainingLens'],['Legality check','Team planner'],['Build this team','Team planner'],['Team ratings','Team planner']])add(ppLabel(name),k)
+  for(const row of state.v2?.vault?.teams||[])add(row.name,'Team planner','Team Vault')
+  add('PP-T1','Team planner')
+  if(typeof ppLabel!=='undefined')add(ppLabel('Session recap'),'Dashboard')
   const jumpRow=(name,k,sub,param='')=>{
-   if(typeof name==='string'&&key(name).includes(query))res.push([name,'jump:'+k+':'+sub+(param?':'+param:''),label(k),key(name)===query])
+   if(typeof name==='string'&&searchFold(name).includes(query))res.push([name,'jump:'+k+':'+sub+(param?':'+param:''),label(k),searchFold(name)===query])
   }
+  for(const [sub,text] of MarketLens.sectionLabels())jumpRow(text,'MarketLens',sub)
   for(const [k,sections] of Object.entries(guides))for(const [sub,terms] of Object.entries(sections))for(const n of terms)jumpRow(n,k,sub)
   const words={ShinyLens:['Hordes','Shiny hunt','Sweet Scent PP','Hordas'],BreedingLens:['Egg moves','Breeders','Braces','Crianza'],PulseVision:['OCR','Screen reader','Lectura de pantalla'],Settings:['Backups','Characters','Discord','Atajos','Startup','Personajes']}
   for(const [k,terms] of Object.entries(words))for(const n of terms)add(n,k)
@@ -223,14 +235,14 @@ const Pulse=(()=>{
    jumpRow(D[b.species]?.n,'BoxLens','inventory',D[b.species]?.n)
   }
   if(query.length>=3)for(const record of BHistory.searchEntries()){
-   const found=record.teams.flat().find(mon=>key(D[mon.id]?.n).includes(query))
+   const found=record.teams.flat().find(mon=>searchFold(D[mon.id]?.n).includes(query))
    if(found)jumpRow(D[found.id].n+' · '+new Date(record.started).toLocaleDateString(),'BattleLens','history',record.started)
   }
   for(const e of state.v2?.shiny?.history||[])add(D[e.target]?.n,'ShinyLens')
   for(const b of state.v2?.breeding?.inventory||[])add(D[b.species]?.n,'BreedingLens')
   for(const c of state.v2?.shiny?.collection||[])add(D[c.id]?.n,'ShinyLens')
-  for(const [k,txt] of Object.entries(state.notes))if(key(txt).includes(query)&&byItem[k])res.push([byItem[k].n,'fullItem:'+k,t('Item note','Nota'),false])
-  for(const n of [...calcNames,...guideTabs])if(key(n).includes(query))res.push([n,(calcNames.includes(n)?'calc:':'guide:')+n,t('Tool','Herramienta'),key(n)===query])
+  for(const [k,txt] of Object.entries(state.notes))if(searchFold(txt).includes(query)&&byItem[k])res.push([byItem[k].n,'fullItem:'+k,t('Item note','Nota'),false])
+  for(const n of [...calcNames,...guideTabs])if(searchFold(n).includes(query))res.push([n,(calcNames.includes(n)?'calc:':'guide:')+n,t('Tool','Herramienta'),searchFold(n)===query])
   return [...new Map(res.map(r=>[r[0]+r[1],r])).values()].sort((a,b)=>Number(b[3])-Number(a[3]))
  }
 
@@ -301,6 +313,7 @@ const Pulse=(()=>{
  }
  function tick(){
   ShinyLens.tick();status()
+  if(page==='RouteLens')Expedition.tick()
   if(backupDue&&Date.now()>=backupDue){backupDue=0;snapshot(backup().data,'auto').catch(()=>toast(t('Automatic backup unavailable. Export your data in Settings.','No se pudo guardar la copia. Exporta tus datos en Ajustes.')))}
   if(overlay)paintOverlay()
   if(page==='Dashboard'&&focusDay&&focusDay!==dateKey())render()
@@ -339,8 +352,13 @@ const Pulse=(()=>{
   if(op==='overlay')return openOverlay()
   if(op==='snapshots')return snapshots()
   if(op==='switch')return switchTo(v)
-  if(op==='play'){if(playStart)stopPlay();else playStart=Date.now()}
-  if(op==='stats')return dialog(t('Session history','Historial de sesiones'),`<p>${t('App open','Aplicación abierta')} · ${time(Math.floor((Date.now()-started)/1000))}</p><p>${t('Total logged play','Tiempo jugado')} · ${time(h.seconds+playSeconds())}</p>`+h.sessions.map(x=>`<div class="between"><span>${esc(new Date(x.at).toLocaleString())}</span><b>${time(Number(x.n))}</b></div>`).join(''))
+  if(op==='play'){
+   if(playStart){
+    const elapsed=playSeconds(),recap=stopPlay()
+    if(recap){render();return dialog(ppLabel('Session recap')+' · '+time(elapsed),Insights.recap(recap))}
+   }else{playStart=Date.now();if(typeof Insights!=='undefined')Insights.start()}
+  }
+  if(op==='stats')return dialog(t('Session history','Historial de sesiones'),`<p>${t('App open','Aplicación abierta')} · ${time(Math.floor((Date.now()-started)/1000))}</p><p>${t('Total logged play','Tiempo jugado')} · ${time(h.seconds+playSeconds())}</p>`+(typeof Insights!=='undefined'?Insights.archive(h.sessions):h.sessions.map(x=>`<p>${time(Number(x.n))}</p>`).join('')))
   if(op==='edit')editing=!editing
   if(op==='left'||op==='right')return move(+v,+v+(op==='left'?-1:1))
   if(op==='reset'){h.order=[...panels];h.hidden=[]}

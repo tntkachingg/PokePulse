@@ -29,10 +29,16 @@ if(!save(all)){
 if(all){trail.length=0;wikiIdx=state.history.length-1}
 render();toast('Imported successfully.')}catch{toast('Select a valid PokePulse backup or configuration.')}}
 function updateList(){$('results').innerHTML=page=='Pokédex'?dexResults():page=='Pokémon finder'?findResults():guide=='Items'?items():guide=='EV routes'?evList():routeList()}
-function teamToggle(n){if(!D[n])return toast('Choose a listed Pokémon first.');if(state.team.length>=6&&!state.team.includes(n))return toast('Team full. Remove a member first.');toggle(state.team,n);render();toast(D[n].n+(state.team.includes(n)?' added to team':' removed from team'))}
+function teamToggle(n){if(!D[n])return toast('Choose a listed Pokémon first.');if(state.team.length>=6&&!state.team.includes(n))return toast('Team full. Remove a member first.');const persisted=toggle(state.team,n);render();if(persisted!==false)toast(D[n].n+(state.team.includes(n)?' added to team':' removed from team'))}
 function setFind(q){clearFinder();query=q;zone='All regions';kind='Any type';ability='Any ability';stat='Any stat';minimum=0;mode='All routes';go('Pokémon finder')}
 function dispatchAction(action){
 let pos=action.indexOf(':'),k=pos<0?action:action.slice(0,pos),v=pos<0?'':action.slice(pos+1),n=Number(v)
+if(k==='exp')return Expedition.action(v)
+if(k==='vault')return Vault.action(v)
+if(k==='vaultPlan')return BoxLens.fromVault(Vault.current().find(m=>m.id===n))
+if(k==='project')return BoxLens.project(v)
+if(k==='ins')return Insights.action(v)
+if(k==='breedCost')return BreedingLens.sendCost()
 if(k.startsWith('bl'))return BL.action(k,v)
 if(k==='tutorial'||k.startsWith('tour'))return tourAction(k)
 if(k!='compareGo'&&k!='paint'&&$('modal').open)$('modal').close();$('suggest').innerHTML=''
@@ -79,7 +85,7 @@ case 'role':{
  if(values.length){for(const [k,x] of values)$(k).value=x;refreshGrades()}
  break
 }
-case 'fav':toggle(state.stars,n);render();toast(state.stars.includes(n)?'Saved to Pokédex':'Removed from saved');break
+case 'fav':{const persisted=toggle(state.stars,n);render();if(persisted!==false)toast(state.stars.includes(n)?'Saved to Pokédex':'Removed from saved');break}
 case 'saved':dexQ='';dexT='All types';dexF=true;go('Pokédex');break
 case 'dexF':dexF=!dexF;render();break
 case 'move':moveInfo(n);break

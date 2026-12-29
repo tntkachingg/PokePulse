@@ -1,5 +1,18 @@
 # PokePulse changelog
 
+## [V2.4](https://github.com/tntkachingg/PokePulse/releases/tag/V2.4) — December 28, 2026
+
+- Added a team source checker, five team ratings, inventory matching, folders and revision history in Team Vault.
+- Added DexLens, RouteLens and TrainingLens to the Lens Gallery.
+- Fixed team order after a revision restore, hidden ability classification, single-encounter EV recommendations, multilingual search, tab navigation and save-failure messages.
+- Improved how separate windows preserve team edits, gym wins, timers and market records.
+
+- **Team Vault** in Team planner saves up to 60 named teams per character. PP-T1 codes contain the ordered species, levels, items, abilities, natures, moves, EVs and IVs. They exclude local names and notes. Codes work offline. Anyone with the code can read the sets. The checksum detects copying errors. Basic Showdown text also works for supported sets.
+- **Development plans** start with Plan build in Team planner. Review where to catch the Pokémon, track its target set and costs in BoxLens, then use BreedingLens to estimate a route. If you have a priced route for the same target, you can apply its cost to that plan.
+- **Battle analytics** in BattleLens → History summarizes recorded matches. Filter by mode or lineup to compare outcomes, opposing Pokémon and first faints. Win rate counts decided matches only.
+- **FarmLens** in MarketLens → Farming compares net earnings per hour and estimates time to a goal. Mark completed runs to include them in session totals. Leave estimates unchecked.
+- **Session recap** opens when you end a play session on the Dashboard. It summarizes recorded progress and transactions during the session. Missing activity cannot be reconstructed.
+
 ## [V2.3](https://github.com/tntkachingg/PokePulse/releases/tag/V2.3) — December 19, 2026
 
 ### Windows game launcher and help

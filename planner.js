@@ -103,9 +103,10 @@ document.addEventListener('change',e=>{
 function team(){
  const a=state.team.map(n=>D[n])
  return `<div class="stack teamView"><div class="between">${title('Team planner','Choose up to six Pokémon and check their defensive coverage.')}<span class="tag">${a.length} / 6</span></div>
+ ${typeof Vault==='undefined'?'':Vault.view()}
  ${card(`<div class="between"><div class="row"><h2>Choose a species</h2>${sq('left','railMove:-1','Previous species')}${sq('right','railMove:1','Next species')}</div><input id="partner" type="search" autocomplete="off" placeholder="Name or number" value="${esc(railQuery)}" aria-label="Filter species"></div>
  <div class="spriteRail" id="rail" aria-label="Choose a species">${speciesChoices()}</div><small data-help>Scroll or use the arrows. Select a Pokémon to add it.</small>`,'stack tight')}
  <div class="between"><div class="wrap"><h2>Your team</h2>${a.length?btn('BattleLens','blPlan','battle','chip'):''}</div>${btn('Find a teammate','teammates','scope','btn primary')}</div>
- <div class="three">${a.map(p=>card('<div class="between">'+pLink(p)+sq('x','add:'+p.id,'Remove')+'</div><div class="wrap">'+typesOf(p)+'</div>','teamSlot')).join('')}${Array.from({length:6-a.length},(_,i)=>`<div class="blankSlot"><span>${pad(i+a.length+1).slice(-2)}</span></div>`).join('')}</div>
+ <div class="three">${a.map(p=>card('<div class="between">'+pLink(p)+sq('x','add:'+p.id,'Remove')+'</div><div class="wrap">'+typesOf(p)+'</div>'+(typeof Vault==='undefined'?'':btn(ppLabel('Plan build'),'vaultPlan:'+p.id,'check','chip')),'teamSlot')).join('')}${Array.from({length:6-a.length},(_,i)=>`<div class="blankSlot"><span>${pad(i+a.length+1).slice(-2)}</span></div>`).join('')}</div>
  ${a.length?card(`<h2>Defensive coverage</h2><div class="scroll"><table><tr><th>Incoming</th>${a.map(p=>'<th>'+p.n+'</th>').join('')}<th>Weak</th><th>Resist / immune</th></tr>${types.map(t=>{let xs=a.map(p=>eff(t,p.t));return '<tr><td>'+type(t)+'</td>'+xs.map(x=>'<td class="'+(x>1?'bad':x<1?'mint':'muted')+'">'+x+'×</td>').join('')+'<td>'+xs.filter(x=>x>1).length+'</td><td>'+xs.filter(x=>x<1).length+'</td></tr>'}).join('')}</table></div><hr><b>Shared weaknesses without a resist</b><div class="wrap">${types.filter(t=>a.filter(p=>eff(t,p.t)>1).length>1&&a.every(p=>eff(t,p.t)>=1)).map(t=>type(t)).join('')||'None detected.'}</div>`):''}</div>`
 }

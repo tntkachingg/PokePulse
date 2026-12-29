@@ -230,6 +230,7 @@ const BHistory=(()=>{
   return `<section class="card stack" aria-labelledby="battleHistoryHeading">
    <div class="between"><h2 id="battleHistoryHeading">${t('Battle history','Historial de combates')}</h2>
     ${entries.length?btn(t('Export JSON','Exportar JSON'),'blHistExport','down','chip'):''}</div>
+   ${typeof Insights!=='undefined'?Insights.battles(entries):''}
    ${entries.length?stats(entries)+entries.map(entry=>`<article class="tile stack tight">
     <div class="between"><h3>${esc(date(entry.started))} · ${outcomeLabel(entry)}</h3>${btn(t('Review','Revisar'),`blHistView:${entry.started}`,'right','chip')}</div>
     <p>${format(entry)} · ${duration(entry.ended-entry.started)} · ${t('Turns','Turnos')} ${entry.turn}</p>

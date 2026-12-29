@@ -462,6 +462,7 @@ const BreedingLens=(()=>{
   const discount=route&&q.buy===route.cost?txt('Same total','Mismo total'):bestBuy?txt('Buying saves','Comprar ahorra'):txt('Breeding saves','Criar ahorra');
   return `<section id="breedRoute" tabindex="-1" class="card breedSection breedRoute">
    <div class="breedSectionHeading"><div><h2>${txt('Lowest estimated breeding cost','Menor coste estimado de crianza')}</h2><p>${esc(name(egg))} ${egg.id!==target.id?'→ '+esc(name(target)):''} · ${esc(stock.e.join(' / '))}</p></div>${tags(q,req,moves)}</div>
+   ${route&&canTransfer(q)?btn(ppLabel('applyCost'),'breedCost','check','chip'):''}
    <div class="breedMetrics">
     <div class="breedMetric"><small>${txt('Breed','Criar')}</small><b>${route?money(route.cost):'—'}</b></div>
     <div class="breedMetric"><small>${txt('Buy finished','Comprar final')}</small><b>${q.buy==null?'—':money(q.buy)}</b></div>
@@ -663,5 +664,29 @@ const BreedingLens=(()=>{
   const q=settings(),b=stored();
   return {species:name(D?.[q.species]),nature:q.nature,ivCount:q.ivs.filter(v=>v==='31').length,breeders:allRows(b).length};
  }
- return {view,ingest,summary};
+ let linkedPlan=null
+ function sameGoal(q){
+  return JSON.stringify([q.species,q.nature,q.ivs,q.moves,q.ha])
+ }
+ function canTransfer(q){
+  return linkedPlan?.owner===state.v2&&linkedPlan?.goal===sameGoal(q)
+ }
+ function sendCost(){
+  const q=settings()
+  if(!canTransfer(q))return
+  const cost=result(q,stored()).route?.cost
+  if(cost!=null)BoxLens.applyBreedPrice(linkedPlan.id,linkedPlan.role,q.species,cost)
+ }
+ function fromPlan(id,set,iv,plan,role){
+  const line=chooseLine(D[id])
+  if(!line)return toast(ppLabel('Unavailable'))
+  if(!confirm(ppLabel('replaceGoal')))return
+  const store=stored(),prior=store.config,egg=movesFor(line.egg)
+  store.config={...settings(),species:id,gender:'',nature:set[1],ha:!!set[2]&&distinctHidden(D[id])===set[2],
+   moves:set[5].map(n=>V[n]?.n).filter(n=>egg.includes(n)),ivs:iv.map(n=>n===null?'':String(n))}
+  if(!save()){store.config=prior;return}
+  linkedPlan={owner:state.v2,id:plan,role,goal:sameGoal(settings())}
+  go('BreedingLens')
+ }
+ return {view,ingest,summary,fromPlan,sendCost};
 })();

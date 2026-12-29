@@ -40,7 +40,7 @@ const MarketLens = (() => {
  const when = ts => new Date(ts).toLocaleString(t('en-US','es-ES'),{dateStyle:'medium',timeStyle:'short'})
  const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
  const text = (value, limit = 100) => typeof value==='string' ? value.trim().slice(0,limit) : ''
- const nameKey = n => norm(n)
+ const nameKey = typeof displayNorm==='function'?displayNorm:n=>norm(n)
  const catalog = () => typeof I === 'undefined' ? [] : I
  const monCatalog = () => typeof P === 'undefined' ? [] : P
 
@@ -84,11 +84,12 @@ const MarketLens = (() => {
    quantities.set(k,next)
    return {name,price,quantity,fee,at,side}
   },Number.MAX_SAFE_INTEGER)
-  const values = keyRecord(raw.values,row=>{
+  const oldValues = keyRecord(raw.values,row=>{
    const name = text(row.name)
    const price = amount(row.price)
    return nameKey(name)&&price!=null ? {name,price} : null
   })
+  const values=Object.fromEntries(Object.values(oldValues).map(row=>[nameKey(row.name),row]))
   const routes = arrayRecords(raw.routes,row=>{
    const name = text(row.name)
    const routeId = text(row.id)
@@ -121,7 +122,7 @@ const MarketLens = (() => {
    const income = amount(row.income)
    const expenses = amount(row.expenses)
    const fees = amount(row.fees)
-   return name&&![minutes,income,expenses,fees].includes(null)?{id:text(row.id)||id(),name,minutes,income,expenses,fees}:null
+   return name&&![minutes,income,expenses,fees].includes(null)?{id:text(row.id)||id(),name,minutes,income,expenses,fees,...(row.actual===true?{actual:true,at:stamp(row.at)??0}:{})}:null
   })
   const plots = arrayRecords(raw.plots,row=>{
    const name = text(row.name)
@@ -480,6 +481,7 @@ const MarketLens = (() => {
   const pickup = pickupRates(data).filter(row=>row.modeled).map(row=>({...row,name:`${t('Pickup','Recogida')} · ${row.name}`,net:row.perHour,duration:hour}))
   const rows = [...recorded,...gyms,...pickup].sort((a,b)=>b.net/b.duration-a.net/a.duration)
   return `
+   ${typeof Insights!=='undefined'?Insights.farm(recorded,gyms,pickup):''}
    ${panel(t('Compare net earnings per hour','Comparar beneficio neto por hora'),rows.length ? table(
     [t('Method or route','Método o ruta'),t('Time basis','Tiempo de referencia'),t('Net','Neto'),t('Net per hour','Neto por hora'),t('Action','Acción')],
     rows.map(row=>[esc(row.name),statusClock(row.duration),money(row.net),money(row.net*hour/row.duration),row.minutes?button(t('Remove','Eliminar'),'farm-remove',row.id):'—']))
@@ -490,6 +492,7 @@ const MarketLens = (() => {
      number(t('Gross earnings','Ingresos brutos'),'income','',0,maxMoney,1,true),
      number(t('Supplies or travel','Suministros o viaje'),'expenses',0,0,maxMoney,1,true),
      number(t('Selling fees','Comisiones de venta'),'fees',0,0,maxMoney,1,true))+
+     (typeof Insights==='undefined'?'':`<label class="helpSwitch" translate="no"><input type="checkbox" name="actual" value="1">${ppLabel('actualRun')}</label>`)+
     message(t('Use your own measurements for Pay Day, item hunts, Ditto catching, or berry batches. Include selling and travel time if comparing a full cycle.','Usa tus propias mediciones para Día de Pago, búsqueda de objetos, captura de Ditto o lotes de bayas. Incluye el tiempo de venta y viaje para comparar un ciclo completo.')),
     t('Add to comparison','Añadir a la comparación')))}
   `
@@ -736,7 +739,8 @@ const MarketLens = (() => {
      return toast(t('Record the acquisition first. The sale exceeds your recorded units.','Registra primero la compra. La venta supera las unidades registradas.'))
     }
     data.trades.push({name,quantity:qty,price,fee,side,at:now})
-    break
+    if(save()===false){data.trades.pop();return}
+    return redraw()
    }
    case 'valuation':
     if (!nameKey(name)||(!blank('price')&&price==null)) return fail()
@@ -780,7 +784,7 @@ const MarketLens = (() => {
     const expenses = int('expenses')
     const fees = int('fees')
     if (!name||[minutes,income,expenses,fees].includes(null)) return fail()
-    data.farms.push({id:id(),name,minutes,income,expenses,fees})
+    data.farms.push({id:id(),name,minutes,income,expenses,fees,...(val('actual')?{actual:true,at:now}:{})})
     break
    }
    case 'plot': {
@@ -831,7 +835,8 @@ const MarketLens = (() => {
   switch (action) {
    case 'pane':
     if (!views.some(row=>row[0]===value)) return
-    pane = value
+    if(typeof trackPaneChange==='function')trackPaneChange(()=>{pane=value})
+    else pane=value
     return redraw(true)
    case 'discard':
     draft = []
@@ -839,9 +844,12 @@ const MarketLens = (() => {
    case 'history':
     historyFilter = value
     return redraw()
-   case 'undo-trade':
-    data.trades.pop()
-    break
+   case 'undo-trade':{
+    const row=data.trades.pop()
+    if(!row)return
+    if(save()===false){data.trades.push(row);return}
+    return redraw()
+   }
    case 'gym-win': {
     const route = routeFor(data)
     if (!route.gyms.includes(value)) return
@@ -959,7 +967,25 @@ const MarketLens = (() => {
   redraw()
  })
 
- return {view,ingest,summary,tick,openSection(k,q=''){if(views.some(([id])=>k===id)){activeModel();pane=k;historyFilter=q}}}
+ function itinerary(){
+  const data=model()
+  return presets.flatMap(({id,name,gyms})=>gyms.map((gym,i)=>({id:id+'-'+i,region:name,gym,...gymState(data,gym)})))
+ }
+ function recordStop(stop){
+  const row=itinerary().find(r=>r.id===stop)
+  if(!row||row.remaining||row.until>Date.now())return false
+  const data=model(),gym=row.gym,old=data.wins[nameKey(gym)],prior=data.run?.wins.slice()
+  data.battles++
+  data.wins[nameKey(gym)]={at:Date.now(),battle:data.battles}
+  if(data.run&&availableRoutes(data).find(r=>r.id===data.run.route)?.gyms.includes(gym)&&!data.run.wins.includes(gym))data.run.wins.push(gym)
+  if(save(false,{gym:nameKey(gym)}))return true
+  data.battles--
+  if(old)data.wins[nameKey(gym)]=old
+  else delete data.wins[nameKey(gym)]
+  if(prior)data.run.wins=prior
+  return false
+ }
+ return {view,ingest,summary,tick,itinerary,recordStop,routeState:()=>[pane,historyFilter],sectionLabels:()=>views.map(([id,en,es])=>[id,t(en,es)]),lastPrice:name=>quote(model(),name),openSection(k,q=''){if(views.some(([id])=>k===id)){activeModel();pane=k;historyFilter=q}}}
 })()
 
 

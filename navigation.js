@@ -1,10 +1,15 @@
 // Session navigation restores views, never saved teams, settings, notes or timers.
 const trail=[]
-const routesWithHistory=new Set(['go','jump','mapFocus','boxPlan','place','placePane','placeItem','placeMon','placeSearch','pk','loc','tab','role','saved','wiki','lookup','find',
+const routesWithHistory=new Set(['go','jump','exp','vault','vaultPlan','mapFocus','boxPlan','place','placePane','placeItem','placeMon','placeSearch','pk','loc','tab','role','saved','wiki','lookup','find',
  'blTab','blPair','guideWild','guide','routes','calc','berry','startBerry','wikiTab','readItem','fullItem'])
 function backControl(){
  const label=helpText('Back','Atrás')
  return '<button id="pageBack" class="chip" aria-label="'+label+'" title="'+label+'" data-act="pageBack" '+(trail.length?'':'disabled')+'>'+ic('left',17)+'<span>'+label+'</span></button>'
+}
+function paneRoute(){
+ if(page==='Journey')return [state.v2?.journey?.section||'map']
+ if(page==='MarketLens')return MarketLens.routeState()
+ if(page==='BoxLens')return BoxLens.routeState()
 }
 function currentRoute(){
  const sub={BattleLens:[BL.tab],
@@ -16,7 +21,7 @@ function currentRoute(){
   'Locations':[Places.state.chosen,Places.state.pane],
   'Wiki':[wikiTab,wikiTab==='Items'?[atlas.chosen,atlas.placeId]:wikiTab==='Lookup'?state.history[wikiIdx]:feedFilter]
  }
- return JSON.stringify([page,sub[page]])
+ return JSON.stringify([page,sub[page]||paneRoute()])
 }
 function captureView(){
  const route=currentRoute(),top=window.scrollY||0, listY=$('catalogList')?.scrollTop||0
@@ -24,11 +29,16 @@ function captureView(){
  for(const el of $('view')?.querySelectorAll('#calc input[id], #calc select[id], #timerName, #hours, #mins, #mv0, #mv1, #mv2, #mv3, #gradePanel input, #gradePanel select')||[]){
   fields[el.id]=el.value
  }
- const view={places:Places.state,placeY:$('placeList')?.scrollTop||0,battleTab:BL.tab,page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
+ const view={paneRoute:paneRoute(),places:Places.state,placeY:$('placeList')?.scrollTop||0,battleTab:BL.tab,page,id,tab,role,query,zone,kind,ability,stat,minimum,mode,dexQ,dexT,dexF,toolsTab,guide,
   wikiIdx,mFilter,itemQ,itemCat,secondType,availability,bounds,wantedMoves,orderBy,direction,
   utilityOpen,chosenJob,railLeft,railQuery,berryName,trained,evPick,routeQ,unavailableQ,
   wikiTab,feedFilter,chartTypes,atlas,term:state.history[wikiIdx]}
  return {route,top,listY,fields,view:JSON.parse(JSON.stringify(view))}
+}
+function trackPaneChange(change){
+ const before=captureView()
+ change()
+ rememberView(before)
 }
 function rememberView(before){
  if(before.route===currentRoute())return
@@ -43,6 +53,11 @@ function previousPage(){
   wikiIdx,mFilter,itemQ,itemCat,secondType,availability,bounds,wantedMoves,orderBy,direction,
   utilityOpen,chosenJob,railLeft,railQuery,berryName,trained,evPick,routeQ,unavailableQ,
   wikiTab,feedFilter,chartTypes}=view)
+ if(view.paneRoute){
+  if(page==='Journey')Journey.selectSection(...view.paneRoute)
+  if(page==='MarketLens')MarketLens.openSection(...view.paneRoute)
+  if(page==='BoxLens')BoxLens.openSection(...view.paneRoute)
+ }
  BL.restoreTab(view.battleTab)
  Object.assign(atlas,view.atlas)
  Object.assign(Places.state,view.places)

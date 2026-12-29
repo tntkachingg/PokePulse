@@ -17,7 +17,7 @@ const context = vm.createContext({state,D,V,P,norm:normalize,key:s=>normalize(s)
  save:()=>saved++,esc:escape,ic:()=>'',ext:(url,label)=>escape(label),BoxLens:{breeders:()=>box},
  document:{addEventListener:(kind,callback)=>listeners[kind]=callback}});
 const code = fs.readFileSync(path.join(__dirname,'breeding.js'),'utf8')
- .replace('return {view,ingest,summary};','return {view,ingest,summary,planner,settings,normalizeRow,fromOCR,parseLine};');
+ .replace('return {view,ingest,summary,fromPlan,sendCost};','return {view,ingest,summary,planner,settings,normalizeRow,fromOCR,parseLine};');
 const lens = vm.runInContext(code+'\nBreedingLens',context);
 
 function checkRoute(route){
